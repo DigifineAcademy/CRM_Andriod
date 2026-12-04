@@ -1,0 +1,468 @@
+// Digifine Academy CRM — database schema (Phase 1a)
+// Conventions: UUID ids, created/updated timestamps, soft delete where records are user-facing,
+// organizationId on every business table (enforced in the API), money in paise, times in UTC.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  SALES_MANAGER
+  SALES_LEAD
+  SALES_EXECUTIVE
+  SALES_INTERN
+}
+
+enum Stage {
+  NEW
+  CONTACTED
+  VISIT_SCHEDULED
+  VISITED
+  DEMO_SCHEDULED
+  DEMO_COMPLETED
+  ENROLLED
+  LOST
+}
+
+enum SubStatus {
+  NEEDS_FOLLOW_UP
+  NOT_REACHABLE
+  WRONG_NUMBER
+  ON_HOLD
+}
+
+enum Mode {
+  OFFLINE
+  ONLINE
+  HYBRID
+}
+
+enum SessionType {
+  CAMPUS_VISIT
+  COUNSELLING_CALL
+  DEMO_CLASS
+}
+
+enum SessionStatus {
+  SCHEDULED
+  COMPLETED
+  NO_SHOW
+  RESCHEDULED
+  CANCELLED
+}
+
+enum TaskType {
+  FIRST_CALL
+  CALLBACK
+  SEND_DETAILS
+  FEE_DISCUSSION
+  VISIT_REMINDER
+  DEMO_REMINDER
+  NO_SHOW_RECOVERY
+  DECISION_CALL
+  REFERRAL_ASK
+  CONFIRM_PAYMENT_MODE
+  OTHER
+}
+
+enum TaskStatus {
+  OPEN
+  DONE
+  CANCELLED
+}
+
+enum DetailItem {
+  BROCHURE
+  ADDRESS
+  PLACEMENT_REPORT
+  PORTFOLIO
+  FEE_STRUCTURE
+  OTHER
+}
+
+enum PaymentMode {
+  FULL
+  EMI_2
+  EMI_3
+  EMI_4
+  NOT_DECIDED
+}
+
+enum EmiType {
+  IN_HOUSE
+  FINANCE_PARTNER
+}
+
+enum AdPlatform {
+  GOOGLE
+  META
+  CHATGPT
+}
+
+enum AdEventStatus {
+  QUEUED
+  SENT
+  ACCEPTED
+  FAILED
+  SKIPPED
+}
+
+model Organization {
+  id        String   @id @default(uuid())
+  name      String
+  code      String   @unique
+  timezone  String   @default("Asia/Kolkata")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branches   Branch[]
+  members    UserOrganization[]
+  courses    Course[]
+  contacts   Contact[]
+  enquiries  Enquiry[]
+  templates  Template[]
+}
+
+model Branch {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String
+  address        String?
+  pinCode        String?
+  mapUrl         String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  enquiries Enquiry[]
+  sessions  Session[]
+}
+
+model User {
+  id           String    @id @default(uuid())
+  name         String
+  email        String    @unique
+  phone        String?
+  passwordHash String
+  role         Role
+  managerId    String?
+  manager      User?     @relation("Reports", fields: [managerId], references: [id])
+  reports      User[]    @relation("Reports")
+  courseSkills String[]  @default([]) // course ids this counsellor sells; empty = all
+  active       Boolean   @default(true)
+  pushToken    String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  organizations UserOrganization[]
+  ownedEnquiries Enquiry[] @relation("Owner")
+  tasks          Task[]    @relation("Assignee")
+}
+
+model UserOrganization {
+  userId         String
+  organizationId String
+  user           User         @relation(fields: [userId], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@id([userId, organizationId])
+}
+
+model Course {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String
+  group          String
+  durationText   String?
+  defaultFee     Int?         // paise
+  modes          Mode[]       @default([OFFLINE, ONLINE])
+  active         Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  enquiries Enquiry[]
+
+  @@unique([organizationId, name])
+}
+
+model Contact {
+  id                  String       @id @default(uuid())
+  organizationId      String
+  organization        Organization @relation(fields: [organizationId], references: [id])
+  name                String
+  phone               String       // E.164, e.g. +919876543210
+  altPhone            String?
+  email               String?
+  city                String?
+  pinCode             String?
+  qualification       String?
+  occupation          String?
+  consentMarketing    Boolean      @default(false)
+  consentSource       String?
+  consentAt           DateTime?
+  referredByContactId String?
+  referredBy          Contact?     @relation("Referrals", fields: [referredByContactId], references: [id])
+  referrals           Contact[]    @relation("Referrals")
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  deletedAt           DateTime?
+
+  enquiries Enquiry[]
+  messages  Message[]
+
+  @@unique([organizationId, phone])
+}
+
+model Enquiry {
+  id               String       @id @default(uuid())
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  contactId        String
+  contact          Contact      @relation(fields: [contactId], references: [id])
+  courseId         String?
+  course           Course?      @relation(fields: [courseId], references: [id])
+  branchId         String?
+  branch           Branch?      @relation(fields: [branchId], references: [id])
+  mode             Mode         @default(OFFLINE)
+  preferredStart   String?
+
+  stage            Stage        @default(NEW)
+  subStatus        SubStatus?
+  ownerId          String?
+  owner            User?        @relation("Owner", fields: [ownerId], references: [id])
+  ownerLockedUntil DateTime?
+
+  score            Int          @default(0)
+  temperature      String       @default("COLD") // HOT | WARM | COLD
+  scoreReason      String?
+
+  nextActionType   TaskType?
+  nextActionAt     DateTime?
+  lastContactedAt  DateTime?
+  firstCalledAt    DateTime?
+
+  lostReason       String?
+  lostNote         String?
+
+  // stage timestamps: furthest stage reached is kept even when a stage is skipped
+  contactedAt      DateTime?
+  visitScheduledAt DateTime?
+  visitedAt        DateTime?
+  demoScheduledAt  DateTime?
+  demoCompletedAt  DateTime?
+  enrolledAt       DateTime?
+  lostAt           DateTime?
+
+  // attribution and ad-platform click identifiers
+  source           String       @default("manual") // website, google_lead_form, meta_lead_ad, whatsapp, walk_in, referral, phone, csv, manual
+  campaign         String?
+  utmSource        String?
+  utmMedium        String?
+  utmCampaign      String?
+  utmTerm          String?
+  utmContent       String?
+  landingPage      String?
+  gclid            String?
+  gbraid           String?
+  wbraid           String?
+  fbclid           String?
+  fbp              String?
+  fbc              String?
+  otherClickId     String?
+
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  deletedAt        DateTime?
+
+  notes         Note[]
+  activities    Activity[]
+  detailsShared DetailShared[]
+  sessions      Session[]
+  tasks         Task[]
+  conversion    Conversion?
+  adEvents      AdConversionEvent[]
+
+  @@index([organizationId, stage, createdAt])
+  @@index([ownerId, nextActionAt])
+}
+
+model Note {
+  id         String   @id @default(uuid())
+  enquiryId  String
+  enquiry    Enquiry  @relation(fields: [enquiryId], references: [id])
+  authorId   String
+  callNumber Int?
+  body       String
+  source     String   @default("typed") // typed | voice
+  createdAt  DateTime @default(now())
+}
+
+model Activity {
+  id        String   @id @default(uuid())
+  enquiryId String
+  enquiry   Enquiry  @relation(fields: [enquiryId], references: [id])
+  userId    String?
+  type      String   // created, duplicate, stage_change, assignment, note, call, whatsapp, details_shared, session, conversion, task
+  summary   String
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  @@index([enquiryId, createdAt])
+}
+
+model DetailShared {
+  id        String     @id @default(uuid())
+  enquiryId String
+  enquiry   Enquiry    @relation(fields: [enquiryId], references: [id])
+  item      DetailItem
+  channel   String     @default("whatsapp")
+  sharedBy  String
+  sharedAt  DateTime   @default(now())
+
+  @@unique([enquiryId, item])
+}
+
+model Session {
+  id           String        @id @default(uuid())
+  enquiryId    String
+  enquiry      Enquiry       @relation(fields: [enquiryId], references: [id])
+  type         SessionType
+  mode         Mode          @default(OFFLINE)
+  branchId     String?
+  branch       Branch?       @relation(fields: [branchId], references: [id])
+  scheduledAt  DateTime
+  status       SessionStatus @default(SCHEDULED)
+  checkedInAt  DateTime?
+  counsellorId String?
+  meetingLink  String?
+  feedback     String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([scheduledAt])
+}
+
+model Task {
+  id         String     @id @default(uuid())
+  enquiryId  String
+  enquiry    Enquiry    @relation(fields: [enquiryId], references: [id])
+  assigneeId String
+  assignee   User       @relation("Assignee", fields: [assigneeId], references: [id])
+  type       TaskType
+  title      String
+  dueAt      DateTime
+  status     TaskStatus @default(OPEN)
+  outcome    String?
+  templateKey String?   // WhatsApp template to pre-fill for this step
+  createdBy  String     @default("rule") // "rule" or a user id
+  completedAt DateTime?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@index([assigneeId, status, dueAt])
+}
+
+model Template {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  key            String
+  channel        String       @default("whatsapp")
+  name           String
+  body           String       // merge fields: {first_name} {course} {branch} {branch_address} {map_url} {session_time} {counsellor}
+  active         Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([organizationId, key])
+}
+
+model Message {
+  id          String   @id @default(uuid())
+  contactId   String
+  contact     Contact  @relation(fields: [contactId], references: [id])
+  enquiryId   String?
+  userId      String
+  channel     String   // whatsapp_click | email
+  templateKey String?
+  body        String
+  openedAt    DateTime @default(now())
+
+  @@index([contactId, openedAt])
+}
+
+model Conversion {
+  id                 String       @id @default(uuid())
+  enquiryId          String       @unique
+  enquiry            Enquiry      @relation(fields: [enquiryId], references: [id])
+  courseId           String
+  batchOrStart       String?
+  feeAgreed          Int          // paise
+  discount           Int          @default(0)
+  finalFee           Int
+  paymentMode        PaymentMode
+  emiType            EmiType?
+  registrationAmount Int          @default(0)
+  registeredAt       DateTime?
+  closedById         String
+  followupById       String?
+  creditSplitPct     Int?         // closer's share if split
+  approvedById       String?
+  approvedAt         DateTime?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  installments Installment[]
+}
+
+model Installment {
+  id           String     @id @default(uuid())
+  conversionId String
+  conversion   Conversion @relation(fields: [conversionId], references: [id])
+  dueDate      DateTime
+  amount       Int
+  paidAmount   Int        @default(0)
+  paidAt       DateTime?
+  status       String     @default("due") // due | paid | overdue
+}
+
+model AdConversionEvent {
+  id         String        @id @default(uuid())
+  enquiryId  String
+  enquiry    Enquiry       @relation(fields: [enquiryId], references: [id])
+  platform   AdPlatform
+  eventName  String        // lead | qualified | visited | demo_completed | enrolled
+  eventTime  DateTime
+  valuePaise Int?
+  clickId    String?
+  status     AdEventStatus @default(QUEUED)
+  attempts   Int           @default(0)
+  response   String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@unique([enquiryId, platform, eventName])
+  @@index([status, platform])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  action    String
+  entity    String?
+  entityId  String?
+  ip        String?
+  createdAt DateTime @default(now())
+}

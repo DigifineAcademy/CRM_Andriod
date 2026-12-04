@@ -1,0 +1,23 @@
+# One-command server for testing or a small VM: PostgreSQL + the CRM API.
+# Usage: copy .env.example to .env, fill the secrets, then `docker compose up -d --build`
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: digifine_crm
+      POSTGRES_USER: crm
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+  api:
+    build: ./api
+    restart: unless-stopped
+    depends_on: [db]
+    environment:
+      DATABASE_URL: postgresql://crm:${DB_PASSWORD}@db:5432/digifine_crm
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      LEAD_API_KEY: ${LEAD_API_KEY:?set LEAD_API_KEY in .env}
+      PORT: 4000
+    ports: ["4000:4000"]
+volumes:
+  pgdata:

@@ -1,0 +1,257 @@
+import { prisma, Prisma, Stage, TaskType, AdPlatform, type Enquiry } from "../db.js";
+import { config } from "../config.js";
+import { normalisePhone } from "./phone.js";
+import { computeScore } from "./score.js";
+import { addDays, addMinutes } from "./time.js";
+import { badRequest } from "./errors.js";
+
+/** Funnel order. LOST sits outside the order. */
+export const STAGE_ORDER: Stage[] = [
+  "NEW", "CONTACTED", "VISIT_SCHEDULED", "VISITED", "DEMO_SCHEDULED", "DEMO_COMPLETED", "ENROLLED",
+];
+export const stageRank = (s: Stage) => (s === "LOST" ? -1 : STAGE_ORDER.indexOf(s));
+export const isOpen = (s: Stage) => s !== "ENROLLED" && s !== "LOST";
+
+const STAGE_TIMESTAMP: Partial<Record<Stage, keyof Enquiry>> = {
+  CONTACTED: "contactedAt", VISIT_SCHEDULED: "visitScheduledAt", VISITED: "visitedAt",
+  DEMO_SCHEDULED: "demoScheduledAt", DEMO_COMPLETED: "demoCompletedAt", ENROLLED: "enrolledAt", LOST: "lostAt",
+};
+
+export const LOST_REASONS = ["Fees", "Location", "Competitor", "Timing", "Not interested", "Other"];
+
+export const SALES_SOURCES = [
+  "website", "google_lead_form", "meta_lead_ad", "google_ads", "meta_ads", "chatgpt_ads",
+  "whatsapp", "walk_in", "referral", "phone", "csv", "manual",
+] as const;
+
+export async function logActivity(
+  enquiryId: string, userId: string | null, type: string, summary: string,
+  before?: unknown, after?: unknown,
+) {
+  await prisma.activity.create({
+    data: {
+      enquiryId, userId, type, summary,
+      before: before === undefined ? undefined : (before as Prisma.InputJsonValue),
+      after: after === undefined ? undefined : (after as Prisma.InputJsonValue),
+    },
+  });
+}
+
+/** Pick the counsellor with the lowest open load who sells this course. */
+export async function pickCounsellor(orgId: string, courseId: string | null, excludeIds: string[] = []) {
+  const candidates = await prisma.user.findMany({
+    where: {
+      active: true, deletedAt: null, id: { notIn: excludeIds },
+      role: { in: ["SALES_EXECUTIVE", "SALES_INTERN"] },
+      organizations: { some: { organizationId: orgId } },
+    },
+    select: { id: true, courseSkills: true },
+    orderBy: { createdAt: "asc" },
+  });
+  const eligible = candidates.filter((c) => !courseId || c.courseSkills.length === 0 || c.courseSkills.includes(courseId));
+  const pool = eligible.length ? eligible : candidates;
+  if (!pool.length) {
+    const fallback = await prisma.user.findFirst({
+      where: { active: true, deletedAt: null, id: { notIn: excludeIds }, role: { in: ["SALES_LEAD", "SALES_MANAGER"] }, organizations: { some: { organizationId: orgId } } },
+    });
+    return fallback?.id ?? null;
+  }
+  const loads = await prisma.enquiry.groupBy({
+    by: ["ownerId"],
+    where: { organizationId: orgId, deletedAt: null, ownerId: { in: pool.map((p) => p.id) }, stage: { notIn: ["ENROLLED", "LOST"] } },
+    _count: { _all: true },
+  });
+  const load = new Map(loads.map((l) => [l.ownerId, l._count._all]));
+  return pool.reduce((best, c) => ((load.get(c.id) ?? 0) < (load.get(best.id) ?? 0) ? c : best), pool[0]).id;
+}
+
+/** Recompute score, temperature and next action from the enquiry's current records. */
+export async function refreshEnquiry(enquiryId: string) {
+  const e = await prisma.enquiry.findUniqueOrThrow({
+    where: { id: enquiryId },
+    include: { sessions: { select: { status: true } }, notes: { select: { body: true } } },
+  });
+  const s = computeScore(e, e.sessions, e.notes);
+  const next = await prisma.task.findFirst({ where: { enquiryId, status: "OPEN" }, orderBy: { dueAt: "asc" } });
+  return prisma.enquiry.update({
+    where: { id: enquiryId },
+    data: {
+      score: s.score, temperature: s.temperature, scoreReason: s.reason,
+      nextActionType: next?.type ?? null, nextActionAt: next?.dueAt ?? null,
+    },
+  });
+}
+
+const TASK_TITLES: Record<TaskType, string> = {
+  FIRST_CALL: "First call", CALLBACK: "Call back", SEND_DETAILS: "Send details", FEE_DISCUSSION: "Fee discussion",
+  VISIT_REMINDER: "Visit reminder", DEMO_REMINDER: "Demo reminder", NO_SHOW_RECOVERY: "No-show: rebook",
+  DECISION_CALL: "Decision call after demo", REFERRAL_ASK: "Ask for referrals", CONFIRM_PAYMENT_MODE: "Confirm payment mode",
+  OTHER: "Follow up",
+};
+
+export async function createTask(
+  enquiry: Pick<Enquiry, "id" | "ownerId">, type: TaskType, dueAt: Date,
+  opts: { title?: string; templateKey?: string; createdBy?: string } = {},
+) {
+  if (!enquiry.ownerId) return null;
+  return prisma.task.create({
+    data: {
+      enquiryId: enquiry.id, assigneeId: enquiry.ownerId, type, dueAt,
+      title: opts.title ?? TASK_TITLES[type], templateKey: opts.templateKey, createdBy: opts.createdBy ?? "rule",
+    },
+  });
+}
+
+export async function cancelOpenTasks(enquiryId: string, types?: TaskType[]) {
+  await prisma.task.updateMany({
+    where: { enquiryId, status: "OPEN", ...(types ? { type: { in: types } } : {}) },
+    data: { status: "CANCELLED", completedAt: new Date() },
+  });
+}
+
+/** Queue a stage event for every ad platform this enquiry came from (sent by a later job). */
+export async function queueAdEvents(e: Enquiry, eventName: string, valuePaise?: number) {
+  const targets: { platform: AdPlatform; clickId: string | null }[] = [];
+  if (e.gclid || e.gbraid || e.wbraid) targets.push({ platform: "GOOGLE", clickId: e.gclid ?? e.gbraid ?? e.wbraid });
+  if (e.fbclid || e.fbc || ["meta_lead_ad", "meta_ads"].includes(e.source)) targets.push({ platform: "META", clickId: e.fbc ?? e.fbclid });
+  if (e.source === "chatgpt_ads" || /chatgpt|openai/i.test(e.utmSource ?? "")) targets.push({ platform: "CHATGPT", clickId: e.otherClickId });
+  for (const t of targets) {
+    await prisma.adConversionEvent.upsert({
+      where: { enquiryId_platform_eventName: { enquiryId: e.id, platform: t.platform, eventName } },
+      create: { enquiryId: e.id, platform: t.platform, eventName, eventTime: new Date(), valuePaise, clickId: t.clickId },
+      update: {},
+    });
+  }
+}
+
+const STAGE_EVENT: Partial<Record<Stage, string>> = {
+  CONTACTED: "qualified", VISITED: "visited", DEMO_COMPLETED: "demo_completed",
+};
+
+/**
+ * Move an enquiry to a stage, stamping the stage date. Only forward moves happen automatically;
+ * `force` lets managers move backwards. ENROLLED is set only through the conversion flow.
+ */
+export async function moveStage(
+  e: Enquiry, target: Stage, userId: string | null,
+  opts: { force?: boolean; lostReason?: string; lostNote?: string } = {},
+): Promise<Enquiry> {
+  if (target === e.stage) return e;
+  const forward = target === "LOST" || e.stage === "LOST" || stageRank(target) > stageRank(e.stage);
+  if (!forward && !opts.force) return e; // never move an enquiry backwards by accident
+
+  const data: Prisma.EnquiryUpdateInput = { stage: target, subStatus: null };
+  const ts = STAGE_TIMESTAMP[target];
+  if (ts && !e[ts]) (data as Record<string, unknown>)[ts] = new Date();
+  if (target === "LOST") {
+    if (!opts.lostReason || !LOST_REASONS.includes(opts.lostReason)) {
+      throw badRequest("LOST_REASON_REQUIRED", `Pick a lost reason: ${LOST_REASONS.join(", ")}`);
+    }
+    data.lostReason = opts.lostReason;
+    data.lostNote = opts.lostNote ?? null;
+    data.lostAt = new Date();
+  }
+  if (e.stage === "LOST" && target !== "LOST") {
+    data.lostReason = null; data.lostNote = null; data.lostAt = null;
+  }
+  const updated = await prisma.enquiry.update({ where: { id: e.id }, data });
+  await logActivity(e.id, userId, "stage_change", `Stage: ${e.stage} → ${target}`, { stage: e.stage }, { stage: target });
+  if (target === "LOST") await cancelOpenTasks(e.id);
+  const ev = STAGE_EVENT[target];
+  if (ev) await queueAdEvents(updated, ev);
+  return updated;
+}
+
+export interface IntakeInput {
+  name: string; phone: string; email?: string | null; city?: string | null;
+  courseId?: string | null; branchId?: string | null; mode?: "OFFLINE" | "ONLINE" | "HYBRID";
+  preferredStart?: string | null; source: string; campaign?: string | null;
+  utmSource?: string | null; utmMedium?: string | null; utmCampaign?: string | null; utmTerm?: string | null; utmContent?: string | null;
+  landingPage?: string | null; gclid?: string | null; gbraid?: string | null; wbraid?: string | null;
+  fbclid?: string | null; fbp?: string | null; fbc?: string | null; otherClickId?: string | null;
+  consentMarketing?: boolean; consentSource?: string | null;
+  referredByPhone?: string | null; note?: string | null; ownerId?: string | null;
+}
+
+/**
+ * Create an enquiry from any source: dedupe the person by phone, route to an owner,
+ * create the first-call task, score it and queue the "lead" ad event.
+ */
+export async function intakeEnquiry(orgId: string, input: IntakeInput, actorId: string | null) {
+  const phone = normalisePhone(input.phone);
+  if (!phone) throw badRequest("INVALID_PHONE", "Enter a valid 10-digit mobile number");
+  const now = new Date();
+
+  let contact = await prisma.contact.findUnique({ where: { organizationId_phone: { organizationId: orgId, phone } } });
+  let referrer = null;
+  if (input.referredByPhone) {
+    const rp = normalisePhone(input.referredByPhone);
+    if (rp) referrer = await prisma.contact.findUnique({ where: { organizationId_phone: { organizationId: orgId, phone: rp } } });
+  }
+  if (!contact) {
+    contact = await prisma.contact.create({
+      data: {
+        organizationId: orgId, name: input.name.trim(), phone, email: input.email || null, city: input.city || null,
+        consentMarketing: !!input.consentMarketing, consentSource: input.consentSource ?? input.source,
+        consentAt: input.consentMarketing ? now : null, referredByContactId: referrer?.id,
+      },
+    });
+  } else {
+    contact = await prisma.contact.update({
+      where: { id: contact.id },
+      data: { email: contact.email ?? (input.email || null), city: contact.city ?? (input.city || null) },
+    });
+  }
+
+  // Duplicate: an open enquiry for the same course (or no course) already exists → log, don't create.
+  const existing = await prisma.enquiry.findFirst({
+    where: {
+      contactId: contact.id, deletedAt: null, stage: { notIn: ["ENROLLED", "LOST"] },
+      OR: [{ courseId: input.courseId ?? null }, { courseId: null }, ...(input.courseId ? [] : [{}])],
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  if (existing) {
+    await logActivity(existing.id, actorId, "duplicate", `Enquired again via ${input.source}${input.note ? `: ${input.note}` : ""}`);
+    if (!existing.courseId && input.courseId) await prisma.enquiry.update({ where: { id: existing.id }, data: { courseId: input.courseId } });
+    return { enquiry: await refreshEnquiry(existing.id), duplicate: true, contact };
+  }
+
+  // Owner: explicit → previous owner within lock → referrer's counsellor → least-loaded counsellor.
+  let ownerId = input.ownerId ?? null;
+  if (!ownerId) {
+    const prev = await prisma.enquiry.findFirst({
+      where: { contactId: contact.id, ownerLockedUntil: { gt: now }, owner: { active: true } },
+      orderBy: { createdAt: "desc" },
+    });
+    ownerId = prev?.ownerId ?? null;
+  }
+  if (!ownerId && referrer) {
+    const refEnq = await prisma.enquiry.findFirst({ where: { contactId: referrer.id, owner: { active: true } }, orderBy: { createdAt: "desc" } });
+    ownerId = refEnq?.ownerId ?? null;
+  }
+  if (!ownerId) ownerId = await pickCounsellor(orgId, input.courseId ?? null);
+
+  const enquiry = await prisma.enquiry.create({
+    data: {
+      organizationId: orgId, contactId: contact.id, courseId: input.courseId || null, branchId: input.branchId || null,
+      mode: input.mode ?? "OFFLINE", preferredStart: input.preferredStart || null, ownerId,
+      ownerLockedUntil: addDays(now, config.ownerLockDays), source: input.source, campaign: input.campaign || null,
+      utmSource: input.utmSource || null, utmMedium: input.utmMedium || null, utmCampaign: input.utmCampaign || null,
+      utmTerm: input.utmTerm || null, utmContent: input.utmContent || null, landingPage: input.landingPage || null,
+      gclid: input.gclid || null, gbraid: input.gbraid || null, wbraid: input.wbraid || null,
+      fbclid: input.fbclid || null, fbp: input.fbp || null, fbc: input.fbc || null, otherClickId: input.otherClickId || null,
+    },
+  });
+  await logActivity(enquiry.id, actorId, "created", `Enquiry created via ${input.source}`);
+  if (ownerId) await logActivity(enquiry.id, actorId, "assignment", "Assigned", null, { ownerId });
+  if (input.note?.trim()) {
+    await prisma.note.create({ data: { enquiryId: enquiry.id, authorId: actorId ?? ownerId ?? "system", body: input.note.trim() } });
+  }
+  // Walk-ins are already in front of us; everyone else gets a first call within the SLA.
+  if (input.source !== "walk_in") {
+    await createTask(enquiry, "FIRST_CALL", addMinutes(now, config.firstCallSlaMinutes), { templateKey: "intro" });
+  }
+  await queueAdEvents(enquiry, "lead");
+  return { enquiry: await refreshEnquiry(enquiry.id), duplicate: false, contact };
+}

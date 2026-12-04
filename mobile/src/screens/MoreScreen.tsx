@@ -1,0 +1,66 @@
+import React, { useCallback, useState } from "react";
+import { Alert, ScrollView, Text, View } from "react-native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import Constants from "expo-constants";
+import { api } from "../lib/api";
+import { isManager, useSession } from "../lib/session";
+import { Button, Card, Empty, ErrorBox, SectionTitle, Select } from "../components/ui";
+import { rupees } from "../lib/format";
+import { colors, space } from "../theme";
+
+const ROLE_LABEL: Record<string, string> = {
+  SUPER_ADMIN: "Super admin", ADMIN: "Admin", SALES_MANAGER: "Sales manager", SALES_LEAD: "Sales lead",
+  SALES_EXECUTIVE: "Sales executive", SALES_INTERN: "Sales intern",
+};
+
+export default function MoreScreen() {
+  const nav = useNavigation<any>();
+  const { me, orgs, orgId, switchOrg, logout } = useSession();
+  return (
+    <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: space(4) }}>
+      <Card>
+        <Text style={{ fontSize: 18, fontWeight: "700", color: colors.text }}>{me?.name}</Text>
+        <Text style={{ color: colors.textSecondary }}>{me?.email} · {ROLE_LABEL[me?.role ?? ""]}</Text>
+      </Card>
+      {orgs.length > 1 && (
+        <Select label="Organization" value={orgId} options={orgs.map((o) => ({ value: o.id, label: o.name }))}
+          onChange={(id) => switchOrg(id).catch((e) => Alert.alert("Could not switch", e.message))} />
+      )}
+      {isManager(me) && <Button kind="secondary" title="Enrolments to approve" icon="checkmark-done" onPress={() => nav.navigate("Approvals")} style={{ marginBottom: space(3) }} />}
+      <Card>
+        <Text style={{ color: colors.textSecondary }}>Server</Text>
+        <Text style={{ color: colors.text }}>{api.baseUrl}</Text>
+        <Text style={{ color: colors.textSecondary, marginTop: 8 }}>App version</Text>
+        <Text style={{ color: colors.text }}>{Constants.expoConfig?.version}</Text>
+      </Card>
+      <Button kind="danger" title="Sign out" onPress={() => Alert.alert("Sign out?", "", [{ text: "Cancel" }, { text: "Sign out", style: "destructive", onPress: () => void logout() }])} />
+    </ScrollView>
+  );
+}
+
+export function ApprovalsScreen() {
+  const nav = useNavigation<any>();
+  const [items, setItems] = useState<any[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    try { setError(null); setItems(await api.get("/conversions/pending")); } catch (e: any) { setError(e.message); }
+  }, []);
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  return (
+    <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: space(4) }}>
+      <ErrorBox message={error} />
+      <SectionTitle>Waiting for approval</SectionTitle>
+      {items?.length ? items.map((c) => (
+        <Card key={c.id} onPress={() => nav.navigate("Lead", { id: c.enquiry.id })}>
+          <Text style={{ fontWeight: "700", color: colors.text }}>{c.enquiry.contact.name}</Text>
+          <Text style={{ color: colors.textSecondary }}>By {c.enquiry.owner?.name} · {rupees(c.finalFee)}</Text>
+          <View style={{ flexDirection: "row", marginTop: space(2) }}>
+            <Button compact title="Approve" icon="checkmark" onPress={async () => {
+              try { await api.post(`/conversions/${c.id}/approve`); await load(); } catch (e: any) { Alert.alert("Not approved", e.message); }
+            }} />
+          </View>
+        </Card>
+      )) : <Empty text="Nothing waiting" />}
+    </ScrollView>
+  );
+}

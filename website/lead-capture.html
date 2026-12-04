@@ -1,0 +1,38 @@
+<!--
+  Digifine CRM — website enquiry form snippet.
+  Captures UTM fields and ad click IDs (Google gclid/gbraid/wbraid, Meta fbclid + _fbp/_fbc cookies,
+  and ChatGPT Ads click_id if present) so enrolments can be sent back to the ad platforms.
+  Replace CRM_URL. The LEAD_API_KEY must NOT sit in public page code: post to your own website
+  backend (or a serverless function) and add the x-api-key header there.
+-->
+<form id="enquiry">
+  <input name="name" placeholder="Full name" required>
+  <input name="phone" placeholder="Mobile number" required>
+  <input name="email" placeholder="Email">
+  <select name="course">
+    <option>Digital Marketing</option><option>Graphic Design</option><option>Video Editing</option>
+    <option>Full Stack Development</option><option>Data Analytics</option><option>Data Science with AI</option>
+    <option>Machine Learning and AI</option><option>Data Science, Machine Learning and AI</option>
+  </select>
+  <label><input type="checkbox" name="consent" value="true" required>
+    I agree to be contacted by Digifine Academy, and to my contact details being shared in hashed form with ad platforms to measure advertising.</label>
+  <button>Enquire</button>
+</form>
+<script>
+(function () {
+  var KEYS = ["utm_source","utm_medium","utm_campaign","utm_term","utm_content","gclid","gbraid","wbraid","fbclid","click_id"];
+  var q = new URLSearchParams(location.search);
+  // keep first-touch attribution for 90 days
+  KEYS.forEach(function (k) { if (q.get(k)) localStorage.setItem("dfa_" + k, JSON.stringify({ v: q.get(k), t: Date.now() })); });
+  function stored(k) { try { var x = JSON.parse(localStorage.getItem("dfa_" + k)); return x && Date.now() - x.t < 90 * 864e5 ? x.v : null; } catch (e) { return null; } }
+  function cookie(n) { var m = document.cookie.match("(^|;)\\s*" + n + "=([^;]+)"); return m ? m[2] : null; }
+  document.getElementById("enquiry").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var f = new FormData(ev.target), body = Object.fromEntries(f.entries());
+    KEYS.forEach(function (k) { body[k] = stored(k); });
+    body.fbp = cookie("_fbp"); body.fbc = cookie("_fbc"); body.landing_page = location.href; body.source = "website";
+    fetch("/api/enquiry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) // your backend forwards to CRM_URL/public/leads with x-api-key
+      .then(function () { ev.target.innerHTML = "<p>Thank you! Our counsellor will call you shortly.</p>"; });
+  });
+})();
+</script>
