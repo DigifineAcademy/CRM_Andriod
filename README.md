@@ -38,8 +38,7 @@ docker-compose.yml   PostgreSQL + API on one server
 cd api
 cp .env.example .env          # set DATABASE_URL, JWT_SECRET, LEAD_API_KEY
 npm install
-npx prisma migrate deploy
-npm run db:seed               # organizations, branches, 8 courses, templates, test logins
+npm run setup                 # generates the DB client, creates tables, adds organizations, courses, templates, test logins
 npm run dev                   # http://localhost:4000/health
 ```
 
