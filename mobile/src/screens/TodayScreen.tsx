@@ -38,7 +38,7 @@ export default function TodayScreen() {
         <View style={{ flexDirection: "row", gap: 8, marginBottom: space(2) }}>
           <Stat n={c.overdue} label="Overdue" tone={c.overdue ? colors.danger : colors.navy} />
           <Stat n={c.dueToday} label="Due today" />
-          <Stat n={c.sessionsToday} label="Visits/demos" />
+          <Stat n={c.sessionsToday} label="Visits, demos" />
           <Stat n={c.noNextAction} label="No next step" tone={c.noNextAction ? colors.warning : colors.navy} />
         </View>
       )}
