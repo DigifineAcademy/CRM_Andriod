@@ -126,7 +126,8 @@ test("intern conversion waits for manager approval, then enrols and queues the a
   await call(MGR, "POST", `/enquiries/${enquiryId}/assign`, { ownerId: sessions[INTERN].userId });
   const course = (await call(INTERN, "GET", "/meta")).json().courses.find((c: any) => c.name === "Data Analytics");
   const r = await call(INTERN, "POST", `/enquiries/${enquiryId}/conversion`, {
-    courseId: course.id, feeAgreed: 60000, discount: 5000, paymentMode: "EMI_3", emiType: "IN_HOUSE", registrationAmount: 10000,
+    courseId: course.id, feeAgreed: 60000, discount: 5000, paymentMode: "EMI", emiCount: 3, emiType: "IN_HOUSE", registrationAmount: 10000,
+    batchStartDate: "2027-01-15", followupById: sessions[EXEC].userId,
   });
   assert.equal(r.statusCode, 200, r.body);
   assert.equal(r.json().pendingApproval, true);

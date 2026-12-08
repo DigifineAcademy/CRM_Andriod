@@ -4,6 +4,7 @@ import { normalisePhone } from "./phone.js";
 import { computeScore } from "./score.js";
 import { addDays, addMinutes } from "./time.js";
 import { badRequest } from "./errors.js";
+import { notify } from "./activity.js";
 
 /** Funnel order. LOST sits outside the order. */
 export const STAGE_ORDER: Stage[] = [
@@ -253,5 +254,12 @@ export async function intakeEnquiry(orgId: string, input: IntakeInput, actorId: 
     await createTask(enquiry, "FIRST_CALL", addMinutes(now, config.firstCallSlaMinutes), { templateKey: "intro" });
   }
   await queueAdEvents(enquiry, "lead");
+  if (ownerId && ownerId !== actorId) {
+    const course = input.courseId ? await prisma.course.findUnique({ where: { id: input.courseId }, select: { name: true } }) : null;
+    await notify([ownerId], {
+      type: "new_lead", title: "New lead: call now", enquiryId: enquiry.id,
+      body: `${contact.name}${course ? ` · ${course.name}` : ""} · ${input.source.replace(/_/g, " ")}`,
+    });
+  }
   return { enquiry: await refreshEnquiry(enquiry.id), duplicate: false, contact };
 }

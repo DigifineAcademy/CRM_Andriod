@@ -11,6 +11,9 @@ import { enquiryRoutes } from "./routes/enquiries.js";
 import { workRoutes } from "./routes/work.js";
 import { publicRoutes } from "./routes/public.js";
 import { reportRoutes } from "./routes/reports.js";
+import { teamRoutes } from "./routes/team.js";
+import { adminRoutes } from "./routes/admin.js";
+import { markActive } from "./lib/activity.js";
 
 declare module "@fastify/jwt" {
   interface FastifyJWT { payload: { sub: string }; user: { sub: string } }
@@ -25,7 +28,9 @@ export async function ctxOf(req: FastifyRequest, opts: { org?: boolean } = { org
   }
   const u = await prisma.user.findFirst({ where: { id: req.user.sub, active: true, deletedAt: null } });
   if (!u) throw new HttpError(401, "UNAUTHENTICATED", "Account is inactive");
-  const user: AuthUser = { id: u.id, role: u.role, name: u.name };
+  const user: AuthUser = { id: u.id, role: u.role, name: u.name, accessLevel: u.accessLevel };
+  // background checks from the phone (notification polling) do not count as using the app
+  if (req.headers["x-background"] !== "1") await markActive(u.id, u.lastActiveAt);
   if (opts.org === false) return { user, orgId: "" };
   const orgId = req.headers["x-org-id"];
   if (typeof orgId !== "string" || !orgId) throw new HttpError(400, "ORG_REQUIRED", "Select an organization");
@@ -55,6 +60,8 @@ export async function buildApp() {
   await app.register(enquiryRoutes);
   await app.register(workRoutes);
   await app.register(reportRoutes);
+  await app.register(teamRoutes);
+  await app.register(adminRoutes);
   await app.register(publicRoutes);
   return app;
 }

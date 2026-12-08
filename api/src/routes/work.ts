@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { prisma, type Prisma } from "../db.js";
 import { ctxOf } from "../app.js";
-import { atLeast, teamIds } from "../lib/access.js";
+import { atLeast, seesOthers, visibleUserIds } from "../lib/access.js";
 import { forbidden, notFound } from "../lib/errors.js";
 import { refreshEnquiry, logActivity } from "../lib/enquiry-service.js";
 import { endOfIstDay, startOfIstDay } from "../lib/time.js";
@@ -26,9 +26,8 @@ export async function workRoutes(app: FastifyInstance) {
     const { scope } = z.object({ scope: z.enum(["me", "team"]).default("me") }).parse(req.query);
     let assignees: string[] | undefined = [ctx.user.id];
     if (scope === "team") {
-      if (atLeast(ctx.user, "SALES_MANAGER")) assignees = undefined;
-      else if (ctx.user.role === "SALES_LEAD") assignees = await teamIds(ctx.user.id);
-      else throw forbidden("Team view is for sales leads and managers");
+      if (!seesOthers(ctx.user)) throw forbidden("Team view is for leads, managers and admins");
+      assignees = await visibleUserIds(ctx);
     }
     const now = new Date();
     const eod = endOfIstDay(now);

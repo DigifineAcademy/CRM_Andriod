@@ -22,6 +22,14 @@ enum Role {
   SALES_INTERN
 }
 
+/// What data a user can see. Set by the founder (super admin) per person.
+enum AccessLevel {
+  ALL          // everything, every organization (super admin)
+  ORGANIZATION // everyone in their organizations
+  TEAM         // self + everyone reporting to them, at any depth
+  SELF         // only their own leads
+}
+
 enum Stage {
   NEW
   CONTACTED
@@ -91,6 +99,7 @@ enum DetailItem {
 
 enum PaymentMode {
   FULL
+  EMI
   EMI_2
   EMI_3
   EMI_4
@@ -154,12 +163,16 @@ model User {
   phone        String?
   passwordHash String
   role         Role
+  accessLevel  AccessLevel @default(TEAM)
   managerId    String?
   manager      User?     @relation("Reports", fields: [managerId], references: [id])
   reports      User[]    @relation("Reports")
   courseSkills String[]  @default([]) // course ids this counsellor sells; empty = all
   active       Boolean   @default(true)
   pushToken    String?
+  lastActiveAt DateTime?
+  workStart    String    @default("09:00") // default working hours (IST), HH:MM
+  workEnd      String    @default("22:00")
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
@@ -167,6 +180,54 @@ model User {
   organizations UserOrganization[]
   ownedEnquiries Enquiry[] @relation("Owner")
   tasks          Task[]    @relation("Assignee")
+  schedules      WorkSchedule[]
+  inactivity     InactivityEvent[]
+  notifications  Notification[]
+}
+
+/// Working hours for one person on one date, set by their manager. Overrides the default hours.
+model WorkSchedule {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  date      String   // YYYY-MM-DD (IST)
+  start     String   // HH:MM
+  end       String   // HH:MM
+  off       Boolean  @default(false)
+  setById   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, date])
+}
+
+/// A spell of 30+ minutes without using the app inside working hours.
+model InactivityEvent {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id])
+  inactiveSince DateTime
+  detectedAt DateTime  @default(now())
+  endedAt    DateTime?
+  minutes    Int?
+
+  @@index([userId, inactiveSince])
+}
+
+/// In-app notification; the app shows each new one as a phone notification with sound.
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  type      String    // inactivity, new_lead, sla_reassign, approval, ...
+  title     String
+  body      String
+  enquiryId String?
+  subjectUserId String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model UserOrganization {
@@ -409,10 +470,12 @@ model Conversion {
   enquiry            Enquiry      @relation(fields: [enquiryId], references: [id])
   courseId           String
   batchOrStart       String?
+  batchStartDate     DateTime?
   feeAgreed          Int          // paise
   discount           Int          @default(0)
   finalFee           Int
   paymentMode        PaymentMode
+  emiCount           Int?         // 2–12 when paymentMode = EMI
   emiType            EmiType?
   registrationAmount Int          @default(0)
   registeredAt       DateTime?

@@ -11,6 +11,8 @@ import {
 import { render, waLink, formatIst } from "../lib/templates.js";
 import { addDays, addMinutes, nextWorkingDayAt } from "../lib/time.js";
 import { normalisePhone } from "../lib/phone.js";
+import { managersOf, notify } from "../lib/activity.js";
+import { resolveRange } from "../lib/range.js";
 
 const id = z.string().uuid();
 const optStr = z.string().trim().max(500).optional().nullable();
@@ -36,6 +38,11 @@ export async function enquiryRoutes(app: FastifyInstance) {
       q: z.string().trim().optional(), stage: z.enum(STAGES).optional(), temperature: z.enum(["HOT", "WARM", "COLD"]).optional(),
       ownerId: id.optional(), courseId: id.optional(), open: z.enum(["1", "0"]).optional(), noNextAction: z.enum(["1"]).optional(),
       page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(30),
+      // report drill-down: enquiries received in [from, to] that reached a stage; or source / course / lost reason
+      from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      days: z.coerce.number().int().min(1).max(730).optional(),
+      reached: z.enum(["contacted", "visitScheduled", "visited", "demoScheduled", "demoCompleted", "enrolled"]).optional(),
+      source: z.string().max(40).optional(), lostReason: z.string().max(40).optional(),
     }).parse(req.query);
     const where: Prisma.EnquiryWhereInput = { ...(await enquiryScope(ctx)) };
     if (q.stage) where.stage = q.stage;
@@ -44,6 +51,13 @@ export async function enquiryRoutes(app: FastifyInstance) {
     if (q.ownerId) where.ownerId = q.ownerId;
     if (q.courseId) where.courseId = q.courseId;
     if (q.noNextAction) { where.stage = { notIn: ["ENROLLED", "LOST"] }; where.nextActionAt = null; }
+    if (q.from || q.to || q.days) {
+      const { start, end } = resolveRange({ from: q.from, to: q.to, days: q.days });
+      where.createdAt = { gte: start, lte: end };
+    }
+    if (q.reached) (where as Record<string, unknown>)[`${q.reached}At`] = { not: null };
+    if (q.source) where.source = q.source;
+    if (q.lostReason) { where.stage = "LOST"; where.lostReason = q.lostReason; }
     if (q.q) {
       const digits = q.q.replace(/\D/g, "");
       where.contact = {
@@ -171,6 +185,10 @@ export async function enquiryRoutes(app: FastifyInstance) {
     await prisma.enquiry.update({ where: { id: eid }, data: { ownerId, ownerLockedUntil: addDays(new Date(), 30) } });
     await prisma.task.updateMany({ where: { enquiryId: eid, status: "OPEN" }, data: { assigneeId: ownerId } });
     await logActivity(eid, ctx.user.id, "assignment", "Reassigned", { ownerId: e.ownerId }, { ownerId });
+    if (ownerId !== ctx.user.id) {
+      const c = await prisma.contact.findUnique({ where: { id: e.contactId }, select: { name: true } });
+      await notify([ownerId], { type: "new_lead", title: "Lead assigned to you", body: `${c?.name ?? "A lead"} was assigned to you by ${ctx.user.name}`, enquiryId: eid });
+    }
     return refreshEnquiry(eid);
   });
 
@@ -366,26 +384,33 @@ export async function enquiryRoutes(app: FastifyInstance) {
     const existing = await prisma.conversion.findUnique({ where: { enquiryId: eid } });
     if (existing) throw badRequest("PENDING_APPROVAL", "A conversion is already waiting for approval");
     const b = z.object({
-      courseId: id, batchOrStart: z.string().trim().max(120).optional(),
+      courseId: id, batchOrStart: z.string().trim().max(120).optional(), batchStartDate: z.coerce.date().optional().nullable(),
       feeAgreed: z.number().positive(), discount: z.number().min(0).default(0),
-      paymentMode: z.enum(["FULL", "EMI_2", "EMI_3", "EMI_4", "NOT_DECIDED"]), emiType: z.enum(["IN_HOUSE", "FINANCE_PARTNER"]).optional().nullable(),
+      paymentMode: z.enum(["FULL", "EMI", "EMI_2", "EMI_3", "EMI_4", "NOT_DECIDED"]), emiCount: z.number().int().min(2).max(12).optional().nullable(),
+      emiType: z.enum(["IN_HOUSE", "FINANCE_PARTNER"]).optional().nullable(),
       registrationAmount: z.number().min(0).default(0), registeredAt: z.coerce.date().optional(),
       followupById: id.optional().nullable(), creditSplitPct: z.number().int().min(0).max(100).optional().nullable(),
     }).parse(req.body);
     if (b.discount > b.feeAgreed) throw badRequest("DISCOUNT", "Discount cannot exceed the fee");
-    if (b.paymentMode.startsWith("EMI") && !b.emiType) throw badRequest("EMI_TYPE", "Choose in-house EMI or finance partner");
+    // older app builds sent EMI_2..EMI_4; normalise to EMI + count
+    const legacy = /^EMI_(\d+)$/.exec(b.paymentMode);
+    const paymentMode = legacy ? "EMI" : (b.paymentMode as "FULL" | "EMI" | "NOT_DECIDED");
+    const emiCount = legacy ? Number(legacy[1]) : b.emiCount ?? null;
+    if (paymentMode === "EMI" && !emiCount) throw badRequest("EMI_COUNT", "Choose the number of EMIs (2 to 12)");
+    if (paymentMode === "EMI" && !b.emiType) throw badRequest("EMI_TYPE", "Choose in-house EMI or finance partner");
     const paise = (r: number) => Math.round(r * 100);
     const finalFee = paise(b.feeAgreed - b.discount);
     const needsApproval = ctx.user.role === "SALES_INTERN";
     const conv = await prisma.conversion.create({
       data: {
-        enquiryId: eid, courseId: b.courseId, batchOrStart: b.batchOrStart, feeAgreed: paise(b.feeAgreed), discount: paise(b.discount), finalFee,
-        paymentMode: b.paymentMode, emiType: b.emiType ?? null, registrationAmount: paise(b.registrationAmount), registeredAt: b.registeredAt ?? new Date(),
+        enquiryId: eid, courseId: b.courseId, batchOrStart: b.batchOrStart, batchStartDate: b.batchStartDate ?? null,
+        feeAgreed: paise(b.feeAgreed), discount: paise(b.discount), finalFee,
+        paymentMode, emiCount: paymentMode === "EMI" ? emiCount : null, emiType: paymentMode === "EMI" ? b.emiType ?? null : null, registrationAmount: paise(b.registrationAmount), registeredAt: b.registeredAt ?? new Date(),
         closedById: ctx.user.id, followupById: b.followupById ?? null, creditSplitPct: b.creditSplitPct ?? null,
         approvedById: needsApproval ? null : ctx.user.id, approvedAt: needsApproval ? null : new Date(),
       },
     });
-    const n = { EMI_2: 2, EMI_3: 3, EMI_4: 4 }[b.paymentMode as "EMI_2"];
+    const n = paymentMode === "EMI" ? emiCount : null;
     if (n) {
       const rest = finalFee - paise(b.registrationAmount);
       const each = Math.floor(rest / n);
@@ -395,6 +420,10 @@ export async function enquiryRoutes(app: FastifyInstance) {
       }
     }
     await logActivity(eid, ctx.user.id, "conversion", needsApproval ? "Conversion submitted for manager approval" : "Converted");
+    if (needsApproval) {
+      const name = (await prisma.contact.findUnique({ where: { id: e.contactId }, select: { name: true } }))?.name ?? "A student";
+      await notify(await managersOf(ctx.user.id), { type: "approval", title: "Enrolment to approve", body: `${ctx.user.name} enrolled ${name}. Tap to approve.`, enquiryId: eid });
+    }
     if (!needsApproval) await completeEnrolment(eid, ctx.user.id);
     return { conversionId: conv.id, pendingApproval: needsApproval };
   });
@@ -417,7 +446,7 @@ export async function enquiryRoutes(app: FastifyInstance) {
     const ctx = await ctxOf(req);
     if (!atLeast(ctx.user, "SALES_MANAGER")) return [];
     return prisma.conversion.findMany({
-      where: { approvedAt: null, enquiry: { organizationId: ctx.orgId } },
+      where: { approvedAt: null, enquiry: await enquiryScope(ctx) },
       include: { enquiry: { select: { id: true, contact: { select: { name: true } }, owner: { select: { name: true } } } } },
     });
   });

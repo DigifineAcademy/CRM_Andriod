@@ -12,7 +12,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
-    "test": "tsx --test test/*.test.ts",
+    "test": "tsx --test --test-concurrency=1 test/flow.test.ts test/team.test.ts",
     "setup": "prisma generate && prisma migrate deploy && tsx prisma/seed.ts"
   },
   "dependencies": {
