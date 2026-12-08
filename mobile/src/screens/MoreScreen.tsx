@@ -4,7 +4,8 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import Constants from "expo-constants";
 import { api } from "../lib/api";
 import { isFounder, isManager, useSession } from "../lib/session";
-import { resetAlerts } from "../lib/notify";
+import { resetAlerts, setupNotifications, registerBackgroundCheck, syncReminders } from "../lib/notify";
+import { remindersTurnedOff, turnRemindersBackOn } from "../lib/crash";
 import { Button, Card, Empty, ErrorBox, SectionTitle, Select } from "../components/ui";
 import { rupees } from "../lib/format";
 import { colors, space } from "../theme";
@@ -18,6 +19,8 @@ const ROLE_LABEL: Record<string, string> = {
 export default function MoreScreen() {
   const nav = useNavigation<any>();
   const { me, orgs, orgId, switchOrg, logout } = useSession();
+  const [remindersOff, setRemindersOff] = useState(false);
+  useFocusEffect(useCallback(() => { remindersTurnedOff().then(setRemindersOff); }, []));
   return (
     <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: space(4), paddingBottom: space(12) }}>
       <Image source={require("../../assets/logo-full.png")} style={{ width: 200, height: 64, alignSelf: "center", marginBottom: space(4) }} resizeMode="contain" />
@@ -33,6 +36,17 @@ export default function MoreScreen() {
       {isManager(me) && <Button kind="secondary" title="Enrolments to approve" icon="checkmark-done" onPress={() => nav.navigate("Approvals")} style={{ marginBottom: space(3) }} />}
       {isFounder(me) && <Button kind="secondary" title="Users and access" icon="key-outline" onPress={() => nav.navigate("Users")} style={{ marginBottom: space(3) }} />}
       <Button kind="secondary" title="Notifications" icon="notifications-outline" onPress={() => nav.navigate("Notifications")} style={{ marginBottom: space(3) }} />
+      {remindersOff ? (
+        <Card style={{ borderColor: colors.warning }}>
+          <Text style={{ color: colors.warning, fontWeight: "700" }}>Phone reminders are off</Text>
+          <Text style={{ color: colors.textSecondary, marginVertical: 6 }}>They were switched off after a problem while starting. Everything else works.</Text>
+          <Button compact title="Turn reminders on" onPress={async () => {
+            await turnRemindersBackOn();
+            try { await setupNotifications(); await registerBackgroundCheck(); await syncReminders(); setRemindersOff(false); Alert.alert("Reminders on", "You will get alarms for calls, follow-ups, visits and demos."); }
+            catch (e: any) { Alert.alert("Could not turn on reminders", e?.message ?? "Unknown error"); }
+          }} />
+        </Card>
+      ) : null}
       <Card>
         <Text style={{ color: colors.textSecondary }}>Server</Text>
         <Text style={{ color: colors.text }}>{api.baseUrl}</Text>

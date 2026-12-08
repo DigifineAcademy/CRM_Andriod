@@ -2,7 +2,7 @@
   "expo": {
     "name": "Digifine CRM",
     "slug": "digifine-crm",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "in.digifine.crm",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
@@ -43,7 +43,6 @@
         }
       ],
       "expo-background-task",
-      "expo-sharing",
       [
         "expo-notifications",
         {
@@ -51,7 +50,8 @@
           "color": "#393959",
           "defaultChannel": "reminders"
         }
-      ]
+      ],
+      "./plugins/withCrashLog"
     ]
   }
 }

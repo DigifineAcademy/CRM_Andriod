@@ -139,3 +139,15 @@ test("reminders feed lists my open steps for the phone", async () => {
   assert.equal(r.statusCode, 200);
   assert.ok(r.json().tasks.length >= 1);
 });
+
+test("inactivity report downloads through a short-lived browser link", async () => {
+  const r = await call(MGR, "POST", "/reports/inactivity/link", { days: "7" });
+  assert.equal(r.statusCode, 200, r.body);
+  const url = new URL(r.json().url);
+  const dl = await app.inject({ method: "GET", url: `${url.pathname}${url.search}` });
+  assert.equal(dl.statusCode, 200, dl.body);
+  assert.match(dl.headers["content-type"] as string, /text\/csv/);
+  assert.match(dl.body, /Person,Date,Inactive from/);
+  assert.equal((await app.inject({ method: "GET", url: "/reports/inactivity/download?t=not-a-real-token" })).statusCode, 403);
+  assert.equal((await call(EXEC, "POST", "/reports/inactivity/link", {})).statusCode, 403);
+});

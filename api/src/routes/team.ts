@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import { prisma } from "../db.js";
 import { ctxOf } from "../app.js";
@@ -132,34 +132,68 @@ export async function teamRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  /** Inactivity report: JSON, or CSV with ?format=csv (opens in Excel / Google Sheets). */
+  /** Inactivity report as JSON (for the app). */
   app.get("/reports/inactivity", async (req, reply) => {
     const ctx = await ctxOf(req);
     requireTeamView(ctx);
-    const q = rangeQuery.extend({ format: z.enum(["json", "csv"]).default("json"), userId: z.string().uuid().optional() }).parse(req.query);
-    const { start, end } = resolveRange(q, 7);
-    const members = (await visibleMembers(ctx)).filter((m) => m.id !== ctx.user.id && (!q.userId || m.id === q.userId));
-    const names = new Map(members.map((m) => [m.id, m.name]));
-    const events = await prisma.inactivityEvent.findMany({
-      where: { userId: { in: [...names.keys()] }, inactiveSince: { gte: start, lte: end } },
-      orderBy: [{ inactiveSince: "desc" }],
-    });
-    const now = Date.now();
-    const rows = events.map((e) => ({
-      person: names.get(e.userId) ?? "", date: istDateKey(e.inactiveSince),
-      inactiveFrom: formatIst(e.inactiveSince), backAt: e.endedAt ? formatIst(e.endedAt) : "Still inactive",
-      minutes: e.minutes ?? Math.round((now - e.inactiveSince.getTime()) / 60000),
-    }));
-    if (q.format === "csv") {
-      const esc = (v: unknown) => `"${String(v).replace(/"/g, '""')}"`;
-      const csv = ["Person,Date,Inactive from,Back at,Minutes inactive", ...rows.map((r) => [r.person, r.date, r.inactiveFrom, r.backAt, r.minutes].map(esc).join(","))].join("\n");
-      reply.header("content-type", "text/csv; charset=utf-8").header("content-disposition", `attachment; filename="inactivity-${istDateKey(start)}-to-${istDateKey(end)}.csv"`);
-      return "﻿" + csv;
-    }
-    return { from: start, to: end, rows };
+    const q = reportQuery.parse(req.query);
+    const r = await inactivityRows(ctx, q);
+    if (q.format === "csv") return sendCsv(reply, r);
+    return r;
+  });
+
+  /**
+   * A 10-minute download link for the CSV, so the phone's browser can download it
+   * (no file-sharing library needed in the app).
+   */
+  app.post("/reports/inactivity/link", async (req) => {
+    const ctx = await ctxOf(req);
+    requireTeamView(ctx);
+    const q = reportQuery.parse(req.body ?? {});
+    const token = app.jwt.sign({ sub: ctx.user.id, org: ctx.orgId, purpose: "inactivity_csv", q } as any, { expiresIn: "10m" });
+    const proto = (req.headers["x-forwarded-proto"] as string) ?? req.protocol;
+    return { url: `${proto}://${req.headers.host}/reports/inactivity/download?t=${encodeURIComponent(token)}` };
+  });
+
+  app.get("/reports/inactivity/download", async (req, reply) => {
+    const { t } = z.object({ t: z.string().min(10) }).parse(req.query);
+    let p: any;
+    try { p = app.jwt.verify(t); } catch { throw forbidden("This download link has expired. Tap Download again in the app."); }
+    if (p.purpose !== "inactivity_csv") throw forbidden("Invalid download link");
+    const u = await prisma.user.findFirst({ where: { id: p.sub, active: true, deletedAt: null } });
+    if (!u) throw forbidden("Account is inactive");
+    const ctx: Ctx = { user: { id: u.id, role: u.role, name: u.name, accessLevel: u.accessLevel }, orgId: p.org };
+    requireTeamView(ctx);
+    return sendCsv(reply, await inactivityRows(ctx, reportQuery.parse(p.q ?? {})));
   });
 }
 
+const reportQuery = rangeQuery.extend({ format: z.enum(["json", "csv"]).default("json"), userId: z.string().uuid().optional() });
+
+async function inactivityRows(ctx: Ctx, q: z.infer<typeof reportQuery>) {
+  const { start, end } = resolveRange(q, 7);
+  const members = (await visibleMembers(ctx)).filter((m) => m.id !== ctx.user.id && (!q.userId || m.id === q.userId));
+  const names = new Map(members.map((m) => [m.id, m.name]));
+  const events = await prisma.inactivityEvent.findMany({
+    where: { userId: { in: [...names.keys()] }, inactiveSince: { gte: start, lte: end } },
+    orderBy: [{ inactiveSince: "desc" }],
+  });
+  const now = Date.now();
+  const rows = events.map((e) => ({
+    person: names.get(e.userId) ?? "", date: istDateKey(e.inactiveSince),
+    inactiveFrom: formatIst(e.inactiveSince), backAt: e.endedAt ? formatIst(e.endedAt) : "Still inactive",
+    minutes: e.minutes ?? Math.round((now - e.inactiveSince.getTime()) / 60000),
+  }));
+  return { from: start, to: end, rows };
+}
+
+function sendCsv(reply: FastifyReply, r: Awaited<ReturnType<typeof inactivityRows>>) {
+  const esc = (v: unknown) => `"${String(v).replace(/"/g, '""')}"`;
+  const csv = ["Person,Date,Inactive from,Back at,Minutes inactive", ...r.rows.map((x) => [x.person, x.date, x.inactiveFrom, x.backAt, x.minutes].map(esc).join(","))].join("\n");
+  reply.header("content-type", "text/csv; charset=utf-8")
+    .header("content-disposition", `attachment; filename="inactivity-${istDateKey(r.from)}-to-${istDateKey(r.to)}.csv"`);
+  return "\ufeff" + csv;
+}
 /** The person's own manager, anyone above them with team access, and admins may set their hours. */
 function canSetHours(ctx: Ctx, targetId: string, targetManagerId: string | null) {
   if (targetId === ctx.user.id) return atLeast(ctx.user, "SALES_MANAGER");

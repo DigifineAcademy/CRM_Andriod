@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, View } from "react-native";
+import { ActivityIndicator, AppState, ScrollView, Share, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -10,6 +10,8 @@ import * as Notifications from "expo-notifications";
 import { SessionProvider, isManager, seesOthers, useSession } from "./src/lib/session";
 import { api } from "./src/lib/api";
 import { pollAlerts, registerBackgroundCheck, setupNotifications, syncReminders } from "./src/lib/notify";
+import { clearLastCrash, markRemindersStarted, markRemindersStarting, readLastCrash, remindersAllowed } from "./src/lib/crash";
+import { Button } from "./src/components/ui";
 import LoginScreen from "./src/screens/LoginScreen";
 import TodayScreen from "./src/screens/TodayScreen";
 import LeadsScreen from "./src/screens/LeadsScreen";
@@ -63,11 +65,20 @@ function useLiveUpdates(signedIn: boolean) {
   useEffect(() => {
     if (!signedIn) return;
     let alive = true;
-    (async () => {
-      await setupNotifications().catch(() => false);
-      await registerBackgroundCheck();
-      if (alive) { refresh(); syncReminders().catch(() => {}); lastSync.current = Date.now(); }
-    })();
+    // Start reminders a moment after the app is on screen; if that ever crashed the app,
+    // they stay off next time (More → Phone reminders turns them back on).
+    const startTimer = setTimeout(async () => {
+      try {
+        if (!alive || !(await remindersAllowed())) { refresh(); return; }
+        await markRemindersStarting();
+        await setupNotifications().catch(() => false);
+        await registerBackgroundCheck();
+        await markRemindersStarted();
+        if (alive) { refresh(); syncReminders().catch(() => {}); lastSync.current = Date.now(); }
+      } catch {
+        // keep the app usable without reminders
+      }
+    }, 2500);
     const beat = () => {
       if (AppState.currentState !== "active") return;
       api.post("/me/heartbeat").catch(() => {});
@@ -87,7 +98,7 @@ function useLiveUpdates(signedIn: boolean) {
       };
       go();
     });
-    return () => { alive = false; clearInterval(timer); sub.remove(); tap.remove(); };
+    return () => { alive = false; clearTimeout(startTimer); clearInterval(timer); sub.remove(); tap.remove(); };
   }, [signedIn, refresh]);
 
   return { unread, refresh };
@@ -131,13 +142,37 @@ function Root() {
   );
 }
 
+/** If the last run crashed, show what happened (with Share) before anything else starts. */
+function CrashGate({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<{ checked: boolean; report: string | null }>({ checked: false, report: null });
+  useEffect(() => { readLastCrash().then((report) => setState({ checked: true, report })); }, []);
+  if (!state.checked) return null;
+  if (!state.report) return <>{children}</>;
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg, padding: 20, paddingTop: 60 }}>
+      <Text style={{ fontSize: 20, fontWeight: "800", color: colors.navy }}>The app closed unexpectedly last time</Text>
+      <Text style={{ color: colors.textSecondary, marginVertical: 12 }}>
+        Please tap "Share report" and send it to your CRM developer (WhatsApp or email). Then tap Continue.
+      </Text>
+      <ScrollView style={{ flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 10, marginBottom: 12 }}>
+        <Text selectable style={{ fontSize: 11, color: colors.text, fontFamily: "monospace" }}>{state.report}</Text>
+      </ScrollView>
+      <Button title="Share report" icon="share-outline" onPress={() => Share.share({ message: `Digifine CRM crash report\n\n${state.report!.slice(0, 15000)}` })} />
+      <View style={{ height: 10 }} />
+      <Button kind="secondary" title="Continue" onPress={() => { clearLastCrash(); setState({ checked: true, report: null }); }} />
+    </View>
+  );
+}
+
 export default function App() {
   return (
     <SafeAreaProvider>
-      <SessionProvider>
-        <StatusBar style="dark" />
-        <Root />
-      </SessionProvider>
+      <CrashGate>
+        <SessionProvider>
+          <StatusBar style="dark" />
+          <Root />
+        </SessionProvider>
+      </CrashGate>
     </SafeAreaProvider>
   );
 }

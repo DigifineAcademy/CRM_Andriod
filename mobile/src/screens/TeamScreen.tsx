@@ -1,9 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Alert, Linking, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
-import { File, Paths } from "expo-file-system";
-import * as Sharing from "expo-sharing";
 import { api } from "../lib/api";
 import { useSession } from "../lib/session";
 import { Badge, Button, Card, Chips, Empty, ErrorBox, Loading, SectionTitle, TempBadge, Tile, TimeField, ymd } from "../components/ui";
@@ -23,17 +21,14 @@ function status(m: { activeNow: boolean; workingNow: boolean; lastActiveAt: stri
   return { label: mins >= 60 * 24 ? "Inactive today" : `Inactive ${mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`}`, tone: "danger" as const };
 }
 
-/** Download the inactivity report as a CSV and open the phone's share sheet (save, email, WhatsApp...). */
+/** Download the inactivity report: the phone's browser opens a 10-minute link and saves the CSV to Downloads. */
 export async function downloadInactivity(query: string, label: string) {
   try {
-    const csv = await api.get<string>(`/reports/inactivity?${query}&format=csv`, { raw: true });
-    const file = new File(Paths.cache, `inactivity-report-${ymd(new Date())}.csv`);
-    if (file.exists) file.delete();
-    file.create();
-    file.write(csv);
-    await Sharing.shareAsync(file.uri, { mimeType: "text/csv", dialogTitle: `Inactivity report (${label})`, UTI: "public.comma-separated-values-text" });
+    const params = Object.fromEntries(new URLSearchParams(query).entries());
+    const r = await api.post<{ url: string }>("/reports/inactivity/link", { ...params, format: "csv" });
+    await Linking.openURL(r.url);
   } catch (e: any) {
-    Alert.alert("Report", e?.message ?? "Could not download the report");
+    Alert.alert(`Inactivity report (${label})`, e?.message ?? "Could not download the report");
   }
 }
 
