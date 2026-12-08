@@ -17,12 +17,16 @@ const ALERT_CHANNEL = "alerts";
 const BG_TASK = "digifine-crm-background-check";
 const SINCE_KEY = "notifSince";
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false,
-    priority: Notifications.AndroidNotificationPriority.MAX,
-  }),
-});
+try {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false,
+      priority: Notifications.AndroidNotificationPriority.MAX,
+    }),
+  });
+} catch {
+  // notifications unavailable; the app still works
+}
 
 let ready = false;
 export async function setupNotifications(): Promise<boolean> {
@@ -103,7 +107,7 @@ export async function resetAlerts() {
   await Notifications.cancelAllScheduledNotificationsAsync();
 }
 
-TaskManager.defineTask(BG_TASK, async () => {
+try { TaskManager.defineTask(BG_TASK, async () => {
   try {
     await api.load();
     if (!api.signedIn) return BackgroundTask.BackgroundTaskResult.Success;
@@ -115,7 +119,9 @@ TaskManager.defineTask(BG_TASK, async () => {
   } catch {
     return BackgroundTask.BackgroundTaskResult.Failed;
   }
-});
+}); } catch {
+  // background checks unavailable on this phone
+}
 
 export async function registerBackgroundCheck() {
   try {

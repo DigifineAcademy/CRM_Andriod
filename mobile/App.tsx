@@ -167,12 +167,10 @@ function CrashGate({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <CrashGate>
-        <SessionProvider>
-          <StatusBar style="dark" />
-          <Root />
-        </SessionProvider>
-      </CrashGate>
+      <SessionProvider>
+        <StatusBar style="dark" />
+        <Root />
+      </SessionProvider>
     </SafeAreaProvider>
   );
 }

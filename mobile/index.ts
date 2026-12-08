@@ -1,8 +1,12 @@
-import { registerRootComponent } from 'expo';
+import { registerRootComponent } from "expo";
+import Boot from "./Boot";
 
-import App from './App';
+// Background reminder checks must be defined when the app starts, even with no screen open.
+// Protected so a problem there can never stop the app from opening.
+try {
+  require("./src/lib/notify");
+} catch {
+  // reminders unavailable; Boot still starts the app
+}
 
-// registerRootComponent calls AppRegistry.registerComponent('main', () => App);
-// It also ensures that whether you load the app in Expo Go or in a native build,
-// the environment is set up appropriately
-registerRootComponent(App);
+registerRootComponent(Boot);
