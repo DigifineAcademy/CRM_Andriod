@@ -2,7 +2,7 @@
   "expo": {
     "name": "Digifine CRM",
     "slug": "digifine-crm",
-    "version": "0.2.2",
+    "version": "0.2.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "in.digifine.crm",
-      "versionCode": 4,
+      "versionCode": 5,
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
@@ -38,7 +38,8 @@
         "expo-build-properties",
         {
           "android": {
-            "usesCleartextTraffic": true
+            "usesCleartextTraffic": true,
+            "extraProguardRules": "# WorkManager (used by expo-background-task) creates its Room database by reflection at app start;\n# without these rules the release build strips the constructor and the app crashes on launch.\n-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class androidx.work.** { *; }\n-keep class androidx.room.** { *; }\n-keep class androidx.startup.** { *; }\n-keep class expo.modules.notifications.** { *; }\n-keep class expo.modules.taskmanager.** { *; }\n-keep class expo.modules.backgroundtask.** { *; }"
           }
         }
       ],
