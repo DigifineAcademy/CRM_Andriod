@@ -13,6 +13,11 @@ import { publicRoutes } from "./routes/public.js";
 import { reportRoutes } from "./routes/reports.js";
 import { teamRoutes } from "./routes/team.js";
 import { adminRoutes } from "./routes/admin.js";
+import { dataRoutes } from "./routes/data.js";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import fastifyStatic from "@fastify/static";
 import { markActive } from "./lib/activity.js";
 
 declare module "@fastify/jwt" {
@@ -62,6 +67,23 @@ export async function buildApp() {
   await app.register(reportRoutes);
   await app.register(teamRoutes);
   await app.register(adminRoutes);
+  await app.register(dataRoutes);
+
+  // Web version of the CRM (built from mobile/ with `npm run build:web`), served at /app
+  const webDir = process.env.WEB_DIR ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public/app");
+  if (existsSync(path.join(webDir, "index.html"))) {
+    await app.register(fastifyStatic, { root: webDir, prefix: "/app/", wildcard: false });
+    const spa = (_req: unknown, reply: any) => reply.type("text/html").sendFile("index.html", webDir);
+    app.get("/", (_req, reply) => reply.redirect("/app/"));
+    app.get("/app", (_req, reply) => reply.redirect("/app/"));
+    app.get("/app/*", (req, reply) => {
+      // real files (scripts, images) are served by the static plugin; any other /app path is a screen
+      const rel = decodeURIComponent((req.params as any)["*"] ?? "");
+      const file = path.join(webDir, rel);
+      if (rel && file.startsWith(webDir) && existsSync(file)) return reply.sendFile(rel, webDir);
+      return spa(req, reply);
+    });
+  }
   await app.register(publicRoutes);
   return app;
 }

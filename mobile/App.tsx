@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, ScrollView, Share, Text, View } from "react-native";
+import { ActivityIndicator, AppState, Platform, ScrollView, Share, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -20,6 +20,7 @@ import DashboardScreen from "./src/screens/DashboardScreen";
 import FilteredLeadsScreen from "./src/screens/FilteredLeadsScreen";
 import TeamScreen, { BellButton, MemberScreen, NotificationsScreen } from "./src/screens/TeamScreen";
 import UsersScreen, { EditUserScreen } from "./src/screens/UsersScreen";
+import ImportExportScreen from "./src/screens/ImportExportScreen";
 import MoreScreen, { ApprovalsScreen } from "./src/screens/MoreScreen";
 import {
   AddNoteScreen, AddTaskScreen, BookSessionScreen, CompleteSessionScreen, ConvertScreen, EditLeadScreen,
@@ -123,6 +124,7 @@ function Root() {
               <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: "Notifications" }} />
               <Stack.Screen name="Users" component={UsersScreen} options={{ title: "Users and access" }} />
               <Stack.Screen name="EditUser" component={EditUserScreen} options={{ title: "Person" }} />
+              <Stack.Screen name="ImportExport" component={ImportExportScreen} options={{ title: "Import and export" }} />
               <Stack.Group screenOptions={{ presentation: "modal" }}>
                 <Stack.Screen name="LogCall" component={LogCallScreen} options={{ title: "Log call" }} />
                 <Stack.Screen name="AddTask" component={AddTaskScreen} options={{ title: "Next step" }} />
@@ -164,13 +166,27 @@ function CrashGate({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** On a computer screen, keep the app in a readable centred column. */
+function WebFrame({ children }: { children: React.ReactNode }) {
+  if (Platform.OS !== "web") return <>{children}</>;
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.navyTint, alignItems: "center" }}>
+      <View style={{ flex: 1, width: "100%", maxWidth: 980, backgroundColor: colors.surface, borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.border }}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
 export default function App() {
   return (
     <SafeAreaProvider>
-      <SessionProvider>
-        <StatusBar style="dark" />
-        <Root />
-      </SessionProvider>
+      <WebFrame>
+        <SessionProvider>
+          <StatusBar style="dark" />
+          <Root />
+        </SessionProvider>
+      </WebFrame>
     </SafeAreaProvider>
   );
 }

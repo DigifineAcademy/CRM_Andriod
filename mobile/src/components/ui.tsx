@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import {
-  ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type TextInputProps, type ViewStyle, type StyleProp,
 } from "react-native";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
@@ -124,7 +124,7 @@ export function Chips<T extends string>({ options, value, onChange }: { options:
   );
 }
 
-/** Android date then time dialogs. */
+/** Pick a date and time. Android: two system dialogs. iPhone and web use DateTimeField's own picker. */
 export function pickDateTime(initial: Date): Promise<Date | null> {
   return new Promise((resolve) => {
     DateTimePickerAndroid.open({
@@ -144,16 +144,63 @@ export function pickDateTime(initial: Date): Promise<Date | null> {
   });
 }
 
+const pad = (n: number) => String(n).padStart(2, "0");
+const localYmd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const localHm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+/** Web: the browser's own date / time input, styled like the other fields. */
+function WebInput({ type, value, onChange, min }: { type: "date" | "time" | "datetime-local"; value: string; onChange: (v: string) => void; min?: string }) {
+  return React.createElement("input", {
+    type, value, min, onChange: (e: any) => e.target.value && onChange(e.target.value),
+    style: { border: `1px solid ${colors.border}`, borderRadius: 10, padding: "11px 12px", fontSize: 16, color: colors.text, fontFamily: "inherit", backgroundColor: colors.bg, width: "100%", boxSizing: "border-box" },
+  });
+}
+
+/** iPhone: a bottom panel with the system wheel picker and a Done button. */
+function IosPicker({ visible, mode, value, minimumDate, onDone, onCancel }: {
+  visible: boolean; mode: "date" | "time" | "datetime"; value: Date; minimumDate?: Date; onDone: (d: Date) => void; onCancel: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const [temp, setTemp] = useState(value);
+  React.useEffect(() => { if (visible) setTemp(value); }, [visible, value]);
+  const DateTimePicker = require("@react-native-community/datetimepicker").default;
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel}>
+      <Pressable style={s.backdrop} onPress={onCancel} />
+      <View style={[s.sheet, { paddingBottom: insets.bottom + space(4) }]}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: space(2) }}>
+          <Pressable onPress={onCancel} hitSlop={10}><Text style={{ color: colors.textSecondary, fontSize: 16 }}>Cancel</Text></Pressable>
+          <Pressable onPress={() => onDone(temp)} hitSlop={10}><Text style={{ color: colors.navy, fontSize: 16, fontWeight: "700" }}>Done</Text></Pressable>
+        </View>
+        <DateTimePicker value={temp} mode={mode} display="spinner" minimumDate={minimumDate} onChange={(_: unknown, d?: Date) => d && setTemp(d)} themeVariant="light" />
+      </View>
+    </Modal>
+  );
+}
+
 export function DateTimeField({ label, value, onChange }: { label: string; value: Date | null; onChange: (d: Date) => void }) {
+  const [ios, setIos] = useState(false);
+  const shown = value ? value.toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "Pick date and time";
+  if (Platform.OS === "web") {
+    return (
+      <View style={{ marginBottom: space(3) }}>
+        <Text style={s.label}>{label}</Text>
+        <WebInput type="datetime-local" value={value ? `${localYmd(value)}T${localHm(value)}` : ""} min={`${localYmd(new Date())}T00:00`}
+          onChange={(v) => { const d = new Date(v); if (!isNaN(d.getTime())) onChange(d); }} />
+      </View>
+    );
+  }
   return (
     <View style={{ marginBottom: space(3) }}>
       <Text style={s.label}>{label}</Text>
-      <Pressable onPress={async () => { const d = await pickDateTime(value ?? new Date()); if (d) onChange(d); }} style={[s.input, s.selectRow]}>
-        <Text style={{ fontSize: 16, flex: 1, color: value ? colors.text : colors.textSecondary }}>
-          {value ? value.toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "Pick date and time"}
-        </Text>
+      <Pressable onPress={async () => {
+        if (Platform.OS === "ios") return setIos(true);
+        const d = await pickDateTime(value ?? new Date()); if (d) onChange(d);
+      }} style={[s.input, s.selectRow]}>
+        <Text style={{ fontSize: 16, flex: 1, color: value ? colors.text : colors.textSecondary }}>{shown}</Text>
         <Ionicons name="calendar-outline" size={18} color={colors.textSecondary} />
       </Pressable>
+      {Platform.OS === "ios" && <IosPicker visible={ios} mode="datetime" value={value ?? new Date()} minimumDate={new Date()} onCancel={() => setIos(false)} onDone={(d) => { setIos(false); onChange(d); }} />}
     </View>
   );
 }
@@ -162,11 +209,21 @@ export function DateTimeField({ label, value, onChange }: { label: string; value
 export function DateField({ label, value, onChange, allowPast = true, placeholder = "Pick a date" }: {
   label: string; value: Date | null; onChange: (d: Date) => void; allowPast?: boolean; placeholder?: string;
 }) {
+  const [ios, setIos] = useState(false);
+  if (Platform.OS === "web") {
+    return (
+      <View style={{ marginBottom: space(3) }}>
+        {label ? <Text style={s.label}>{label}</Text> : null}
+        <WebInput type="date" value={value ? localYmd(value) : ""} min={allowPast ? undefined : localYmd(new Date())}
+          onChange={(v) => { const [y, m, d] = v.split("-").map(Number); onChange(new Date(y, m - 1, d, 12)); }} />
+      </View>
+    );
+  }
   return (
     <View style={{ marginBottom: space(3) }}>
       {label ? <Text style={s.label}>{label}</Text> : null}
       <Pressable
-        onPress={() => DateTimePickerAndroid.open({
+        onPress={() => Platform.OS === "ios" ? setIos(true) : DateTimePickerAndroid.open({
           value: value ?? new Date(), mode: "date", minimumDate: allowPast ? undefined : new Date(),
           onChange: (ev, d) => { if (ev.type === "set" && d) onChange(d); },
         })}
@@ -177,27 +234,40 @@ export function DateField({ label, value, onChange, allowPast = true, placeholde
         </Text>
         <Ionicons name="calendar-outline" size={18} color={colors.textSecondary} />
       </Pressable>
+      {Platform.OS === "ios" && <IosPicker visible={ios} mode="date" value={value ?? new Date()} minimumDate={allowPast ? undefined : new Date()} onCancel={() => setIos(false)} onDone={(d) => { setIos(false); onChange(d); }} />}
     </View>
   );
 }
 
 /** Time of day as "HH:MM" (24 h). */
 export function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (hm: string) => void }) {
+  const [ios, setIos] = useState(false);
   const [h, m] = value.split(":").map(Number);
-  const shown = new Date(2000, 0, 1, h, m).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  const asDate = new Date(2000, 0, 1, h, m);
+  const shown = asDate.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  const set = (d: Date) => onChange(`${pad(d.getHours())}:${pad(d.getMinutes())}`);
+  if (Platform.OS === "web") {
+    return (
+      <View style={{ marginBottom: space(3), flex: 1 }}>
+        <Text style={s.label}>{label}</Text>
+        <WebInput type="time" value={value} onChange={onChange} />
+      </View>
+    );
+  }
   return (
     <View style={{ marginBottom: space(3), flex: 1 }}>
       <Text style={s.label}>{label}</Text>
       <Pressable
-        onPress={() => DateTimePickerAndroid.open({
-          value: new Date(2000, 0, 1, h, m), mode: "time", is24Hour: false,
-          onChange: (ev, d) => { if (ev.type === "set" && d) onChange(`${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`); },
+        onPress={() => Platform.OS === "ios" ? setIos(true) : DateTimePickerAndroid.open({
+          value: asDate, mode: "time", is24Hour: false,
+          onChange: (ev, d) => { if (ev.type === "set" && d) set(d); },
         })}
         style={[s.input, s.selectRow]}
       >
         <Text style={{ fontSize: 16, flex: 1, color: colors.text }}>{shown}</Text>
         <Ionicons name="time-outline" size={18} color={colors.textSecondary} />
       </Pressable>
+      {Platform.OS === "ios" && <IosPicker visible={ios} mode="time" value={asDate} onCancel={() => setIos(false)} onDone={(d) => { setIos(false); set(d); }} />}
     </View>
   );
 }

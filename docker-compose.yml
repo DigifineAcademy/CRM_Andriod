@@ -16,7 +16,7 @@ services:
       interval: 10s
       retries: 10
   api:
-    build: ./api
+    build: { context: ., dockerfile: api/Dockerfile }
     restart: unless-stopped
     depends_on:
       db: { condition: service_healthy }

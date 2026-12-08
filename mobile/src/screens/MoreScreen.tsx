@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from "react";
-import { Alert, Image, ScrollView, Text, View } from "react-native";
+import { Image, ScrollView, Text, View } from "react-native";
+import { Alert } from "../lib/dialog";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import Constants from "expo-constants";
 import { api } from "../lib/api";
@@ -35,6 +36,7 @@ export default function MoreScreen() {
       )}
       {isManager(me) && <Button kind="secondary" title="Enrolments to approve" icon="checkmark-done" onPress={() => nav.navigate("Approvals")} style={{ marginBottom: space(3) }} />}
       {isFounder(me) && <Button kind="secondary" title="Users and access" icon="key-outline" onPress={() => nav.navigate("Users")} style={{ marginBottom: space(3) }} />}
+      {(isManager(me) || me?.accessLevel === "ALL") && <Button kind="secondary" title="Import and export leads" icon="swap-vertical-outline" onPress={() => nav.navigate("ImportExport")} style={{ marginBottom: space(3) }} />}
       <Button kind="secondary" title="Notifications" icon="notifications-outline" onPress={() => nav.navigate("Notifications")} style={{ marginBottom: space(3) }} />
       {remindersOff ? (
         <Card style={{ borderColor: colors.warning }}>

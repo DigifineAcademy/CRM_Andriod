@@ -4,7 +4,7 @@ Sales CRM for Digifine Academy: Android app for counsellors and managers, backed
 
 ```
 api/        TypeScript API (Fastify + Prisma + MySQL 8)
-mobile/     Android app (Expo / React Native; the same code will build for iOS)
+mobile/     The app: Android, iPhone and web from one codebase (Expo / React Native)
 website/    Enquiry-form snippet that captures UTM and ad click IDs
 docker-compose.yml   MySQL + API on one server
 ```
@@ -45,12 +45,23 @@ docker-compose.yml   MySQL + API on one server
 
 Alerts reach a phone within about a minute while the app is open and roughly every 15 minutes when it is closed (Android limits background checks). Instant alerts to a closed app need Firebase Cloud Messaging, planned with the hosted server.
 
+### Added in 0.3.0: web version, iPhone, import and export
+
+| Area | Included |
+| --- | --- |
+| Web version | Every feature of the app in a browser at `<server address>/app` (e.g. `https://crm-api.digifine.in/app`), served by the same server. Build it with `cd mobile && npm run build:web` |
+| Import | More → Import and export (managers, admins, founder). Excel (.xlsx) or CSV, up to 5,000 rows per file. Recognises common column names (Student Name, Mobile Number, Counsellor, Remarks...), Indian dates (DD/MM/YYYY 4:30 pm), stage, owner, notes, next follow-up (call back / visit / demo), enrolment fee. Preview first; duplicates by phone are skipped or updated; template with instructions to download |
+| Export | Excel with sheets Leads, Notes, Follow-ups, Visits and demos, Enrolments; or CSV. All leads or a period / stage; only what the person may see. The Leads sheet can be imported back |
+| iPhone | Same app; build on a Mac. See `docs/IOS.md` (free install on your own iPhone, or TestFlight for the team) |
+
 ### Updating a running server
 
 ```bash
 git pull
 cd api && npm install && npm run setup && npm run dev
 ```
+
+To refresh the web version after an update: `cd mobile && npm install && npm run build:web` (then restart the server).
 
 **Not yet built** (next phases): instant push to a closed app (Firebase), voice notes with AI structuring, the job that sends queued events to Google Ads / Meta / ChatGPT Ads (needs account access), admin screens for courses and templates (seeded for now), CSV import of the Google Sheet, web app, iOS build, cloud telephony.
 

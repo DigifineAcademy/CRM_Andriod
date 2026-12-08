@@ -1,5 +1,6 @@
-import * as SecureStore from "expo-secure-store";
+import * as SecureStore from "./storage";
 import Constants from "expo-constants";
+import { Platform } from "react-native";
 
 let baseUrl: string = (Constants.expoConfig?.extra as any)?.apiUrl ?? "";
 let token: string | null = null;
@@ -13,6 +14,8 @@ export class ApiError extends Error {
 export const api = {
   async load() {
     baseUrl = (await SecureStore.getItemAsync("baseUrl")) ?? baseUrl;
+    // The web version is served by the CRM server itself (at /app), so it talks to the same address.
+    if (!baseUrl && Platform.OS === "web" && globalThis.location?.pathname.startsWith("/app")) baseUrl = globalThis.location.origin;
     token = await SecureStore.getItemAsync("token");
     orgId = await SecureStore.getItemAsync("orgId");
     return { baseUrl, token, orgId };

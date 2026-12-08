@@ -1,4 +1,5 @@
-import { Alert, AppState, Linking } from "react-native";
+import { AppState, Linking } from "react-native";
+import { Alert } from "./dialog";
 import { api } from "./api";
 
 /**

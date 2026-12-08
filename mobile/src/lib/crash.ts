@@ -1,8 +1,10 @@
+import { Platform } from "react-native";
 import { File, Paths } from "expo-file-system";
-import * as SecureStore from "expo-secure-store";
+import * as SecureStore from "./storage";
 
 /** Crash details saved by the native crash recorder (plugins/withCrashLog.js), if the last run crashed. */
 export async function readLastCrash(): Promise<string | null> {
+  if (Platform.OS === "web") return null;
   try {
     const f = new File(Paths.document, "last-crash.txt");
     if (!f.exists) return null;
@@ -14,6 +16,7 @@ export async function readLastCrash(): Promise<string | null> {
 }
 
 export function clearLastCrash() {
+  if (Platform.OS === "web") return;
   try {
     const f = new File(Paths.document, "last-crash.txt");
     if (f.exists) f.delete();

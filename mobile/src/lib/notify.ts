@@ -9,7 +9,7 @@ import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
 import * as BackgroundTask from "expo-background-task";
-import * as SecureStore from "expo-secure-store";
+import * as SecureStore from "./storage";
 import { api } from "./api";
 
 const REMINDER_CHANNEL = "reminders";
@@ -17,7 +17,7 @@ const ALERT_CHANNEL = "alerts";
 const BG_TASK = "digifine-crm-background-check";
 const SINCE_KEY = "notifSince";
 
-try {
+if (Platform.OS !== "web") try {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false,
@@ -29,7 +29,9 @@ try {
 }
 
 let ready = false;
+const WEB = Platform.OS === "web";
 export async function setupNotifications(): Promise<boolean> {
+  if (WEB) return false; // the web version shows alerts in the bell / Notifications screen instead
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL, {
       name: "Reminders (calls, follow-ups, visits, demos)", importance: Notifications.AndroidImportance.MAX,
@@ -52,7 +54,7 @@ const timeText = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { ti
 
 /** Replace this phone's reminder alarms with the current open steps and visits/demos. */
 export async function syncReminders(background = false) {
-  if (!ready || !api.signedIn) return;
+  if (WEB || !ready || !api.signedIn) return;
   const r = await api.get<{ tasks: any[]; sessions: any[] }>("/reminders", { background });
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   await Promise.all(scheduled.filter((n) => n.content.data?.kind === "reminder").map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
@@ -104,10 +106,10 @@ export async function pollAlerts(background = false): Promise<number> {
 
 export async function resetAlerts() {
   await SecureStore.deleteItemAsync(SINCE_KEY);
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  if (!WEB) await Notifications.cancelAllScheduledNotificationsAsync();
 }
 
-try { TaskManager.defineTask(BG_TASK, async () => {
+if (Platform.OS !== "web") try { TaskManager.defineTask(BG_TASK, async () => {
   try {
     await api.load();
     if (!api.signedIn) return BackgroundTask.BackgroundTaskResult.Success;
@@ -124,6 +126,7 @@ try { TaskManager.defineTask(BG_TASK, async () => {
 }
 
 export async function registerBackgroundCheck() {
+  if (WEB) return;
   try {
     if (!(await TaskManager.isTaskRegisteredAsync(BG_TASK))) {
       await BackgroundTask.registerTaskAsync(BG_TASK, { minimumInterval: 15 });

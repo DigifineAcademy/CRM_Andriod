@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Image, KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-native";
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, Text, View, Platform } from "react-native";
 import { api } from "../lib/api";
 import { useSession } from "../lib/session";
 import { Button, ErrorBox, Field } from "../components/ui";
@@ -29,7 +29,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView behavior="height" style={{ flex: 1, backgroundColor: colors.bg }}>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ padding: space(6), paddingTop: space(20) }} keyboardShouldPersistTaps="handled">
         <View style={{ marginBottom: space(10), alignItems: "center" }}>
           <Image source={require("../../assets/logo-full.png")} style={{ width: 280, height: 90 }} resizeMode="contain" accessibilityLabel="D.A.D.E, Digifine Academy of Digital Education" />

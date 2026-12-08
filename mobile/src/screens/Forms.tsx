@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, Text, View, Platform } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { api } from "../lib/api";
 import { useSession } from "../lib/session";
@@ -17,7 +17,7 @@ function Form({ children, onSave, saveLabel = "Save", disabled, kind }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <KeyboardAvoidingView behavior="height" style={{ flex: 1, backgroundColor: colors.bg }}>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ padding: space(4), paddingBottom: space(10) + insets.bottom }} keyboardShouldPersistTaps="handled">
         <ErrorBox message={error} />
         {children}
@@ -289,7 +289,7 @@ export function QuickAddScreen() {
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   };
   return (
-    <KeyboardAvoidingView behavior="height" style={{ flex: 1, backgroundColor: colors.bg }}>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ padding: space(4), paddingBottom: space(10) }} keyboardShouldPersistTaps="handled">
         <ErrorBox message={error} />
         <Field label="Name" value={name} onChangeText={setName} autoCapitalize="words" />

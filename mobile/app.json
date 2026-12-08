@@ -2,7 +2,7 @@
   "expo": {
     "name": "Digifine CRM",
     "slug": "digifine-crm",
-    "version": "0.2.3",
+    "version": "0.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "in.digifine.crm",
-      "versionCode": 5,
+      "versionCode": 6,
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
@@ -29,9 +29,17 @@
     },
     "ios": {
       "bundleIdentifier": "in.digifine.crm",
-      "supportsTablet": false
+      "supportsTablet": true,
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        },
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "plugins": [
+      "./plugins/withoutIosPush",
       "expo-secure-store",
       "@react-native-community/datetimepicker",
       [
@@ -53,6 +61,17 @@
         }
       ],
       "./plugins/withCrashLog"
-    ]
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "Digifine CRM",
+      "themeColor": "#393959",
+      "backgroundColor": "#FFFFFF"
+    },
+    "experiments": {
+      "baseUrl": "/app"
+    }
   }
 }
