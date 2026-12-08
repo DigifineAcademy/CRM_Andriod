@@ -2,7 +2,7 @@ import React, { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { api } from "../lib/api";
-import { isLeadOrAbove, useSession } from "../lib/session";
+import { seesOthers, useSession } from "../lib/session";
 import { openWhatsApp, startCall } from "../lib/actions";
 import { Badge, Button, Card, Chips, Empty, ErrorBox, Loading, SectionTitle, StageBadge, TempBadge } from "../components/ui";
 import { SESSION_LABEL, when } from "../lib/format";
@@ -33,7 +33,7 @@ export default function TodayScreen() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
     >
       <ErrorBox message={error} />
-      {isLeadOrAbove(me) && <Chips value={scope} onChange={setScope} options={[{ value: "me", label: "My day" }, { value: "team", label: "Team" }]} />}
+      {seesOthers(me) && <Chips value={scope} onChange={setScope} options={[{ value: "me", label: "My day" }, { value: "team", label: "Team" }]} />}
       {c && (
         <View style={{ flexDirection: "row", gap: 8, marginBottom: space(2) }}>
           <Stat n={c.overdue} label="Overdue" tone={c.overdue ? colors.danger : colors.navy} />

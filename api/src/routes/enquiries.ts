@@ -43,6 +43,7 @@ export async function enquiryRoutes(app: FastifyInstance) {
       days: z.coerce.number().int().min(1).max(730).optional(),
       reached: z.enum(["contacted", "visitScheduled", "visited", "demoScheduled", "demoCompleted", "enrolled"]).optional(),
       source: z.string().max(40).optional(), lostReason: z.string().max(40).optional(),
+      by: z.enum(["created", "enrolled"]).default("created"),
     }).parse(req.query);
     const where: Prisma.EnquiryWhereInput = { ...(await enquiryScope(ctx)) };
     if (q.stage) where.stage = q.stage;
@@ -53,7 +54,8 @@ export async function enquiryRoutes(app: FastifyInstance) {
     if (q.noNextAction) { where.stage = { notIn: ["ENROLLED", "LOST"] }; where.nextActionAt = null; }
     if (q.from || q.to || q.days) {
       const { start, end } = resolveRange({ from: q.from, to: q.to, days: q.days });
-      where.createdAt = { gte: start, lte: end };
+      if (q.by === "enrolled") where.enrolledAt = { gte: start, lte: end };
+      else where.createdAt = { gte: start, lte: end };
     }
     if (q.reached) (where as Record<string, unknown>)[`${q.reached}At`] = { not: null };
     if (q.source) where.source = q.source;
@@ -113,7 +115,10 @@ export async function enquiryRoutes(app: FastifyInstance) {
         conversion: { include: { installments: { orderBy: { dueDate: "asc" } } } },
       },
     });
-    const userIds = [...new Set([...e.notes.map((n) => n.authorId), ...e.activities.map((a) => a.userId).filter(Boolean) as string[]])];
+    const userIds = [...new Set([
+      ...e.notes.map((n) => n.authorId), ...e.activities.map((a) => a.userId).filter(Boolean) as string[],
+      ...(e.conversion ? [e.conversion.closedById, e.conversion.followupById].filter(Boolean) as string[] : []),
+    ])];
     const users = await prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } });
     const otherEnquiries = await prisma.enquiry.findMany({
       where: { contactId: e.contactId, id: { not: e.id }, deletedAt: null },

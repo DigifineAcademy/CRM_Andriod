@@ -115,16 +115,23 @@ export default function LeadDetailScreen() {
           <Card key={sn.id}>
             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
               <Text style={{ fontWeight: "700", color: colors.text }}>{SESSION_LABEL[sn.type]}{sn.mode === "ONLINE" ? " (online)" : ""}</Text>
-              <Badge label={sn.status.replace("_", "-").toLowerCase()} tone={sn.status === "COMPLETED" ? "success" : sn.status === "NO_SHOW" ? "danger" : sn.status === "SCHEDULED" ? "navy" : "neutral"} />
+              <Badge label={SESSION_STATUS[sn.status]?.(sn.type) ?? sn.status} tone={sn.status === "COMPLETED" ? "success" : sn.status === "NO_SHOW" ? "danger" : sn.status === "SCHEDULED" ? "warning" : "neutral"} />
             </View>
             <Text style={{ color: colors.textSecondary, marginTop: 2 }}>{when(sn.scheduledAt)}{sn.branch ? ` · ${sn.branch.name}` : ""}</Text>
             {sn.feedback ? <Text style={{ marginTop: 6, color: colors.text }}>{sn.feedback}</Text> : null}
             {sn.status === "SCHEDULED" && (
-              <View style={{ flexDirection: "row", gap: 8, marginTop: space(2), flexWrap: "wrap" }}>
-                <Button compact title={sn.type === "DEMO_CLASS" ? "Attended" : "Visited"} icon="checkmark-circle" onPress={() => nav.navigate("CompleteSession", { session: sn })} />
-                <Button compact kind="danger" title="No-show" onPress={() => run(() => api.patch(`/sessions/${sn.id}`, { status: "NO_SHOW" }))} />
-                <Button compact kind="ghost" title="Cancel" onPress={() => run(() => api.patch(`/sessions/${sn.id}`, { status: "CANCELLED" }))} />
-              </View>
+              <>
+                <Text style={{ color: colors.textSecondary, marginTop: space(2), fontSize: 13 }}>
+                  {new Date(sn.scheduledAt) > new Date()
+                    ? "Not happened yet. After the time, mark whether they came."
+                    : sn.type === "DEMO_CLASS" ? "Did they attend the demo?" : "Did they come for the visit?"}
+                </Text>
+                <View style={{ flexDirection: "row", gap: 8, marginTop: space(2), flexWrap: "wrap" }}>
+                  <Button compact kind="secondary" title={sn.type === "DEMO_CLASS" ? "Mark attended" : "Mark as visited"} onPress={() => nav.navigate("CompleteSession", { session: sn })} />
+                  <Button compact kind="danger" title="No-show" onPress={() => confirmThen("Mark as no-show?", () => run(() => api.patch(`/sessions/${sn.id}`, { status: "NO_SHOW" })))} />
+                  <Button compact kind="ghost" title="Cancel" onPress={() => confirmThen("Cancel this booking?", () => run(() => api.patch(`/sessions/${sn.id}`, { status: "CANCELLED" })))} />
+                </View>
+              </>
             )}
           </Card>
         )) : <Empty text="No visits or demos yet" />}
@@ -138,8 +145,11 @@ export default function LeadDetailScreen() {
             </Text>
             <Row k="Final fee" v={rupees(e.conversion.finalFee)} />
             <Row k="Registration paid" v={rupees(e.conversion.registrationAmount)} />
-            <Row k="Payment" v={e.conversion.paymentMode.replace("_", " ").replace("EMI", "EMI ×").toLowerCase()} />
-            {e.conversion.batchOrStart ? <Row k="Batch / start" v={e.conversion.batchOrStart} /> : null}
+            <Row k="Payment" v={paymentText(e.conversion)} />
+            {e.conversion.batchStartDate ? <Row k="Batch starts" v={new Date(e.conversion.batchStartDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} /> : null}
+            {e.conversion.batchOrStart ? <Row k="Batch" v={e.conversion.batchOrStart} /> : null}
+            <Row k="Main sale" v={name(e.conversion.closedById)} />
+            {e.conversion.followupById ? <Row k="Follow-up sale" v={name(e.conversion.followupById)} /> : null}
             {e.conversion.installments.map((i: any, n: number) => <Row key={i.id} k={`EMI ${n + 1}`} v={`${rupees(i.amount)} due ${new Date(i.dueDate).toLocaleDateString("en-IN")}`} />)}
             {!e.conversion.approvedAt && isManager(me) && (
               <Button style={{ marginTop: space(3) }} title="Approve enrolment" onPress={() => run(() => api.post(`/conversions/${e.conversion.id}/approve`))} />
@@ -222,6 +232,23 @@ export default function LeadDetailScreen() {
       )}
     </View>
   );
+}
+
+const SESSION_STATUS: Record<string, (type: string) => string> = {
+  SCHEDULED: () => "Scheduled",
+  COMPLETED: (t) => (t === "DEMO_CLASS" ? "Attended" : "Visited"),
+  NO_SHOW: () => "No-show", CANCELLED: () => "Cancelled", RESCHEDULED: () => "Rescheduled",
+};
+
+function confirmThen(title: string, fn: () => void) {
+  Alert.alert(title, "", [{ text: "No" }, { text: "Yes", onPress: fn }]);
+}
+
+function paymentText(c: any) {
+  if (c.paymentMode === "FULL") return "Full payment";
+  if (c.paymentMode === "NOT_DECIDED") return "Not decided yet";
+  const n = c.emiCount ?? Number(String(c.paymentMode).replace("EMI_", ""));
+  return `${n} EMIs${c.emiType ? ` · ${c.emiType === "IN_HOUSE" ? "in-house" : "finance partner"}` : ""}`;
 }
 
 function Row({ k, v }: { k: string; v: string }) {

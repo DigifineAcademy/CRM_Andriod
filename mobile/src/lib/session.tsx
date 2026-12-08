@@ -1,12 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api } from "./api";
 
-export interface Me { id: string; name: string; email: string; role: string; rank: number }
+export interface Me { id: string; name: string; email: string; role: string; rank: number; accessLevel: "ALL" | "ORGANIZATION" | "TEAM" | "SELF" }
 export interface Org { id: string; name: string; code: string }
 export interface Meta {
   courses: { id: string; name: string; group: string }[];
   branches: { id: string; name: string; address?: string | null }[];
-  team: { id: string; name: string; role: string }[];
+  team: { id: string; name: string; role: string; managerId?: string | null; accessLevel?: string }[];
   templates: { key: string; name: string; body: string }[];
   lostReasons: string[];
   sources: string[];
@@ -26,6 +26,10 @@ export const useSession = () => useContext(Ctx);
 /** Ranks match the API: manager = 4, lead = 3, executive = 2, intern = 1. */
 export const isManager = (me: Me | null) => (me?.rank ?? 0) >= 4;
 export const isLeadOrAbove = (me: Me | null) => (me?.rank ?? 0) >= 3;
+/** Sees other people's work (team screen, team views): any access level except "own leads only". */
+export const seesOthers = (me: Me | null) => !!me && me.accessLevel !== "SELF";
+/** Only the founder (super admin role) manages users and access. */
+export const isFounder = (me: Me | null) => me?.role === "SUPER_ADMIN";
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);

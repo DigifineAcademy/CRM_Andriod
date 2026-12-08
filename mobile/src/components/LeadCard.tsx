@@ -1,0 +1,26 @@
+import React from "react";
+import { Text, View } from "react-native";
+import { Card, StageBadge, TempBadge } from "./ui";
+import { SOURCE_LABEL, SUBSTATUS_LABEL, when } from "../lib/format";
+import { colors } from "../theme";
+
+export function LeadCard({ e, onPress }: { e: any; onPress: () => void }) {
+  return (
+    <Card onPress={onPress}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+        <Text style={{ fontWeight: "700", fontSize: 16, color: colors.text, flex: 1 }}>{e.contact.name}</Text>
+        <TempBadge t={e.temperature} />
+      </View>
+      <Text style={{ color: colors.textSecondary, marginTop: 2 }}>
+        {e.course?.name ?? "Course not set"} · {SOURCE_LABEL[e.source] ?? e.source}{e.owner ? ` · ${e.owner.name}` : ""}
+      </Text>
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <StageBadge stage={e.stage} />
+        {e.subStatus ? <Text style={{ color: colors.warning, fontSize: 13 }}>{SUBSTATUS_LABEL[e.subStatus]}</Text> : null}
+        <Text style={{ color: e.nextActionAt ? colors.textSecondary : colors.danger, fontSize: 13 }}>
+          {e.nextActionAt ? `Next: ${when(e.nextActionAt)}` : ["ENROLLED", "LOST"].includes(e.stage) ? "" : "No next step"}
+        </Text>
+      </View>
+    </Card>
+  );
+}

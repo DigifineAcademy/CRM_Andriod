@@ -5,6 +5,7 @@ import {
 } from "react-native";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, radius, space } from "../theme";
 import { STAGE_LABEL } from "../lib/format";
 
@@ -79,6 +80,7 @@ export function Select<T extends string>({ label, value, options, onChange, plac
   label: string; value: T | null | undefined; options: { value: T; label: string }[]; onChange: (v: T) => void; placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const insets = useSafeAreaInsets();
   const current = options.find((o) => o.value === value);
   return (
     <View style={{ marginBottom: space(3) }}>
@@ -87,11 +89,12 @@ export function Select<T extends string>({ label, value, options, onChange, plac
         <Text style={{ color: current ? colors.text : colors.textSecondary, fontSize: 16, flex: 1 }}>{current?.label ?? placeholder}</Text>
         <Ionicons name="chevron-down" size={18} color={colors.textSecondary} />
       </Pressable>
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)} statusBarTranslucent navigationBarTranslucent>
         <Pressable style={s.backdrop} onPress={() => setOpen(false)} />
-        <View style={s.sheet}>
+        {/* keep the last option clear of the phone's home / back buttons */}
+        <View style={[s.sheet, { paddingBottom: insets.bottom + space(6) }]}>
           <Text style={[s.section, { marginBottom: space(2) }]}>{label}</Text>
-          <ScrollView>
+          <ScrollView contentContainerStyle={{ paddingBottom: space(2) }}>
             {options.map((o) => (
               <Pressable key={o.value} onPress={() => { onChange(o.value); setOpen(false); }} style={({ pressed }) => [s.option, (pressed || o.value === value) && { backgroundColor: colors.navyTint }]}>
                 <Text style={{ fontSize: 16, color: colors.text }}>{o.label}</Text>
@@ -153,6 +156,68 @@ export function DateTimeField({ label, value, onChange }: { label: string; value
       </Pressable>
     </View>
   );
+}
+
+/** Date only (no time), e.g. a batch start date. */
+export function DateField({ label, value, onChange, allowPast = true, placeholder = "Pick a date" }: {
+  label: string; value: Date | null; onChange: (d: Date) => void; allowPast?: boolean; placeholder?: string;
+}) {
+  return (
+    <View style={{ marginBottom: space(3) }}>
+      {label ? <Text style={s.label}>{label}</Text> : null}
+      <Pressable
+        onPress={() => DateTimePickerAndroid.open({
+          value: value ?? new Date(), mode: "date", minimumDate: allowPast ? undefined : new Date(),
+          onChange: (ev, d) => { if (ev.type === "set" && d) onChange(d); },
+        })}
+        style={[s.input, s.selectRow]}
+      >
+        <Text style={{ fontSize: 16, flex: 1, color: value ? colors.text : colors.textSecondary }}>
+          {value ? value.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : placeholder}
+        </Text>
+        <Ionicons name="calendar-outline" size={18} color={colors.textSecondary} />
+      </Pressable>
+    </View>
+  );
+}
+
+/** Time of day as "HH:MM" (24 h). */
+export function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (hm: string) => void }) {
+  const [h, m] = value.split(":").map(Number);
+  const shown = new Date(2000, 0, 1, h, m).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  return (
+    <View style={{ marginBottom: space(3), flex: 1 }}>
+      <Text style={s.label}>{label}</Text>
+      <Pressable
+        onPress={() => DateTimePickerAndroid.open({
+          value: new Date(2000, 0, 1, h, m), mode: "time", is24Hour: false,
+          onChange: (ev, d) => { if (ev.type === "set" && d) onChange(`${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`); },
+        })}
+        style={[s.input, s.selectRow]}
+      >
+        <Text style={{ fontSize: 16, flex: 1, color: colors.text }}>{shown}</Text>
+        <Ionicons name="time-outline" size={18} color={colors.textSecondary} />
+      </Pressable>
+    </View>
+  );
+}
+
+/** "YYYY-MM-DD" for the phone's local date. */
+export const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** Small number tile; tappable when onPress is given. */
+export function Tile({ label, value, tone = colors.navy, onPress, sub }: { label: string; value: string; tone?: string; onPress?: () => void; sub?: string }) {
+  const body = (
+    <>
+      <Text style={{ fontSize: 20, fontWeight: "800", color: tone, fontVariant: ["tabular-nums"] }} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      <Text style={{ fontSize: 12, color: colors.textSecondary }} numberOfLines={2}>{label}</Text>
+      {sub ? <Text style={{ fontSize: 11, color: colors.textSecondary }}>{sub}</Text> : null}
+    </>
+  );
+  const style = { flex: 1, backgroundColor: colors.bg, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 12 } as const;
+  return onPress
+    ? <Pressable onPress={onPress} style={({ pressed }) => [style, pressed && { backgroundColor: colors.navyTint }]}>{body}</Pressable>
+    : <View style={style}>{body}</View>;
 }
 
 export function Empty({ text }: { text: string }) {

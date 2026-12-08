@@ -30,7 +30,29 @@ docker-compose.yml   PostgreSQL + API on one server
 | Ad platforms | Click IDs stored; Lead, Qualified, Visited, Demo completed and Enrolled (with fee) events queued per platform |
 | Dashboard | Funnel with stage-to-stage %, speed-to-lead median, overdue steps, revenue, per counsellor, sources, courses, lost reasons |
 
-**Not yet built** (next phases): push notifications, voice notes with AI structuring, the job that sends queued events to Google Ads / Meta / ChatGPT Ads (needs account access), admin screens for users/courses/templates (seeded for now), CSV import of the Google Sheet, web app, iOS build, cloud telephony.
+### Added in 0.2.0
+
+| Area | Included |
+| --- | --- |
+| Access levels | Founder sets per person: Everything (super admin), Whole organization, Their team (standard), Own leads only. Managers see their team at any depth, never people above them |
+| Users and access | More → Users and access (founder only): add people, role, access, reporting line, organizations, deactivate, reset password |
+| Team screen | Per person: calls (connected), WhatsApp sent and % of new leads messaged, follow-ups set, visits and demos booked/done, overdue steps, main vs follow-up sales, live status (active / inactive / off hours); tap for their open steps and upcoming visits/demos |
+| Working hours and inactivity | Default 09:00–22:00 IST; managers set hours per day or as default, or mark a day off. 30 minutes without using the app inside working hours → notification to the manager chain. Inactivity report downloads as CSV |
+| Notifications | Alarm with sound for every open step and 30 min before / at each visit or demo, even with the app closed; alerts for new leads, reassignments, approvals, inactivity; bell with unread count |
+| Reports | Today / 7 / 30 / 90 days / custom dates; every number opens the leads behind it; main sales and follow-up sales counted separately, with who followed up on whose sale |
+| Enrolment | Payment mode dropdown: full, 2–12 EMIs, not decided; batch start date from a calendar |
+| Branding | D.A.D.E logo on sign-in and More, brain icon as the app icon, brand navy #393959 |
+
+Alerts reach a phone within about a minute while the app is open and roughly every 15 minutes when it is closed (Android limits background checks). Instant alerts to a closed app need Firebase Cloud Messaging, planned with the hosted server.
+
+### Updating a running server
+
+```bash
+git pull
+cd api && npm install && npm run setup && npm run dev
+```
+
+**Not yet built** (next phases): instant push to a closed app (Firebase), voice notes with AI structuring, the job that sends queued events to Google Ads / Meta / ChatGPT Ads (needs account access), admin screens for courses and templates (seeded for now), CSV import of the Google Sheet, web app, iOS build, cloud telephony.
 
 ## Run the API locally
 

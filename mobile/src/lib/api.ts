@@ -29,27 +29,38 @@ export const api = {
   },
   setUnauthorizedHandler(fn: () => void) { onUnauthorized = fn; },
 
-  async request<T = any>(method: string, path: string, body?: unknown): Promise<T> {
+  get signedIn() { return !!token && !!baseUrl; },
+
+  async request<T = any>(method: string, path: string, body?: unknown, opts: { background?: boolean; raw?: boolean } = {}): Promise<T> {
     if (!baseUrl) throw new ApiError(0, "NO_SERVER", "Set the server address first");
-    const headers: Record<string, string> = { Accept: "application/json" };
+    const headers: Record<string, string> = { Accept: opts.raw ? "*/*" : "application/json" };
+    // background checks must not count as "using the app" for inactivity tracking
+    if (opts.background) headers["x-background"] = "1";
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (token) headers.Authorization = `Bearer ${token}`;
     if (orgId) headers["x-org-id"] = orgId;
     let res: Response;
     try {
       res = await fetch(`${baseUrl}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-    } catch {
-      throw new ApiError(0, "OFFLINE", "Cannot reach the server. Check your internet connection.");
+    } catch (e: any) {
+      throw new ApiError(0, "OFFLINE", `Cannot reach the server at ${baseUrl}. Check the address and your internet connection.${e?.message ? ` (${e.message})` : ""}`);
     }
     const text = await res.text();
-    const data = text ? JSON.parse(text) : null;
+    if (opts.raw && res.ok) return text as T;
+    let data: any = null;
+    try { data = text ? JSON.parse(text) : null; } catch {
+      // a proxy or tunnel answered instead of the CRM (for example the server is off)
+      throw new ApiError(res.status, "BAD_RESPONSE", res.ok
+        ? "Unexpected reply from the server"
+        : `The server is not responding (error ${res.status}). Check that the CRM server is running.`);
+    }
     if (!res.ok) {
       if (res.status === 401 && token) onUnauthorized?.();
       throw new ApiError(res.status, data?.error ?? "ERROR", data?.message ?? `Request failed (${res.status})`);
     }
     return data as T;
   },
-  get: <T = any>(p: string) => api.request<T>("GET", p),
+  get: <T = any>(p: string, opts?: { background?: boolean; raw?: boolean }) => api.request<T>("GET", p, undefined, opts),
   post: <T = any>(p: string, b?: unknown) => api.request<T>("POST", p, b ?? {}),
   patch: <T = any>(p: string, b?: unknown) => api.request<T>("PATCH", p, b ?? {}),
 };

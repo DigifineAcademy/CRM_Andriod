@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-native";
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, Text, View } from "react-native";
 import { api } from "../lib/api";
 import { useSession } from "../lib/session";
 import { Button, ErrorBox, Field } from "../components/ui";
@@ -31,9 +31,9 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView behavior="height" style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ padding: space(6), paddingTop: space(20) }} keyboardShouldPersistTaps="handled">
-        <View style={{ marginBottom: space(10) }}>
-          <Text style={{ fontSize: 30, fontWeight: "800", color: colors.navy }}>Digifine CRM</Text>
-          <Text style={{ fontSize: 15, color: colors.textSecondary, marginTop: 4 }}>Digifine Academy · Sales</Text>
+        <View style={{ marginBottom: space(10), alignItems: "center" }}>
+          <Image source={require("../../assets/logo-full.png")} style={{ width: 280, height: 90 }} resizeMode="contain" accessibilityLabel="D.A.D.E, Digifine Academy of Digital Education" />
+          <Text style={{ fontSize: 20, fontWeight: "800", color: colors.navy, marginTop: space(6) }}>Sales CRM</Text>
         </View>
         <ErrorBox message={error} />
         <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />

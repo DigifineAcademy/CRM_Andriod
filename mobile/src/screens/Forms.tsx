@@ -3,7 +3,8 @@ import { KeyboardAvoidingView, ScrollView, Text, View } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { api } from "../lib/api";
 import { useSession } from "../lib/session";
-import { Button, Chips, DateTimeField, ErrorBox, Field, Select } from "../components/ui";
+import { Button, Chips, DateField, DateTimeField, ErrorBox, Field, Select, ymd } from "../components/ui";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SOURCE_LABEL, TASK_LABEL } from "../lib/format";
 import { colors, space } from "../theme";
 
@@ -12,11 +13,12 @@ function Form({ children, onSave, saveLabel = "Save", disabled, kind }: {
   children: React.ReactNode; onSave: () => Promise<unknown>; saveLabel?: string; disabled?: boolean; kind?: "primary" | "danger";
 }) {
   const nav = useNavigation<any>();
+  const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
     <KeyboardAvoidingView behavior="height" style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView contentContainerStyle={{ padding: space(4), paddingBottom: space(10) }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: space(4), paddingBottom: space(10) + insets.bottom }} keyboardShouldPersistTaps="handled">
         <ErrorBox message={error} />
         {children}
         <Button title={saveLabel} kind={kind} loading={busy} disabled={disabled} style={{ marginTop: space(2) }}
@@ -144,48 +146,63 @@ export function CompleteSessionScreen() {
 // ---------------------------------------------------------------------------------------
 export function ConvertScreen() {
   const { id, courseId: defaultCourse } = useRoute<any>().params;
-  const { meta, me, } = useSession();
+  const { meta, me } = useSession();
   const [courseId, setCourseId] = useState<string | null>(defaultCourse ?? null);
+  const [batchDate, setBatchDate] = useState<Date | null>(null);
   const [batch, setBatch] = useState("");
   const [fee, setFee] = useState("");
   const [discount, setDiscount] = useState("");
   const [reg, setReg] = useState("");
+  const [regDate, setRegDate] = useState<Date | null>(new Date());
   const [payment, setPayment] = useState<string>("FULL");
   const [emiType, setEmiType] = useState<string | null>(null);
   const [followupBy, setFollowupBy] = useState<string | null>(null);
-  const num = (s: string) => Number(s.replace(/[^\d.]/g, "")) || 0;
+  const num = (x: string) => Number(x.replace(/[^\d.]/g, "")) || 0;
   const final = Math.max(0, num(fee) - num(discount));
-  const emi = payment.startsWith("EMI");
+  const emiCount = payment.startsWith("EMI_") ? Number(payment.slice(4)) : null;
+  const perEmi = emiCount ? Math.round((final - num(reg)) / emiCount) : 0;
   return (
-    <Form saveLabel={me?.role === "SALES_INTERN" ? "Submit for approval" : "Mark enrolled"} disabled={!courseId || !num(fee) || (emi && !emiType)}
+    <Form saveLabel={me?.role === "SALES_INTERN" ? "Submit for approval" : "Mark enrolled"} disabled={!courseId || !num(fee) || (!!emiCount && !emiType)}
       onSave={() => api.post(`/enquiries/${id}/conversion`, {
-        courseId, batchOrStart: batch.trim() || undefined, feeAgreed: num(fee), discount: num(discount), paymentMode: payment,
-        emiType: emi ? emiType : null, registrationAmount: num(reg), followupById: followupBy,
+        courseId, batchStartDate: batchDate ? ymd(batchDate) : null, batchOrStart: batch.trim() || undefined,
+        feeAgreed: num(fee), discount: num(discount),
+        paymentMode: emiCount ? "EMI" : payment, emiCount, emiType: emiCount ? emiType : null,
+        registrationAmount: num(reg), registeredAt: regDate ? regDate.toISOString() : undefined, followupById: followupBy,
       })}>
       {meta && <Select label="Course taken" value={courseId} onChange={setCourseId} options={meta.courses.map((c) => ({ value: c.id, label: c.name }))} />}
-      <Field label="Batch or start date" value={batch} onChangeText={setBatch} placeholder="e.g. Weekend batch, 15 Jan" />
+      <DateField label="Batch start date" value={batchDate} onChange={setBatchDate} placeholder="Pick the batch start date" />
+      <Field label="Batch name (optional)" value={batch} onChangeText={setBatch} placeholder="e.g. Weekend batch, Vashi" />
       <Field label="Fee agreed (₹)" value={fee} onChangeText={setFee} keyboardType="numeric" />
       <Field label="Discount (₹)" value={discount} onChangeText={setDiscount} keyboardType="numeric" />
       <Text style={{ fontSize: 16, fontWeight: "700", color: colors.navy, marginBottom: space(3) }}>Final fee: ₹{final.toLocaleString("en-IN")}</Text>
       <Field label="Registration amount paid (₹)" value={reg} onChangeText={setReg} keyboardType="numeric" />
-      <Text style={lbl}>Payment mode</Text>
-      <Chips value={payment} onChange={setPayment} options={[
-        { value: "FULL", label: "Full" }, { value: "EMI_2", label: "2 EMIs" }, { value: "EMI_3", label: "3 EMIs" },
-        { value: "EMI_4", label: "4 EMIs" }, { value: "NOT_DECIDED", label: "Not decided" },
-      ]} />
-      {emi && (
+      <DateField label="Registration paid on" value={regDate} onChange={setRegDate} />
+      <Select label="Payment mode" value={payment} onChange={(v) => setPayment(v)} options={PAYMENT_OPTIONS} />
+      {emiCount ? (
         <>
+          <Text style={{ color: colors.textSecondary, marginTop: -4, marginBottom: space(3) }}>
+            {emiCount} monthly EMIs of about ₹{Math.max(0, perEmi).toLocaleString("en-IN")} after registration
+          </Text>
           <Text style={lbl}>EMI type</Text>
           <Chips value={emiType} onChange={setEmiType} options={[{ value: "IN_HOUSE", label: "In-house" }, { value: "FINANCE_PARTNER", label: "Finance partner" }]} />
         </>
-      )}
+      ) : null}
       {meta && (
         <Select label="Follow-up credit to (optional)" value={followupBy} onChange={setFollowupBy} placeholder="Nobody else"
           options={meta.team.filter((u) => u.id !== me?.id).map((u) => ({ value: u.id, label: u.name }))} />
       )}
+      <Text style={{ color: colors.textSecondary, marginBottom: space(3) }}>
+        You get the main sale. The person chosen above gets a follow-up sale; reports count the two separately.
+      </Text>
     </Form>
   );
 }
+
+const PAYMENT_OPTIONS = [
+  { value: "FULL", label: "Full payment" },
+  ...Array.from({ length: 11 }, (_, i) => ({ value: `EMI_${i + 2}`, label: `${i + 2} EMIs` })),
+  { value: "NOT_DECIDED", label: "Not decided yet" },
+];
 
 // ---------------------------------------------------------------------------------------
 export function MarkLostScreen() {

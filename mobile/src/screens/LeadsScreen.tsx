@@ -3,8 +3,8 @@ import { FlatList, RefreshControl, ScrollView, Text, TextInput, View } from "rea
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../lib/api";
-import { Card, Chips, Empty, ErrorBox, Loading, StageBadge, TempBadge } from "../components/ui";
-import { SOURCE_LABEL, SUBSTATUS_LABEL, when } from "../lib/format";
+import { Chips, Empty, ErrorBox, Loading } from "../components/ui";
+import { LeadCard } from "../components/LeadCard";
 import { colors, space } from "../theme";
 
 const FILTERS = [
@@ -57,24 +57,7 @@ export default function LeadsScreen() {
           ListHeaderComponent={<Text style={{ color: colors.textSecondary, marginBottom: 8 }}>{total} lead{total === 1 ? "" : "s"}</Text>}
           ListEmptyComponent={<Empty text="No leads match" />}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
-          renderItem={({ item: e }) => (
-            <Card onPress={() => nav.navigate("Lead", { id: e.id })}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <Text style={{ fontWeight: "700", fontSize: 16, color: colors.text, flex: 1 }}>{e.contact.name}</Text>
-                <TempBadge t={e.temperature} />
-              </View>
-              <Text style={{ color: colors.textSecondary, marginTop: 2 }}>
-                {e.course?.name ?? "Course not set"} · {SOURCE_LABEL[e.source] ?? e.source}{e.owner ? ` · ${e.owner.name}` : ""}
-              </Text>
-              <View style={{ flexDirection: "row", gap: 8, marginTop: 8, alignItems: "center", flexWrap: "wrap" }}>
-                <StageBadge stage={e.stage} />
-                {e.subStatus ? <Text style={{ color: colors.warning, fontSize: 13 }}>{SUBSTATUS_LABEL[e.subStatus]}</Text> : null}
-                <Text style={{ color: e.nextActionAt ? colors.textSecondary : colors.danger, fontSize: 13 }}>
-                  {e.nextActionAt ? `Next: ${when(e.nextActionAt)}` : ["ENROLLED", "LOST"].includes(e.stage) ? "" : "No next step"}
-                </Text>
-              </View>
-            </Card>
-          )}
+          renderItem={({ item: e }) => <LeadCard e={e} onPress={() => nav.navigate("Lead", { id: e.id })} />}
         />
       )}
     </View>
