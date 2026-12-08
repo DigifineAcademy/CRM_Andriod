@@ -1,12 +1,12 @@
 # Digifine Academy CRM
 
-Sales CRM for Digifine Academy: Android app for counsellors and managers, backed by one API and one PostgreSQL database. Built from the *Digifine Academy CRM — CTO Architecture & Product Blueprint* and the v1 product spec.
+Sales CRM for Digifine Academy: Android app for counsellors and managers, backed by one API and one MySQL database. Built from the *Digifine Academy CRM — CTO Architecture & Product Blueprint* and the v1 product spec.
 
 ```
-api/        TypeScript API (Fastify + Prisma + PostgreSQL)
+api/        TypeScript API (Fastify + Prisma + MySQL 8)
 mobile/     Android app (Expo / React Native; the same code will build for iOS)
 website/    Enquiry-form snippet that captures UTM and ad click IDs
-docker-compose.yml   PostgreSQL + API on one server
+docker-compose.yml   MySQL + API on one server
 ```
 
 ## What works in this first build (Phase 1a)
@@ -54,6 +54,19 @@ cd api && npm install && npm run setup && npm run dev
 
 **Not yet built** (next phases): instant push to a closed app (Firebase), voice notes with AI structuring, the job that sends queued events to Google Ads / Meta / ChatGPT Ads (needs account access), admin screens for courses and templates (seeded for now), CSV import of the Google Sheet, web app, iOS build, cloud telephony.
 
+## Database
+
+MySQL 8, character set utf8mb4. Connection string in `api/.env`:
+`DATABASE_URL=mysql://USER:PASSWORD@HOST:3306/digifine_crm`. Managed MySQL (for example AWS RDS for MySQL, Mumbai region) works the same way.
+
+On a Mac for testing:
+
+```bash
+brew install mysql
+brew services start mysql
+mysql -u root -e "CREATE DATABASE digifine_crm; CREATE USER 'crm'@'localhost' IDENTIFIED BY 'choose-a-password'; GRANT ALL ON digifine_crm.* TO 'crm'@'localhost';"
+```
+
 ## Run the API locally
 
 ```bash
@@ -64,14 +77,14 @@ npm run setup                 # generates the DB client, creates tables, adds or
 npm run dev                   # http://localhost:4000/health
 ```
 
-Tests (use a throwaway database, they create data): `DATABASE_URL=postgresql://.../digifine_crm_test npm test`
+Tests (use a throwaway database, they create data): `DATABASE_URL=mysql://.../digifine_crm_test npm test`
 
 ## Put the API on a server
 
 Any small Linux VM (AWS Mumbai region per the blueprint) with Docker:
 
 ```bash
-cp .env.example .env          # DB_PASSWORD, JWT_SECRET, LEAD_API_KEY: long random strings
+cp .env.example .env          # DB_PASSWORD, DB_ROOT_PASSWORD, JWT_SECRET, LEAD_API_KEY: long random strings
 docker compose up -d --build
 docker compose exec api npx tsx prisma/seed.ts
 ```

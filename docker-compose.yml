@@ -1,23 +1,30 @@
-# One-command server for testing or a small VM: PostgreSQL + the CRM API.
+# One-command server for testing or a small VM: MySQL 8 + the CRM API.
 # Usage: copy .env.example to .env, fill the secrets, then `docker compose up -d --build`
 services:
   db:
-    image: postgres:16
+    image: mysql:8.0
     restart: unless-stopped
     environment:
-      POSTGRES_DB: digifine_crm
-      POSTGRES_USER: crm
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
-    volumes: [pgdata:/var/lib/postgresql/data]
+      MYSQL_DATABASE: digifine_crm
+      MYSQL_USER: crm
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes: [mysqldata:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      retries: 10
   api:
     build: ./api
     restart: unless-stopped
-    depends_on: [db]
+    depends_on:
+      db: { condition: service_healthy }
     environment:
-      DATABASE_URL: postgresql://crm:${DB_PASSWORD}@db:5432/digifine_crm
+      DATABASE_URL: mysql://crm:${DB_PASSWORD}@db:3306/digifine_crm
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       LEAD_API_KEY: ${LEAD_API_KEY:?set LEAD_API_KEY in .env}
       PORT: 4000
     ports: ["4000:4000"]
 volumes:
-  pgdata:
+  mysqldata:

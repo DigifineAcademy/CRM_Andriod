@@ -49,7 +49,8 @@ export async function pickCounsellor(orgId: string, courseId: string | null, exc
     select: { id: true, courseSkills: true },
     orderBy: { createdAt: "asc" },
   });
-  const eligible = candidates.filter((c) => !courseId || c.courseSkills.length === 0 || c.courseSkills.includes(courseId));
+  const skills = (c: { courseSkills: unknown }) => (Array.isArray(c.courseSkills) ? (c.courseSkills as string[]) : []);
+  const eligible = candidates.filter((c) => !courseId || skills(c).length === 0 || skills(c).includes(courseId));
   const pool = eligible.length ? eligible : candidates;
   if (!pool.length) {
     const fallback = await prisma.user.findFirst({

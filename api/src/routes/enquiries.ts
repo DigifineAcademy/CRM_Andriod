@@ -64,8 +64,8 @@ export async function enquiryRoutes(app: FastifyInstance) {
       const digits = q.q.replace(/\D/g, "");
       where.contact = {
         OR: [
-          { name: { contains: q.q, mode: "insensitive" } },
-          { email: { contains: q.q, mode: "insensitive" } },
+          { name: { contains: q.q } },
+          { email: { contains: q.q } },
           ...(digits.length >= 4 ? [{ phone: { contains: digits.slice(-10) } }] : []),
         ],
       };

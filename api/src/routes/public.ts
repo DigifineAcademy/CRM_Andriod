@@ -37,14 +37,14 @@ export async function publicRoutes(app: FastifyInstance) {
     }).parse(req.body);
 
     const org = b.org
-      ? await prisma.organization.findFirst({ where: { OR: [{ code: b.org }, { name: { equals: b.org, mode: "insensitive" } }] } })
+      ? await prisma.organization.findFirst({ where: { OR: [{ code: b.org }, { name: { equals: b.org } }] } })
       : await prisma.organization.findFirst({ orderBy: { createdAt: "asc" } });
     if (!org) throw new HttpError(422, "UNKNOWN_ORG", "Unknown organization");
     const course = b.course
-      ? await prisma.course.findFirst({ where: { organizationId: org.id, name: { equals: b.course, mode: "insensitive" } } })
+      ? await prisma.course.findFirst({ where: { organizationId: org.id, name: { equals: b.course } } })
       : null;
     const branch = b.branch
-      ? await prisma.branch.findFirst({ where: { organizationId: org.id, name: { equals: b.branch, mode: "insensitive" } } })
+      ? await prisma.branch.findFirst({ where: { organizationId: org.id, name: { equals: b.branch } } })
       : null;
     const consent = b.consent === true || b.consent === "true" || b.consent === "on" || b.consent === "1";
 

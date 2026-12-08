@@ -5,7 +5,7 @@ RUN npm ci
 COPY prisma ./prisma
 COPY prisma.config.ts tsconfig.json ./
 COPY src ./src
-RUN DATABASE_URL=postgresql://x@localhost/x npx prisma generate && npx tsc -p tsconfig.json
+RUN DATABASE_URL=mysql://x:x@localhost:3306/x npx prisma generate && npx tsc -p tsconfig.json
 
 FROM node:22-slim
 WORKDIR /app

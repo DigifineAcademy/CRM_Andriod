@@ -1,5 +1,5 @@
 // Digifine Academy CRM — database schema (Phase 1a)
-// Conventions: UUID ids, created/updated timestamps, soft delete where records are user-facing,
+// Database: MySQL 8 (utf8mb4). Conventions: UUID ids, created/updated timestamps, soft delete where records are user-facing,
 // organizationId on every business table (enforced in the API), money in paise, times in UTC.
 
 generator client {
@@ -10,7 +10,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
 }
 
 enum Role {
@@ -146,9 +146,9 @@ model Branch {
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id])
   name           String
-  address        String?
+  address        String?      @db.Text
   pinCode        String?
-  mapUrl         String?
+  mapUrl         String?      @db.Text
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
@@ -167,9 +167,9 @@ model User {
   managerId    String?
   manager      User?     @relation("Reports", fields: [managerId], references: [id])
   reports      User[]    @relation("Reports")
-  courseSkills String[]  @default([]) // course ids this counsellor sells; empty = all
+  courseSkills Json?     // array of course ids this counsellor sells; empty or null = all
   active       Boolean   @default(true)
-  pushToken    String?
+  pushToken    String?   @db.Text
   lastActiveAt DateTime?
   workStart    String    @default("09:00") // default working hours (IST), HH:MM
   workEnd      String    @default("22:00")
@@ -220,8 +220,8 @@ model Notification {
   userId    String
   user      User      @relation(fields: [userId], references: [id])
   type      String    // inactivity, new_lead, sla_reassign, approval, ...
-  title     String
-  body      String
+  title     String    @db.VarChar(500)
+  body      String    @db.Text
   enquiryId String?
   subjectUserId String?
   readAt    DateTime?
@@ -247,7 +247,7 @@ model Course {
   group          String
   durationText   String?
   defaultFee     Int?         // paise
-  modes          Mode[]       @default([OFFLINE, ONLINE])
+  modes          Json?        // e.g. ["OFFLINE","ONLINE"]
   active         Boolean      @default(true)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
@@ -306,7 +306,7 @@ model Enquiry {
 
   score            Int          @default(0)
   temperature      String       @default("COLD") // HOT | WARM | COLD
-  scoreReason      String?
+  scoreReason      String?      @db.VarChar(500)
 
   nextActionType   TaskType?
   nextActionAt     DateTime?
@@ -314,7 +314,7 @@ model Enquiry {
   firstCalledAt    DateTime?
 
   lostReason       String?
-  lostNote         String?
+  lostNote         String?      @db.Text
 
   // stage timestamps: furthest stage reached is kept even when a stage is skipped
   contactedAt      DateTime?
@@ -331,16 +331,16 @@ model Enquiry {
   utmSource        String?
   utmMedium        String?
   utmCampaign      String?
-  utmTerm          String?
-  utmContent       String?
-  landingPage      String?
-  gclid            String?
+  utmTerm          String?      @db.VarChar(500)
+  utmContent       String?      @db.VarChar(500)
+  landingPage      String?      @db.Text
+  gclid            String?      @db.VarChar(500)
   gbraid           String?
   wbraid           String?
-  fbclid           String?
+  fbclid           String?      @db.VarChar(500)
   fbp              String?
-  fbc              String?
-  otherClickId     String?
+  fbc              String?      @db.VarChar(500)
+  otherClickId     String?      @db.VarChar(500)
 
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
@@ -364,7 +364,7 @@ model Note {
   enquiry    Enquiry  @relation(fields: [enquiryId], references: [id])
   authorId   String
   callNumber Int?
-  body       String
+  body       String   @db.Text
   source     String   @default("typed") // typed | voice
   createdAt  DateTime @default(now())
 }
@@ -375,7 +375,7 @@ model Activity {
   enquiry   Enquiry  @relation(fields: [enquiryId], references: [id])
   userId    String?
   type      String   // created, duplicate, stage_change, assignment, note, call, whatsapp, details_shared, session, conversion, task
-  summary   String
+  summary   String   @db.Text
   before    Json?
   after     Json?
   createdAt DateTime @default(now())
@@ -407,8 +407,8 @@ model Session {
   status       SessionStatus @default(SCHEDULED)
   checkedInAt  DateTime?
   counsellorId String?
-  meetingLink  String?
-  feedback     String?
+  meetingLink  String?       @db.Text
+  feedback     String?       @db.Text
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
@@ -422,10 +422,10 @@ model Task {
   assigneeId String
   assignee   User       @relation("Assignee", fields: [assigneeId], references: [id])
   type       TaskType
-  title      String
+  title      String     @db.VarChar(500)
   dueAt      DateTime
   status     TaskStatus @default(OPEN)
-  outcome    String?
+  outcome    String?    @db.Text
   templateKey String?   // WhatsApp template to pre-fill for this step
   createdBy  String     @default("rule") // "rule" or a user id
   completedAt DateTime?
@@ -442,7 +442,7 @@ model Template {
   key            String
   channel        String       @default("whatsapp")
   name           String
-  body           String       // merge fields: {first_name} {course} {branch} {branch_address} {map_url} {session_time} {counsellor}
+  body           String       @db.Text // merge fields: {first_name} {course} {branch} {branch_address} {map_url} {session_time} {counsellor}
   active         Boolean      @default(true)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
@@ -458,7 +458,7 @@ model Message {
   userId      String
   channel     String   // whatsapp_click | email
   templateKey String?
-  body        String
+  body        String   @db.Text
   openedAt    DateTime @default(now())
 
   @@index([contactId, openedAt])
@@ -509,10 +509,10 @@ model AdConversionEvent {
   eventName  String        // lead | qualified | visited | demo_completed | enrolled
   eventTime  DateTime
   valuePaise Int?
-  clickId    String?
+  clickId    String?       @db.VarChar(500)
   status     AdEventStatus @default(QUEUED)
   attempts   Int           @default(0)
-  response   String?
+  response   String?       @db.Text
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 
