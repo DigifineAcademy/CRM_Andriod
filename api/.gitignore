@@ -3,3 +3,6 @@ dist
 .env
 src/generated
 public/
+!public/
+public/*
+!public/app/

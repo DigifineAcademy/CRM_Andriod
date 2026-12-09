@@ -62,7 +62,11 @@ export default function LeadDetailScreen() {
             <Row k="Course" v={e.course?.name ?? "Not set"} />
             <Row k="Mode" v={e.mode === "ONLINE" ? "Online live" : e.mode === "HYBRID" ? "Hybrid" : "Offline"} />
             {e.branch ? <Row k="Branch" v={e.branch.name} /> : null}
+            {/* <Row k="Source" v={`${SOURCE_LABEL[e.source] ?? e.source}${e.campaign ? ` · ${e.campaign}` : ""}`} /> */}
+            {/* <Row k="Owner" v={e.owner?.name ?? "Unassigned"} /> */}
             <Row k="Source" v={`${SOURCE_LABEL[e.source] ?? e.source}${e.campaign ? ` · ${e.campaign}` : ""}`} />
+            <Row k="Keyword" v={e.keyword || "Not available"} />
+            <Row k="Landing Page" v={e.landingPage || "Not available"} />
             <Row k="Owner" v={e.owner?.name ?? "Unassigned"} />
             {e.preferredStart ? <Row k="Wants to start" v={e.preferredStart} /> : null}
           </View>
