@@ -105,3 +105,13 @@ test("export: Excel with Leads, Notes, Follow-ups, Visits and demos, Enrolments;
   assert.equal(back.statusCode, 200, back.body);
   assert.equal(back.json().newLeads, 0);
 });
+
+test("same person twice in one file for different courses: one contact, two enquiries", async () => {
+  const ph = `97${uniq}9`;
+  const csv = `Name,Phone,Course\r\nTwo Courses,${ph},Digital Marketing\r\nTwo Courses,${ph},Graphic Design\r\n`;
+  const r = (await call(MGR, "POST", "/data/import", { fileName: "two.csv", contentBase64: Buffer.from(csv).toString("base64"), mode: "commit" })).json();
+  assert.equal(r.created, 2, JSON.stringify(r));
+  assert.equal(r.failed.length, 0);
+  assert.equal(await prisma.contact.count({ where: { phone: `+91${ph}` } }), 1);
+  assert.equal(await prisma.enquiry.count({ where: { contact: { phone: `+91${ph}` } } }), 2);
+});

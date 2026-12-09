@@ -315,12 +315,14 @@ async function commitRow(ctx: Ctx, r: ParsedRow, opts: { duplicates: "skip" | "u
     const rp = normalisePhone(r.referredBy);
     if (rp) referredByContactId = (await prisma.contact.findUnique({ where: { organizationId_phone: { organizationId: ctx.orgId, phone: rp } } }))?.id;
   }
-  const contact = await prisma.contact.create({
-    data: {
-      organizationId: ctx.orgId, name: r.name, phone: r.phone!, email: r.email, altPhone: r.altPhone, city: r.city,
-      qualification: r.qualification, occupation: r.occupation, consentSource: "import", referredByContactId, createdAt: created,
-    },
-  });
+  // The same person can appear again in this file for another course: reuse the contact created a moment ago.
+  const contact = (await prisma.contact.findUnique({ where: { organizationId_phone: { organizationId: ctx.orgId, phone: r.phone! } } }))
+    ?? await prisma.contact.create({
+      data: {
+        organizationId: ctx.orgId, name: r.name, phone: r.phone!, email: r.email, altPhone: r.altPhone, city: r.city,
+        qualification: r.qualification, occupation: r.occupation, consentSource: "import", referredByContactId, createdAt: created,
+      },
+    });
   // stamp every stage up to the one imported, so the funnel counts it
   const stamps: Record<string, Date> = {};
   const touched = r.lastContacted ?? created;
