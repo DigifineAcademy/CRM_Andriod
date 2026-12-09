@@ -1,0 +1,2 @@
+ALTER TABLE `Enquiry`
+ADD COLUMN `keyword` VARCHAR(500) NULL;

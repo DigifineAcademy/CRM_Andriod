@@ -332,6 +332,7 @@ model Enquiry {
   utmMedium        String?
   utmCampaign      String?
   utmTerm          String?      @db.VarChar(500)
+  keyword          String?      @db.VarChar(500)
   utmContent       String?      @db.VarChar(500)
   landingPage      String?      @db.Text
   gclid            String?      @db.VarChar(500)

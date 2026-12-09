@@ -31,7 +31,8 @@ export async function publicRoutes(app: FastifyInstance) {
       org: s, branch: s, name: z.string().trim().min(1).max(120), phone: z.string().min(8).max(20), email: s, city: s,
       course: s, mode: z.enum(["OFFLINE", "ONLINE", "HYBRID"]).optional(), message: z.string().max(4000).optional().nullable(),
       source: z.enum(SALES_SOURCES).default("website"), campaign: s,
-      utm_source: s, utm_medium: s, utm_campaign: s, utm_term: s, utm_content: s, landing_page: s,
+      // utm_source: s, utm_medium: s, utm_campaign: s, utm_term: s, utm_content: s, landing_page: s,
+      utm_source: s, utm_medium: s, utm_campaign: s, utm_term: s, keyword: s, utm_content: s, landing_page: s,
       gclid: s, gbraid: s, wbraid: s, fbclid: s, fbp: s, fbc: s, click_id: s,
       consent: z.union([z.boolean(), z.string()]).optional(), referred_by_phone: s,
     }).parse(req.body);
@@ -51,7 +52,8 @@ export async function publicRoutes(app: FastifyInstance) {
     const res = await intakeEnquiry(org.id, {
       name: b.name, phone: b.phone, email: b.email, city: b.city, courseId: course?.id, branchId: branch?.id, mode: b.mode,
       source: b.source, campaign: b.campaign ?? b.utm_campaign, utmSource: b.utm_source, utmMedium: b.utm_medium,
-      utmCampaign: b.utm_campaign, utmTerm: b.utm_term, utmContent: b.utm_content, landingPage: b.landing_page,
+      // utmCampaign: b.utm_campaign, utmTerm: b.utm_term, utmContent: b.utm_content, landingPage: b.landing_page,
+      utmCampaign: b.utm_campaign, utmTerm: b.utm_term, keyword: b.keyword, utmContent: b.utm_content, landingPage: b.landing_page,
       gclid: b.gclid, gbraid: b.gbraid, wbraid: b.wbraid, fbclid: b.fbclid, fbp: b.fbp, fbc: b.fbc, otherClickId: b.click_id,
       consentMarketing: consent, consentSource: b.source, referredByPhone: b.referred_by_phone,
       note: [b.course && !course ? `Course asked: ${b.course}` : null, b.message].filter(Boolean).join("\n") || null,

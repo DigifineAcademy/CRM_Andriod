@@ -168,7 +168,8 @@ export interface IntakeInput {
   name: string; phone: string; email?: string | null; city?: string | null;
   courseId?: string | null; branchId?: string | null; mode?: "OFFLINE" | "ONLINE" | "HYBRID";
   preferredStart?: string | null; source: string; campaign?: string | null;
-  utmSource?: string | null; utmMedium?: string | null; utmCampaign?: string | null; utmTerm?: string | null; utmContent?: string | null;
+  // utmSource?: string | null; utmMedium?: string | null; utmCampaign?: string | null; utmTerm?: string | null; utmContent?: string | null;
+  utmSource?: string | null; utmMedium?: string | null; utmCampaign?: string | null; utmTerm?: string | null; keyword?: string | null; utmContent?: string | null;
   landingPage?: string | null; gclid?: string | null; gbraid?: string | null; wbraid?: string | null;
   fbclid?: string | null; fbp?: string | null; fbc?: string | null; otherClickId?: string | null;
   consentMarketing?: boolean; consentSource?: string | null;
@@ -239,8 +240,10 @@ export async function intakeEnquiry(orgId: string, input: IntakeInput, actorId: 
       organizationId: orgId, contactId: contact.id, courseId: input.courseId || null, branchId: input.branchId || null,
       mode: input.mode ?? "OFFLINE", preferredStart: input.preferredStart || null, ownerId,
       ownerLockedUntil: addDays(now, config.ownerLockDays), source: input.source, campaign: input.campaign || null,
+      // utmSource: input.utmSource || null, utmMedium: input.utmMedium || null, utmCampaign: input.utmCampaign || null,
+      // utmTerm: input.utmTerm || null, utmContent: input.utmContent || null, landingPage: input.landingPage || null,
       utmSource: input.utmSource || null, utmMedium: input.utmMedium || null, utmCampaign: input.utmCampaign || null,
-      utmTerm: input.utmTerm || null, utmContent: input.utmContent || null, landingPage: input.landingPage || null,
+utmTerm: input.utmTerm || null, keyword: input.keyword || null, utmContent: input.utmContent || null, landingPage: input.landingPage || null,
       gclid: input.gclid || null, gbraid: input.gbraid || null, wbraid: input.wbraid || null,
       fbclid: input.fbclid || null, fbp: input.fbp || null, fbc: input.fbc || null, otherClickId: input.otherClickId || null,
     },
