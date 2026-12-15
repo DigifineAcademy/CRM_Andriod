@@ -173,6 +173,14 @@ model User {
   lastActiveAt DateTime?
   workStart    String    @default("09:00") // default working hours (IST), HH:MM
   workEnd      String    @default("22:00")
+  // Permission switches the founder turns on per person. The founder (super admin) has all of them.
+  canAssignCalls       Boolean @default(false)
+  canMarkCancellations Boolean @default(false)
+  canRecordEmi         Boolean @default(false)
+  canImport            Boolean @default(false)
+  canInactivityReport  Boolean @default(false)
+  canViewHistory       Boolean @default(false)
+  emailVerifiedAt      DateTime? // first time a sign-in code sent to this email was entered correctly
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
@@ -183,6 +191,42 @@ model User {
   schedules      WorkSchedule[]
   inactivity     InactivityEvent[]
   notifications  Notification[]
+  loginSessions  LoginSession[]
+  loginChallenges LoginChallenge[]
+}
+
+/// A signed-in device. Ends on sign-out, after 24 hours without activity, or when the account is deactivated.
+model LoginSession {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id])
+  ip         String?
+  device     String?   @db.VarChar(200)
+  userAgent  String?   @db.VarChar(400)
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  endedAt    DateTime?
+  endReason  String?   // signed_out | idle | deactivated
+
+  @@index([userId, createdAt])
+}
+
+/// The emailed 6-digit code step of a sign-in.
+model LoginChallenge {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id])
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  sends      Int       @default(1)
+  lastSentAt DateTime  @default(now())
+  verifiedAt DateTime?
+  ip         String?
+  device     String?   @db.VarChar(200)
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }
 
 /// Working hours for one person on one date, set by their manager. Overrides the default hours.
@@ -356,6 +400,7 @@ model Enquiry {
   adEvents      AdConversionEvent[]
 
   @@index([organizationId, stage, createdAt])
+  @@index([organizationId, createdAt])
   @@index([ownerId, nextActionAt])
 }
 
@@ -521,12 +566,21 @@ model AdConversionEvent {
   @@index([status, platform])
 }
 
+/// User history: what each person did in the app. Rows are only ever added, never changed or deleted.
 model AuditLog {
-  id        String   @id @default(uuid())
-  userId    String?
-  action    String
-  entity    String?
-  entityId  String?
-  ip        String?
-  createdAt DateTime @default(now())
+  id             String   @id @default(uuid())
+  userId         String?
+  organizationId String?
+  sessionId      String?
+  action         String
+  entity         String?
+  entityId       String?
+  summary        String?  @db.VarChar(500)
+  detail         Json?
+  ip             String?
+  device         String?  @db.VarChar(200)
+  createdAt      DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
 }

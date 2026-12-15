@@ -27,6 +27,16 @@ const ACCESS_HELP: Record<string, string> = {
   SELF: "Sees only leads assigned to them. No team screen.",
 };
 const DEFAULT_ACCESS: Record<string, string> = { SUPER_ADMIN: "ALL", ADMIN: "ALL", SALES_MANAGER: "TEAM", SALES_LEAD: "TEAM", SALES_EXECUTIVE: "SELF", SALES_INTERN: "SELF" };
+/** Switches the founder turns on per person. Export is not here: it stays with the founder. */
+export const PERMISSION_OPTIONS = [
+  { key: "canAssignCalls", label: "Assign calls", help: "Make daily call lists for others and reassign leads in bulk." },
+  { key: "canMarkCancellations", label: "Mark cancellations and absconding", help: "Change an enrolment to Cancelled & refunded or Absconded." },
+  { key: "canRecordEmi", label: "Record EMI payments", help: "Mark in-house EMIs paid and reschedule them." },
+  { key: "canImport", label: "Import leads", help: "Upload Excel or CSV files of leads." },
+  { key: "canInactivityReport", label: "Download inactivity report", help: "Download the report of time without using the app." },
+  { key: "canViewHistory", label: "View user history", help: "See what people did in the app: sign-ins, leads opened, calls, changes." },
+] as const;
+const defaultPermissions = (role: string) => Object.fromEntries(PERMISSION_OPTIONS.map((p) => [p.key, p.key === "canAssignCalls" && ["SUPER_ADMIN", "ADMIN", "SALES_MANAGER", "SALES_LEAD"].includes(role)]));
 const label = (opts: { value: string; label: string }[], v: string) => opts.find((o) => o.value === v)?.label ?? v;
 
 export default function UsersScreen() {
@@ -50,6 +60,7 @@ export default function UsersScreen() {
             {!u.active ? <Badge label="Inactive" tone="neutral" /> : <Badge label={label(ACCESS_OPTIONS, u.accessLevel).split(" (")[0]} tone={u.accessLevel === "ALL" ? "danger" : "navy"} />}
           </View>
           <Text style={{ color: colors.textSecondary }}>{label(ROLE_OPTIONS, u.role)} · {u.email}</Text>
+          {u.active && !u.emailVerified ? <Text style={{ color: colors.warning, fontSize: 13 }}>Email not confirmed yet (no sign-in code entered)</Text> : null}
           {u.managerId ? <Text style={{ color: colors.textSecondary, fontSize: 13 }}>Reports to {names.get(u.managerId) ?? "—"}</Text> : null}
         </Card>
       ))}
@@ -68,6 +79,7 @@ export function EditUserScreen() {
     role: existing?.role ?? "SALES_EXECUTIVE", accessLevel: existing?.accessLevel ?? "SELF",
     managerId: (existing?.managerId ?? null) as string | null, organizationIds: (existing?.organizationIds ?? data.organizations.map((o: any) => o.id)) as string[],
     active: existing?.active ?? true, password: "",
+    permissions: (existing?.permissions ?? defaultPermissions("SALES_EXECUTIVE")) as Record<string, boolean>,
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -90,10 +102,10 @@ export function EditUserScreen() {
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: space(4), paddingBottom: space(12) + insets.bottom }} keyboardShouldPersistTaps="handled">
       <ErrorBox message={error} />
       <Field label="Name" value={f.name} onChangeText={set("name")} />
-      <Field label="Email (used to sign in)" value={f.email} onChangeText={set("email")} autoCapitalize="none" keyboardType="email-address" />
+      <Field label="Email (sign-in codes are sent here)" value={f.email} onChangeText={set("email")} autoCapitalize="none" keyboardType="email-address" />
       <Field label="Phone" value={f.phone} onChangeText={set("phone")} keyboardType="phone-pad" />
       <Select label="Role (what they can do)" value={f.role} options={ROLE_OPTIONS}
-        onChange={(role) => setF((p) => ({ ...p, role, accessLevel: existing ? p.accessLevel : DEFAULT_ACCESS[role] }))} />
+        onChange={(role) => setF((p) => ({ ...p, role, accessLevel: existing ? p.accessLevel : DEFAULT_ACCESS[role], permissions: existing ? p.permissions : defaultPermissions(role) }))} />
       <Select label="Access (what data they can see)" value={f.accessLevel} options={ACCESS_OPTIONS} onChange={set("accessLevel")} />
       <Text style={{ color: colors.textSecondary, marginTop: -6, marginBottom: space(3) }}>{ACCESS_HELP[f.accessLevel]}</Text>
       <Select label="Reports to" value={f.managerId ?? "none"} placeholder="Nobody"
@@ -119,6 +131,24 @@ export function EditUserScreen() {
           }} trackColor={{ true: colors.navy, false: colors.border }} />
         </View>
       ) : null}
+      <Text style={{ fontSize: 13, fontWeight: "600", color: colors.textSecondary, marginTop: space(3), marginBottom: 6 }}>Permissions</Text>
+      {f.role === "SUPER_ADMIN" ? (
+        <Text style={{ color: colors.textSecondary, marginBottom: space(3) }}>The founder has every permission.</Text>
+      ) : (
+        <>
+          {PERMISSION_OPTIONS.map((p) => (
+            <View key={p.key} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 8 }}>
+              <View style={{ flex: 1, paddingRight: space(3) }}>
+                <Text style={{ fontSize: 16, color: colors.text }}>{p.label}</Text>
+                <Text style={{ fontSize: 13, color: colors.textSecondary }}>{p.help}</Text>
+              </View>
+              <Switch value={!!f.permissions[p.key]} onValueChange={(v) => setF((x) => ({ ...x, permissions: { ...x.permissions, [p.key]: v } }))}
+                trackColor={{ true: colors.navy, false: colors.border }} accessibilityLabel={p.label} />
+            </View>
+          ))}
+          <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: space(3) }}>Exporting data stays with the founder only.</Text>
+        </>
+      )}
       <Field label={existing ? "New password (leave empty to keep)" : "Password (at least 8 characters)"} value={f.password} onChangeText={set("password")} secureTextEntry autoCapitalize="none" />
       <Button title={existing ? "Save" : "Add person"} loading={busy} onPress={save}
         disabled={!f.name.trim() || !f.email.trim() || !f.organizationIds.length || (!existing && f.password.length < 8)} />

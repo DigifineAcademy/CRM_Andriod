@@ -2,7 +2,8 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import { prisma } from "../db.js";
 import { ctxOf } from "../app.js";
-import { assertCanSeeUser, atLeast, seesOthers, visibleMembers, type Ctx } from "../lib/access.js";
+import { assertCanSeeUser, atLeast, authUserOf, requirePermission, seesOthers, visibleMembers, type Ctx } from "../lib/access.js";
+import { audit } from "../lib/audit.js";
 import { forbidden } from "../lib/errors.js";
 import { rangeQuery, resolveRange } from "../lib/range.js";
 import { istDateKey, workingWindow } from "../lib/activity.js";
@@ -137,8 +138,12 @@ export async function teamRoutes(app: FastifyInstance) {
     const ctx = await ctxOf(req);
     requireTeamView(ctx);
     const q = reportQuery.parse(req.query);
+    if (q.format === "csv") requirePermission(ctx.user, "canInactivityReport");
     const r = await inactivityRows(ctx, q);
-    if (q.format === "csv") return sendCsv(reply, r);
+    if (q.format === "csv") {
+      await audit(req, { action: "inactivity_report_downloaded", summary: `Inactivity report, ${r.rows.length} rows`, detail: q as any });
+      return sendCsv(reply, r);
+    }
     return r;
   });
 
@@ -149,6 +154,7 @@ export async function teamRoutes(app: FastifyInstance) {
   app.post("/reports/inactivity/link", async (req) => {
     const ctx = await ctxOf(req);
     requireTeamView(ctx);
+    requirePermission(ctx.user, "canInactivityReport");
     const q = reportQuery.parse(req.body ?? {});
     const token = app.jwt.sign({ sub: ctx.user.id, org: ctx.orgId, purpose: "inactivity_csv", q } as any, { expiresIn: "10m" });
     const proto = (req.headers["x-forwarded-proto"] as string) ?? req.protocol;
@@ -162,9 +168,14 @@ export async function teamRoutes(app: FastifyInstance) {
     if (p.purpose !== "inactivity_csv") throw forbidden("Invalid download link");
     const u = await prisma.user.findFirst({ where: { id: p.sub, active: true, deletedAt: null } });
     if (!u) throw forbidden("Account is inactive");
-    const ctx: Ctx = { user: { id: u.id, role: u.role, name: u.name, accessLevel: u.accessLevel }, orgId: p.org };
+    const ctx: Ctx = { user: authUserOf(u), orgId: p.org };
     requireTeamView(ctx);
-    return sendCsv(reply, await inactivityRows(ctx, reportQuery.parse(p.q ?? {})));
+    requirePermission(ctx.user, "canInactivityReport");
+    const q = reportQuery.parse(p.q ?? {});
+    const r = await inactivityRows(ctx, q);
+    req.audit = { userId: u.id, orgId: p.org };
+    await audit(req, { action: "inactivity_report_downloaded", summary: `Inactivity report, ${r.rows.length} rows`, detail: q as any });
+    return sendCsv(reply, r);
   });
 }
 

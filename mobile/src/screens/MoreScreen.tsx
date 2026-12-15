@@ -4,7 +4,7 @@ import { Alert } from "../lib/dialog";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import Constants from "expo-constants";
 import { api } from "../lib/api";
-import { isFounder, isManager, useSession } from "../lib/session";
+import { can, isFounder, isManager, useSession } from "../lib/session";
 import { resetAlerts, setupNotifications, registerBackgroundCheck, syncReminders } from "../lib/notify";
 import { remindersTurnedOff, turnRemindersBackOn } from "../lib/crash";
 import { Button, Card, Empty, ErrorBox, SectionTitle, Select } from "../components/ui";
@@ -19,9 +19,9 @@ const ROLE_LABEL: Record<string, string> = {
 
 export default function MoreScreen() {
   const nav = useNavigation<any>();
-  const { me, orgs, orgId, switchOrg, logout } = useSession();
+  const { me, orgs, orgId, switchOrg, logout, refreshMe } = useSession();
   const [remindersOff, setRemindersOff] = useState(false);
-  useFocusEffect(useCallback(() => { remindersTurnedOff().then(setRemindersOff); }, []));
+  useFocusEffect(useCallback(() => { remindersTurnedOff().then(setRemindersOff); refreshMe().catch(() => {}); }, [refreshMe]));
   return (
     <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: space(4), paddingBottom: space(12) }}>
       <Image source={require("../../assets/logo-full.png")} style={{ width: 200, height: 64, alignSelf: "center", marginBottom: space(4) }} resizeMode="contain" />
@@ -36,7 +36,8 @@ export default function MoreScreen() {
       )}
       {isManager(me) && <Button kind="secondary" title="Enrolments to approve" icon="checkmark-done" onPress={() => nav.navigate("Approvals")} style={{ marginBottom: space(3) }} />}
       {isFounder(me) && <Button kind="secondary" title="Users and access" icon="key-outline" onPress={() => nav.navigate("Users")} style={{ marginBottom: space(3) }} />}
-      {(isManager(me) || me?.accessLevel === "ALL") && <Button kind="secondary" title="Import and export leads" icon="swap-vertical-outline" onPress={() => nav.navigate("ImportExport")} style={{ marginBottom: space(3) }} />}
+      {can(me, "canViewHistory") && <Button kind="secondary" title="User history" icon="time-outline" onPress={() => nav.navigate("History")} style={{ marginBottom: space(3) }} />}
+      {(isFounder(me) || can(me, "canImport")) && <Button kind="secondary" title={isFounder(me) ? "Import and export leads" : "Import leads"} icon="swap-vertical-outline" onPress={() => nav.navigate("ImportExport")} style={{ marginBottom: space(3) }} />}
       <Button kind="secondary" title="Notifications" icon="notifications-outline" onPress={() => nav.navigate("Notifications")} style={{ marginBottom: space(3) }} />
       {remindersOff ? (
         <Card style={{ borderColor: colors.warning }}>

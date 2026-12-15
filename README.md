@@ -54,6 +54,27 @@ Alerts reach a phone within about a minute while the app is open and roughly eve
 | Export | Excel with sheets Leads, Notes, Follow-ups, Visits and demos, Enrolments; or CSV. All leads or a period / stage; only what the person may see. The Leads sheet can be imported back |
 | iPhone | Same app; build on a Mac. See `docs/IOS.md` (free install on your own iPhone, or TestFlight for the team) |
 
+### Added in 0.4 (step 1): security, user history, leads order
+
+| Area | Included |
+| --- | --- |
+| Email code at sign-in | After the password, a 6-digit code is emailed to the person (expires in 10 minutes, 5 tries, Resend after 30 seconds). Sent from the CRM mailbox (`SMTP_USER`, `SMTP_PASS` in `api/.env`). On by default once email is set; `LOGIN_CODE=off` keeps it off until every user's email is correct. Users and access shows who has not confirmed their email yet |
+| Auto sign-out | A device is signed out after 24 hours without activity. Background checks for reminders do not count as activity. Sign out ends the session on the server; deactivating a person signs them out everywhere |
+| Wrong passwords | 10 wrong passwords from the same network in 15 minutes pause sign-in there for 15 minutes; a correct sign-in resets the count |
+| User history | More → User history. Sign-ins and failures, codes, device and IP, leads opened, edits, calls, WhatsApp, assignments, enrolments, imports, exports, access changes (with before and after). The database refuses any change or deletion of history |
+| Permissions | Users and access has switches per person: assign calls, mark cancellations and absconding, record EMI payments, import leads, download inactivity report, view user history. Export is the founder's only |
+| Leads list | Newest first (website leads show at the top). Sort by Newest, Oldest, Next follow-up or Hottest; each person's choice is remembered |
+
+**Email setup (once):** create `crm@adbizit.com` in Google Workspace, turn on 2-Step Verification for it, create an App Password, then add to `api/.env`:
+
+```
+SMTP_USER=crm@adbizit.com
+SMTP_PASS=<the 16-letter App Password>
+LOGIN_CODE=off
+```
+
+Restart the server. Check every person's email in Users and access, then change `LOGIN_CODE=off` to `LOGIN_CODE=on` and restart. Without email settings, codes are printed in the server window instead of being emailed (useful for testing on the Mac).
+
 ### Updating a running server
 
 ```bash

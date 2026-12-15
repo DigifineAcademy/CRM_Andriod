@@ -4,7 +4,8 @@ import { istParts, istTime } from "./time.js";
 /** Any authenticated request or app heartbeat counts as activity. Writes at most once a minute. */
 export async function markActive(userId: string, last: Date | null) {
   const now = new Date();
-  if (last && now.getTime() - last.getTime() < 60_000) return;
+  const since = last ? now.getTime() - last.getTime() : Infinity;
+  if (since >= 0 && since < 60_000) return;
   await prisma.user.update({ where: { id: userId }, data: { lastActiveAt: now } });
   // close an open inactivity spell
   const open = await prisma.inactivityEvent.findFirst({ where: { userId, endedAt: null } });

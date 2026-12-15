@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { Linking, Platform, ScrollView, Text, View } from "react-native";
 import { api } from "../lib/api";
 import { Alert } from "../lib/dialog";
-import { useSession } from "../lib/session";
+import { isFounder, useSession } from "../lib/session";
 import { Badge, Button, Card, Chips, ErrorBox, Select, SectionTitle } from "../components/ui";
 import { RangePicker, type Range } from "../components/RangePicker";
 import { colors, space } from "../theme";
@@ -75,6 +75,7 @@ export default function ImportExportScreen() {
     <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: space(4), paddingBottom: space(16) }}>
       <ErrorBox message={error} />
 
+      {isFounder(me) ? <>
       <SectionTitle>Export leads</SectionTitle>
       <Card>
         <Text style={{ color: colors.textSecondary, marginBottom: space(3) }}>
@@ -90,6 +91,7 @@ export default function ImportExportScreen() {
         ]} />
         <Button title="Download export" icon="download-outline" onPress={() => download("export", exportParams())} />
       </Card>
+      </> : null}
 
       <SectionTitle>Import leads</SectionTitle>
       {!WEB ? (

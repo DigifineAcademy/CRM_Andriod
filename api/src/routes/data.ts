@@ -4,12 +4,13 @@
  * Export: everything the user may see, optionally filtered; downloads through a 10-minute link
  * so a browser or phone can save the file directly.
  */
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import ExcelJS from "exceljs";
 import { z } from "zod";
 import { prisma, type Prisma, type Stage, type TaskType, type SubStatus } from "../db.js";
 import { ctxOf } from "../app.js";
-import { atLeast, enquiryScope, type Ctx } from "../lib/access.js";
+import { authUserOf, enquiryScope, isFounder, requirePermission, type Ctx } from "../lib/access.js";
+import { audit } from "../lib/audit.js";
 import { badRequest, forbidden } from "../lib/errors.js";
 import { normalisePhone } from "../lib/phone.js";
 import { STAGE_ORDER, LOST_REASONS, logActivity, pickCounsellor, refreshEnquiry } from "../lib/enquiry-service.js";
@@ -419,13 +420,16 @@ const exportQuery = rangeQuery.extend({
   format: z.enum(["xlsx", "csv"]).default("xlsx"), stage: z.string().max(30).optional(), ownerId: z.string().uuid().optional(),
 });
 
-async function sendExport(reply: FastifyReply, ctx: Ctx, q: z.infer<typeof exportQuery>) {
+async function sendExport(reply: FastifyReply, ctx: Ctx, q: z.infer<typeof exportQuery>, req: FastifyRequest) {
   const x = await buildExport(ctx, q);
   const notesBy = new Map<string, string[]>();
   for (const n of x.notes) notesBy.set(n.enquiryId, [...(notesBy.get(n.enquiryId) ?? []), `${formatIst(n.createdAt)}: ${n.body}`]);
   const leads = x.enquiries.map((e) => leadRow(e, (notesBy.get(e.id) ?? []).join("\n")));
   const stamp = new Date().toISOString().slice(0, 10);
-  await prisma.auditLog.create({ data: { userId: ctx.user.id, action: `export_${q.format}`, entity: "enquiry", entityId: String(leads.length) } });
+  await audit(req, {
+    action: "export", entity: "file", entityId: q.format, summary: `Exported ${leads.length} leads as ${q.format.toUpperCase()}`,
+    detail: { ...q, leads: leads.length } as any,
+  });
 
   if (q.format === "csv") {
     const cols = Object.keys(leads[0] ?? leadRow({ contact: {}, conversion: null } as any, ""));
@@ -508,8 +512,9 @@ async function sendTemplate(reply: FastifyReply, format: "xlsx" | "csv") {
 }
 
 // ----------------------------------------------------------------------------- routes
-function requireDataAccess(ctx: Ctx) {
-  if (!atLeast(ctx.user, "SALES_MANAGER") && ctx.user.accessLevel !== "ALL") throw forbidden("Import and export are for managers and admins");
+/** Export is for the founder only; nobody else can be given it. */
+function requireExport(ctx: Ctx) {
+  if (!isFounder(ctx.user)) throw forbidden("Only the founder can export data");
 }
 
 export async function dataRoutes(app: FastifyInstance) {
@@ -522,7 +527,7 @@ export async function dataRoutes(app: FastifyInstance) {
 
   app.post("/data/import", { bodyLimit: 25 * 1024 * 1024 }, async (req) => {
     const ctx = await ctxOf(req);
-    requireDataAccess(ctx);
+    requirePermission(ctx.user, "canImport");
     const b = importBody.parse(req.body);
     if (!["me", "auto"].includes(b.defaultOwner)) {
       const m = await prisma.userOrganization.findUnique({ where: { userId_organizationId: { userId: b.defaultOwner, organizationId: ctx.orgId } } });
@@ -551,16 +556,19 @@ export async function dataRoutes(app: FastifyInstance) {
         result.failed.push({ row: r.row, error: e?.message?.split("\n").pop() ?? "Could not save" });
       }
     }
-    await prisma.auditLog.create({ data: { userId: ctx.user.id, action: "import", entity: "enquiry", entityId: `${result.created}/${result.updated}/${result.skipped}` } });
+    await audit(req, {
+      action: "import", entity: "file", entityId: b.fileName.slice(0, 190),
+      summary: `Imported ${b.fileName}: ${result.created} new, ${result.updated} updated, ${result.skipped} skipped, ${result.failed.length} failed`,
+      detail: { fileName: b.fileName, duplicates: b.duplicates, defaultOwner: b.defaultOwner, created: result.created, updated: result.updated, skipped: result.skipped, failed: result.failed.length },
+    });
     return { ...summary, committed: true, ...result };
   });
 
   /** 10-minute download link for an export or the import template. */
   app.post("/data/link", async (req) => {
     const ctx = await ctxOf(req);
-    requireDataAccess(ctx);
     const b = z.object({ kind: z.enum(["export", "template"]), params: z.record(z.string(), z.string()).default({}) }).parse(req.body ?? {});
-    if (b.kind === "export") exportQuery.parse(b.params);
+    if (b.kind === "export") { requireExport(ctx); exportQuery.parse(b.params); } else requirePermission(ctx.user, "canImport");
     const token = app.jwt.sign({ sub: ctx.user.id, org: ctx.orgId, purpose: `data_${b.kind}`, q: b.params } as any, { expiresIn: "10m" });
     const proto = (req.headers["x-forwarded-proto"] as string) ?? req.protocol;
     return { url: `${proto}://${req.headers.host}/data/download?t=${encodeURIComponent(token)}` };
@@ -574,8 +582,10 @@ export async function dataRoutes(app: FastifyInstance) {
     if (p.purpose !== "data_export") throw forbidden("Invalid download link");
     const u = await prisma.user.findFirst({ where: { id: p.sub, active: true, deletedAt: null } });
     if (!u) throw forbidden("Account is inactive");
-    const ctx: Ctx = { user: { id: u.id, role: u.role, name: u.name, accessLevel: u.accessLevel }, orgId: p.org };
-    requireDataAccess(ctx);
-    return sendExport(reply, ctx, exportQuery.parse(p.q ?? {}));
+    const ctx: Ctx = { user: authUserOf(u), orgId: p.org };
+    requireExport(ctx);
+    const q = exportQuery.parse(p.q ?? {});
+    req.audit = { userId: u.id, orgId: p.org };
+    return sendExport(reply, ctx, q, req);
   });
 }

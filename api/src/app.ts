@@ -4,7 +4,9 @@ import jwt from "@fastify/jwt";
 import { ZodError } from "zod";
 import { config } from "./config.js";
 import { HttpError } from "./lib/errors.js";
-import { assertOrgMember, type AuthUser, type Ctx } from "./lib/access.js";
+import { assertOrgMember, authUserOf, type Ctx } from "./lib/access.js";
+import { audit, auditHook } from "./lib/audit.js";
+import { historyRoutes } from "./routes/history.js";
 import { prisma } from "./db.js";
 import { authRoutes } from "./routes/auth.js";
 import { enquiryRoutes } from "./routes/enquiries.js";
@@ -21,7 +23,7 @@ import fastifyStatic from "@fastify/static";
 import { markActive } from "./lib/activity.js";
 
 declare module "@fastify/jwt" {
-  interface FastifyJWT { payload: { sub: string }; user: { sub: string } }
+  interface FastifyJWT { payload: { sub: string; sid?: string }; user: { sub: string; sid?: string; purpose?: string } }
 }
 
 /** Authenticated user + organization for a request. Org comes from the x-org-id header. */
@@ -31,15 +33,34 @@ export async function ctxOf(req: FastifyRequest, opts: { org?: boolean } = { org
   } catch {
     throw new HttpError(401, "UNAUTHENTICATED", "Please sign in again");
   }
-  const u = await prisma.user.findFirst({ where: { id: req.user.sub, active: true, deletedAt: null } });
-  if (!u) throw new HttpError(401, "UNAUTHENTICATED", "Account is inactive");
-  const user: AuthUser = { id: u.id, role: u.role, name: u.name, accessLevel: u.accessLevel };
+  // download links are signed too, but only open their own download
+  if (!req.user.sid || req.user.purpose) throw new HttpError(401, "UNAUTHENTICATED", "Please sign in again");
+  const session = await prisma.loginSession.findUnique({ where: { id: req.user.sid } });
+  if (!session || session.userId !== req.user.sub || session.endedAt) throw new HttpError(401, "SIGNED_OUT", "You were signed out. Please sign in again.");
+  const now = new Date();
+  const background = req.headers["x-background"] === "1";
+  if (now.getTime() - session.lastSeenAt.getTime() > config.idleSignOutHours * 3_600_000) {
+    await prisma.loginSession.update({ where: { id: session.id }, data: { endedAt: now, endReason: "idle" } });
+    await audit(req, { action: "signed_out_idle", userId: session.userId, sessionId: session.id, orgId: null, summary: `Signed out after ${config.idleSignOutHours} hours without activity` });
+    throw new HttpError(401, "SIGNED_OUT_IDLE", `You were signed out after ${config.idleSignOutHours} hours without activity. Please sign in again.`);
+  }
   // background checks from the phone (notification polling) do not count as using the app
-  if (req.headers["x-background"] !== "1") await markActive(u.id, u.lastActiveAt);
+  if (!background && now.getTime() - session.lastSeenAt.getTime() > 60_000) {
+    await prisma.loginSession.update({ where: { id: session.id }, data: { lastSeenAt: now } });
+  }
+  const u = await prisma.user.findFirst({ where: { id: session.userId, active: true, deletedAt: null } });
+  if (!u) {
+    await prisma.loginSession.update({ where: { id: session.id }, data: { endedAt: now, endReason: "deactivated" } });
+    throw new HttpError(401, "UNAUTHENTICATED", "Account is inactive");
+  }
+  const user = authUserOf(u, session.id);
+  if (!background) await markActive(u.id, u.lastActiveAt);
+  req.audit = { userId: u.id, sessionId: session.id };
   if (opts.org === false) return { user, orgId: "" };
   const orgId = req.headers["x-org-id"];
   if (typeof orgId !== "string" || !orgId) throw new HttpError(400, "ORG_REQUIRED", "Select an organization");
   await assertOrgMember(user, orgId);
+  req.audit.orgId = orgId;
   return { user, orgId };
 }
 
@@ -60,6 +81,8 @@ export async function buildApp() {
     return reply.status(500).send({ error: "SERVER_ERROR", message: "Something went wrong" });
   });
 
+  app.addHook("onResponse", auditHook);
+
   app.get("/health", async () => ({ ok: true }));
   await app.register(authRoutes);
   await app.register(enquiryRoutes);
@@ -68,6 +91,7 @@ export async function buildApp() {
   await app.register(teamRoutes);
   await app.register(adminRoutes);
   await app.register(dataRoutes);
+  await app.register(historyRoutes);
 
   // Web version of the CRM (built from mobile/ with `npm run build:web`), served at /app
   const webDir = process.env.WEB_DIR ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public/app");

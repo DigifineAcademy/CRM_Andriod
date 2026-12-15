@@ -17,7 +17,13 @@ const call = (email: string, method: string, url: string, payload?: unknown) =>
   app.inject({ method: method as any, url, payload: payload as any, headers: { authorization: `Bearer ${S[email].token}`, "x-org-id": S[email].orgId } });
 const uniq = String(Date.now()).slice(-7);
 
-before(async () => { app = await buildApp(); for (const e of [MGR, EXEC, FOUNDER]) await login(e); });
+before(async () => {
+  app = await buildApp();
+  for (const e of [MGR, EXEC, FOUNDER]) await login(e);
+  // import is the founder's to give; export cannot be given
+  const r = await call(FOUNDER, "PATCH", `/admin/users/${S[MGR].userId}`, { permissions: { canImport: true } });
+  assert.equal(r.statusCode, 200, r.body);
+});
 after(async () => { await app.close(); await prisma.$disconnect(); });
 
 async function xlsxBase64(rows: (string | number | Date)[][]) {
@@ -73,9 +79,22 @@ test("CSV import with duplicates: skip, or update the existing lead", async () =
   assert.equal(await prisma.enquiry.count({ where: { contact: { phone: `+9198${uniq}1` } } }), 1, "no duplicate lead created");
 });
 
-test("counsellors cannot import or export", async () => {
+test("import needs the founder's permission; export is the founder's alone", async () => {
   assert.equal((await call(EXEC, "POST", "/data/import", { fileName: "x.csv", contentBase64: "eA==" })).statusCode, 403);
   assert.equal((await call(EXEC, "POST", "/data/link", { kind: "export" })).statusCode, 403);
+  // a manager allowed to import still cannot export
+  const m = await call(MGR, "POST", "/data/link", { kind: "export", params: { format: "csv" } });
+  assert.equal(m.statusCode, 403);
+  assert.match(m.json().message, /Only the founder/);
+  // an old export link cannot be used once the person is no longer the founder: links carry the person, checked again on download
+  const link = new URL((await call(FOUNDER, "POST", "/data/link", { kind: "export", params: { format: "csv" } })).json().url);
+  assert.equal((await app.inject({ method: "GET", url: link.pathname + link.search })).statusCode, 200);
+  // a download link is not a sign-in: it cannot be used as a login token
+  const t = link.searchParams.get("t")!;
+  const asLogin = await app.inject({ method: "GET", url: "/me", headers: { authorization: `Bearer ${t}` } });
+  assert.equal(asLogin.statusCode, 401);
+  const hist = await prisma.auditLog.findFirst({ where: { userId: S[FOUNDER].userId, action: "export" }, orderBy: { createdAt: "desc" } });
+  assert.ok(hist, "export recorded in user history");
 });
 
 test("export: Excel with Leads, Notes, Follow-ups, Visits and demos, Enrolments; CSV; template", async () => {

@@ -21,6 +21,7 @@ import FilteredLeadsScreen from "./src/screens/FilteredLeadsScreen";
 import TeamScreen, { BellButton, MemberScreen, NotificationsScreen } from "./src/screens/TeamScreen";
 import UsersScreen, { EditUserScreen } from "./src/screens/UsersScreen";
 import ImportExportScreen from "./src/screens/ImportExportScreen";
+import HistoryScreen from "./src/screens/HistoryScreen";
 import MoreScreen, { ApprovalsScreen } from "./src/screens/MoreScreen";
 import {
   AddNoteScreen, AddTaskScreen, BookSessionScreen, CompleteSessionScreen, ConvertScreen, EditLeadScreen,
@@ -125,6 +126,7 @@ function Root() {
               <Stack.Screen name="Users" component={UsersScreen} options={{ title: "Users and access" }} />
               <Stack.Screen name="EditUser" component={EditUserScreen} options={{ title: "Person" }} />
               <Stack.Screen name="ImportExport" component={ImportExportScreen} options={{ title: "Import and export" }} />
+              <Stack.Screen name="History" component={HistoryScreen} options={{ title: "User history" }} />
               <Stack.Group screenOptions={{ presentation: "modal" }}>
                 <Stack.Screen name="LogCall" component={LogCallScreen} options={{ title: "Log call" }} />
                 <Stack.Screen name="AddTask" component={AddTaskScreen} options={{ title: "Next step" }} />

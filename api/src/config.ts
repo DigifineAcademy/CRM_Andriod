@@ -17,4 +17,29 @@ export const config = {
   reassignAfterMinutes: Number(process.env.REASSIGN_AFTER_MINUTES ?? 15),
   ownerLockDays: Number(process.env.OWNER_LOCK_DAYS ?? 30),
   runJobs: process.env.RUN_JOBS !== "false",
+  // A signed-in device is signed out after this many hours without activity
+  idleSignOutHours: Number(process.env.IDLE_SIGN_OUT_HOURS ?? 24),
 };
+
+/** Outgoing email (Google Workspace mailbox, e.g. crm@adbizit.com, with an App Password). Read on each use. */
+export function mailConfig() {
+  const user = process.env.SMTP_USER ?? "";
+  return {
+    host: process.env.SMTP_HOST ?? "smtp.gmail.com",
+    port: Number(process.env.SMTP_PORT ?? 465),
+    user,
+    pass: (process.env.SMTP_PASS ?? "").replace(/\s+/g, ""), // Google shows App Passwords in groups of four
+    from: process.env.MAIL_FROM ?? (user ? `Digifine Academy <${user}>` : ""),
+    configured: !!(user && process.env.SMTP_PASS),
+  };
+}
+
+/**
+ * Email code at sign-in. LOGIN_CODE=on|off; when not set, it is on as soon as email is configured.
+ */
+export function loginCodeRequired() {
+  const v = (process.env.LOGIN_CODE ?? "").toLowerCase();
+  if (v === "on" || v === "true") return true;
+  if (v === "off" || v === "false") return false;
+  return mailConfig().configured;
+}

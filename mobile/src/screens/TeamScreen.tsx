@@ -4,7 +4,7 @@ import { Alert } from "../lib/dialog";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../lib/api";
-import { useSession } from "../lib/session";
+import { can, useSession } from "../lib/session";
 import { Badge, Button, Card, Chips, Empty, ErrorBox, Loading, SectionTitle, TempBadge, Tile, TimeField, ymd } from "../components/ui";
 import { RangePicker, type Range } from "../components/RangePicker";
 import { rupees, when, SESSION_LABEL } from "../lib/format";
@@ -35,6 +35,7 @@ export async function downloadInactivity(query: string, label: string) {
 
 export default function TeamScreen() {
   const nav = useNavigation<any>();
+  const { me } = useSession();
   const [range, setRange] = useState<Range | null>({ query: "days=1", label: "Today" });
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +65,7 @@ export default function TeamScreen() {
           <Chips value={sort} onChange={setSort} options={[{ value: "name", label: "Name" }, { value: "inactive", label: "Inactive first" }, { value: "calls", label: "Most calls" }, { value: "overdue", label: "Most overdue" }]} />
         </ScrollView>
       </View>
-      {range && <Button kind="secondary" compact icon="download-outline" title="Download inactivity report" style={{ marginBottom: space(3) }} onPress={() => downloadInactivity(range.query, range.label)} />}
+      {range && can(me, "canInactivityReport") && <Button kind="secondary" compact icon="download-outline" title="Download inactivity report" style={{ marginBottom: space(3) }} onPress={() => downloadInactivity(range.query, range.label)} />}
       {!data ? <Loading /> : members.length ? members.map((m: any) => {
         const st = status(m);
         const x = m.stats;
@@ -213,7 +214,7 @@ export function MemberScreen() {
         </Card>
       )) : <Empty text="None booked" />}
 
-      {range && me?.id !== id ? (
+      {range && me?.id !== id && can(me, "canInactivityReport") ? (
         <Button kind="secondary" compact icon="download-outline" title="Download their inactivity report" style={{ marginTop: space(3) }}
           onPress={() => downloadInactivity(`${range.query}&userId=${id}`, range.label)} />
       ) : null}

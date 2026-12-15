@@ -30,6 +30,14 @@ const listItem = {
   owner: { select: { id: true, name: true } },
 } satisfies Prisma.EnquirySelect;
 
+/** Leads list order. Newest first by default, so new website leads show at the top. */
+const SORTS: Record<string, Prisma.EnquiryOrderByWithRelationInput[]> = {
+  newest: [{ createdAt: "desc" }, { id: "asc" }],
+  oldest: [{ createdAt: "asc" }, { id: "asc" }],
+  next: [{ nextActionAt: { sort: "asc", nulls: "last" } }, { score: "desc" }, { id: "asc" }],
+  hot: [{ score: "desc" }, { createdAt: "desc" }, { id: "asc" }],
+};
+
 export async function enquiryRoutes(app: FastifyInstance) {
   // ---- list & search -------------------------------------------------------------
   app.get("/enquiries", async (req) => {
@@ -44,6 +52,7 @@ export async function enquiryRoutes(app: FastifyInstance) {
       reached: z.enum(["contacted", "visitScheduled", "visited", "demoScheduled", "demoCompleted", "enrolled"]).optional(),
       source: z.string().max(40).optional(), lostReason: z.string().max(40).optional(),
       by: z.enum(["created", "enrolled"]).default("created"),
+      sort: z.enum(["newest", "oldest", "next", "hot"]).default("newest"),
     }).parse(req.query);
     const where: Prisma.EnquiryWhereInput = { ...(await enquiryScope(ctx)) };
     if (q.stage) where.stage = q.stage;
@@ -72,7 +81,7 @@ export async function enquiryRoutes(app: FastifyInstance) {
     }
     const [items, total] = await Promise.all([
       prisma.enquiry.findMany({
-        where, select: listItem, orderBy: [{ nextActionAt: { sort: "asc", nulls: "first" } }, { score: "desc" }],
+        where, select: listItem, orderBy: SORTS[q.sort],
         skip: (q.page - 1) * q.pageSize, take: q.pageSize,
       }),
       prisma.enquiry.count({ where }),

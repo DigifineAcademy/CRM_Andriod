@@ -5,7 +5,7 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "../src/db.js";
 import { DEFAULT_TEMPLATES } from "../src/lib/templates.js";
-import { DEFAULT_ACCESS } from "../src/lib/access.js";
+import { DEFAULT_ACCESS, defaultPermissions } from "../src/lib/access.js";
 
 const PASSWORD = process.env.SEED_PASSWORD ?? "Digifine@2026";
 
@@ -52,7 +52,7 @@ async function main() {
   const user = async (email: string, name: string, role: any, orgs: string[], managerId?: string) => {
     const accessLevel = DEFAULT_ACCESS[role as keyof typeof DEFAULT_ACCESS];
     const u = await prisma.user.upsert({
-      where: { email }, create: { email, name, role, accessLevel, passwordHash: hash, managerId }, update: { name, role, managerId },
+      where: { email }, create: { email, name, role, accessLevel, passwordHash: hash, managerId, ...defaultPermissions(role as any) }, update: { name, role, managerId },
     });
     for (const code of orgs) {
       await prisma.userOrganization.upsert({

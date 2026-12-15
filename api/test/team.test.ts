@@ -29,6 +29,9 @@ before(async () => {
   app = await buildApp();
   for (const e of [FOUNDER, CSO, MGR, LEAD, EXEC, EXEC2]) await login(e);
   await login(HMGR, "HYD");
+  const r = await call(FOUNDER, "PATCH", `/admin/users/${S[MGR].userId}`, { permissions: { canInactivityReport: true } });
+  assert.equal(r.statusCode, 200, r.body);
+  await call(FOUNDER, "PATCH", `/admin/users/${S[LEAD].userId}`, { permissions: { canInactivityReport: false } });
 });
 after(async () => { await app.close(); await prisma.$disconnect(); });
 
@@ -150,4 +153,7 @@ test("inactivity report downloads through a short-lived browser link", async () 
   assert.match(dl.body, /Person,Date,Inactive from/);
   assert.equal((await app.inject({ method: "GET", url: "/reports/inactivity/download?t=not-a-real-token" })).statusCode, 403);
   assert.equal((await call(EXEC, "POST", "/reports/inactivity/link", {})).statusCode, 403);
+  // a team lead sees the report in the app but needs the founder's permission to download it
+  assert.equal((await call(LEAD, "GET", "/reports/inactivity?days=7")).statusCode, 200);
+  assert.equal((await call(LEAD, "POST", "/reports/inactivity/link", {})).statusCode, 403);
 });

@@ -10,8 +10,41 @@ export const DEFAULT_ACCESS: Record<Role, AccessLevel> = {
   SUPER_ADMIN: "ALL", ADMIN: "ALL", SALES_MANAGER: "TEAM", SALES_LEAD: "TEAM", SALES_EXECUTIVE: "SELF", SALES_INTERN: "SELF",
 };
 
-export interface AuthUser { id: string; role: Role; name: string; accessLevel: AccessLevel }
+/** Switches the founder turns on per person in Users and access. The founder has all of them. */
+export const PERMISSIONS = [
+  "canAssignCalls", "canMarkCancellations", "canRecordEmi", "canImport", "canInactivityReport", "canViewHistory",
+] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+export type Permissions = Record<Permission, boolean>;
+
+/** Switches a new person starts with, by role. */
+export function defaultPermissions(role: Role): Permissions {
+  const p = Object.fromEntries(PERMISSIONS.map((k) => [k, false])) as Permissions;
+  p.canAssignCalls = ["SUPER_ADMIN", "ADMIN", "SALES_MANAGER", "SALES_LEAD"].includes(role);
+  return p;
+}
+
+export interface AuthUser { id: string; role: Role; name: string; accessLevel: AccessLevel; perms: Permissions; sessionId?: string }
 export interface Ctx { user: AuthUser; orgId: string }
+
+type UserRow = { id: string; role: Role; name: string; accessLevel: AccessLevel } & Permissions;
+export function authUserOf(u: UserRow, sessionId?: string): AuthUser {
+  return {
+    id: u.id, role: u.role, name: u.name, accessLevel: u.accessLevel, sessionId,
+    perms: Object.fromEntries(PERMISSIONS.map((k) => [k, u.role === "SUPER_ADMIN" || !!u[k]])) as Permissions,
+  };
+}
+
+export const isFounder = (u: AuthUser) => u.role === "SUPER_ADMIN";
+
+const PERMISSION_TEXT: Record<Permission, string> = {
+  canAssignCalls: "assign calls", canMarkCancellations: "mark cancellations and absconding", canRecordEmi: "record EMI payments",
+  canImport: "import leads", canInactivityReport: "download the inactivity report", canViewHistory: "view user history",
+};
+
+export function requirePermission(u: AuthUser, p: Permission) {
+  if (!u.perms[p]) throw forbidden(`You do not have permission to ${PERMISSION_TEXT[p]}. Ask the founder.`);
+}
 
 /** Role-based capabilities (approve, reassign). Visibility is separate: see visibleUserIds. */
 export const atLeast = (u: AuthUser, role: Role) => RANK[u.role] >= RANK[role];
