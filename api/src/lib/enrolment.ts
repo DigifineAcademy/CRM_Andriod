@@ -9,7 +9,9 @@ import { mailConfig } from "../config.js";
 import { checkSchedule, dueAt, evenSchedule, istYmd, type ScheduleItem } from "./emi.js";
 
 export interface ConversionInput {
-  courseId: string; batchOrStart?: string | null; batchStartDate?: Date | null;
+  /** One course; for a combo the first of `courseIds`; empty for a custom course (then `courseLabel` names it). */
+  courseId: string | null; courseIds?: string[] | null; courseLabel?: string | null;
+  registrationNote?: string | null; noteInEmail?: boolean; batchOrStart?: string | null; batchStartDate?: Date | null;
   feeRupees: number; discountRupees: number; registrationRupees: number; registeredAt?: Date | null;
   paymentMode: "FULL" | "EMI" | "NOT_DECIDED"; emiCount?: number | null; emiType?: "IN_HOUSE" | "FINANCE_PARTNER" | null;
   closedById: string; followupById?: string | null; creditSplitPct?: number | null;
@@ -35,7 +37,8 @@ export async function createConversion(ctx: Ctx, e: Enquiry, b: ConversionInput)
   const emi = b.paymentMode === "EMI";
   const conv = await prisma.conversion.create({
     data: {
-      enquiryId: e.id, courseId: b.courseId, batchOrStart: b.batchOrStart || null, batchStartDate: b.batchStartDate ?? null,
+      enquiryId: e.id, courseId: b.courseId, courseIds: b.courseIds?.length ? b.courseIds : undefined, courseLabel: b.courseLabel || null,
+      registrationNote: b.registrationNote || null, noteInEmail: b.noteInEmail ?? true, batchOrStart: b.batchOrStart || null, batchStartDate: b.batchStartDate ?? null,
       feeAgreed: paise(b.feeRupees), discount: paise(b.discountRupees), finalFee,
       paymentMode: b.paymentMode, emiCount: emi ? b.emiCount : null, emiType: emi ? b.emiType : null,
       registrationAmount: registration, registeredAt: b.registeredAt ?? new Date(),
@@ -88,7 +91,7 @@ export async function confirmationEmail(conversionId: string) {
     where: { id: conversionId },
     include: { installments: { orderBy: { dueDate: "asc" } }, enquiry: { include: { contact: true, branch: true, organization: true } } },
   });
-  const course = await prisma.course.findUnique({ where: { id: c.courseId }, select: { name: true } });
+  const course = c.courseLabel ? { name: c.courseLabel } : c.courseId ? await prisma.course.findUnique({ where: { id: c.courseId }, select: { name: true } }) : null;
   const student = c.enquiry.contact;
   const first = student.name.split(/\s+/)[0];
   const paid = c.registrationAmount, balance = c.finalFee - c.registrationAmount;
@@ -109,13 +112,14 @@ export async function confirmationEmail(conversionId: string) {
     ...lines.map(([k, v]) => `${k}: ${v}`),
     ...(emis.length ? ["", "Your EMI dates:", ...emis] : []),
     ...(c.enquiry.branch?.address ? ["", `Address: ${c.enquiry.branch.address}`] : []),
+    ...(c.registrationNote && c.noteInEmail ? ["", `Note: ${c.registrationNote}`] : []),
     "", "Please keep this email for your records. Reply to it if anything above is not correct.", "", "Digifine Academy",
   ].join("\n");
   const table = `<table cellpadding="6" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:15px;margin:0 0 16px">${lines
     .map(([k, v]) => `<tr><td style="color:#5b5b70;border-bottom:1px solid #eee">${esc(k)}</td><td style="font-weight:bold;border-bottom:1px solid #eee;text-align:right">${esc(v)}</td></tr>`).join("")}</table>`;
   const emiTable = emis.length ? `<p style="font-size:15px;margin:0 0 8px;font-weight:bold">Your EMI dates</p><ul style="font-size:15px;margin:0 0 16px;padding-left:18px">${emis.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
   const html = layout("Your enrolment is confirmed", [`Dear ${first}, welcome to Digifine Academy.`], undefined,
-    `${table}${emiTable}${c.enquiry.branch?.address ? `<p style="font-size:15px">Address: ${esc(c.enquiry.branch.address)}</p>` : ""}<p style="font-size:15px;line-height:22px">Please keep this email for your records. Reply to it if anything above is not correct.</p>`);
+    `${table}${emiTable}${c.registrationNote && c.noteInEmail ? `<p style="font-size:15px;line-height:22px;background:#f0f0f5;border-radius:6px;padding:10px 12px;white-space:pre-line"><b>Note:</b> ${esc(c.registrationNote)}</p>` : ""}${c.enquiry.branch?.address ? `<p style="font-size:15px">Address: ${esc(c.enquiry.branch.address)}</p>` : ""}<p style="font-size:15px;line-height:22px">Please keep this email for your records. Reply to it if anything above is not correct.</p>`);
   return { to: student.email, subject: `Enrolment confirmed: ${course?.name ?? "your course"} at Digifine Academy`, text, html };
 }
 

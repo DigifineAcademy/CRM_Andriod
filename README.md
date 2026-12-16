@@ -103,6 +103,14 @@ Alerts reach a phone within about a minute while the app is open and roughly eve
 | Morning notification | One notification at the start of each person's working hours with their day |
 | Managers | My day → My team: each person's counts and what they are missing; tap to open their day |
 
+### Changed in 0.4.5: programs, combo and custom courses, registration note
+
+| Area | Included |
+| --- | --- |
+| Programs | Digifine's 23 programs in four groups (Digital Marketing, Graphic Design, UI/UX, IT Programs), in every organization. Existing courses with the same name keep their leads. The older general names (Digital Marketing, Graphic Design, Video Editing, Machine Learning and AI; Data Science, Machine Learning and AI) stay for leads and website forms in a "General enquiry" group and are not offered at registration |
+| Course at registration | One course, a combo (two or more courses, shown as "A + B"), or a custom course typed in |
+| Registration note | A note at the bottom of the registration form, kept on the lead; tick "Don't include this note in the student's email" to keep it for the team only |
+
 **Email setup (once):** create `crm@adbizit.com` in Google Workspace, turn on 2-Step Verification for it, create an App Password, then add to `api/.env`:
 
 ```

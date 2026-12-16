@@ -54,18 +54,22 @@ export function PersonFields({ value: p, onChange, emailLabel = "Email address" 
 }
 
 /** Tick one or more courses. */
-export function CourseMulti({ courses, value, onChange, label = "Course enquired for" }: { courses: { id: string; name: string }[]; value: string[]; onChange: (v: string[]) => void; label?: string }) {
+export function CourseMulti({ courses, value, onChange, label = "Course enquired for" }: { courses: { id: string; name: string; group?: string }[]; value: string[]; onChange: (v: string[]) => void; label?: string }) {
   return (
     <View style={{ marginBottom: space(3) }}>
       <Text style={{ fontSize: 13, fontWeight: "600", color: colors.textSecondary, marginBottom: 6 }}>{label}</Text>
-      {courses.map((c) => {
+      {courses.map((c, i) => {
         const on = value.includes(c.id);
+        const heading = c.group && c.group !== courses[i - 1]?.group ? c.group : null;
         return (
-          <Pressable key={c.id} onPress={() => onChange(on ? value.filter((x) => x !== c.id) : [...value, c.id])} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 7 }}
+          <React.Fragment key={c.id}>
+          {heading ? <Text style={{ fontSize: 12, fontWeight: "700", color: colors.navy, marginTop: i ? space(2) : 0, marginBottom: 2, textTransform: "uppercase" }}>{heading}</Text> : null}
+          <Pressable onPress={() => onChange(on ? value.filter((x) => x !== c.id) : [...value, c.id])} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 7 }}
             accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
             <Ionicons name={on ? "checkbox" : "square-outline"} size={24} color={on ? colors.navy : colors.textSecondary} />
-            <Text style={{ marginLeft: 10, fontSize: 16, color: colors.text }}>{c.name}</Text>
+            <Text style={{ marginLeft: 10, fontSize: 16, color: colors.text, flex: 1 }}>{c.name}</Text>
           </Pressable>
+          </React.Fragment>
         );
       })}
     </View>

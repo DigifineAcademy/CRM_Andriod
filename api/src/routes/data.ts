@@ -458,7 +458,7 @@ async function sendExport(reply: FastifyReply, ctx: Ctx, q: z.infer<typeof expor
   sheet("Enrolments", x.enquiries.filter((e) => e.conversion).map((e) => {
     const c = e.conversion!;
     return {
-      "Student": e.contact.name, "Phone": e.contact.phone, "Course": e.course?.name ?? "", "Fee agreed": rs(c.feeAgreed), "Discount": rs(c.discount),
+      "Student": e.contact.name, "Phone": e.contact.phone, "Course": c.courseLabel ?? e.course?.name ?? "", "Fee agreed": rs(c.feeAgreed), "Discount": rs(c.discount),
       "Final fee": rs(c.finalFee), "Registration": rs(c.registrationAmount), "Payment mode": c.paymentMode, "EMIs": c.emiCount ?? "",
       "Batch start": c.batchStartDate ? c.batchStartDate.toISOString().slice(0, 10) : "", "Main sale": x.userName.get(c.closedById) ?? "",
       "Follow-up sale": c.followupById ? x.userName.get(c.followupById) ?? "" : "", "Approved": d(c.approvedAt),

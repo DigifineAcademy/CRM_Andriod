@@ -10,15 +10,36 @@ import { DEFAULT_ACCESS, defaultPermissions } from "../src/lib/access.js";
 
 const PASSWORD = process.env.SEED_PASSWORD ?? "Digifine@2026";
 
+/** Programs by group. "General enquiry" names are for leads and website forms, not offered at registration. */
 const COURSES: [string, string][] = [
-  ["Digital Marketing", "Marketing"],
-  ["Graphic Design", "Creative"],
-  ["Video Editing", "Creative"],
-  ["Full Stack Development", "Development"],
-  ["Data Analytics", "Data and AI"],
-  ["Data Science with AI", "Data and AI"],
-  ["Machine Learning and AI", "Data and AI"],
-  ["Data Science, Machine Learning and AI", "Data and AI"],
+  ["Ai Powered Digital Marketing Post Graduate Program", "Digital Marketing"],
+  ["Ai Powered Digital Marketing Master Program", "Digital Marketing"],
+  ["Digital Marketing Graduate Program", "Digital Marketing"],
+  ["Digital Marketing Advance Executive Program", "Digital Marketing"],
+  ["Digifine Digital Marketing Corporate Simulation Program", "Digital Marketing"],
+  ["MBA Level Ai Powered Marketing & Analytics Program", "Digital Marketing"],
+  ["Graphic Design Graduate Program", "Graphic Design"],
+  ["Graphic Design Master's Program", "Graphic Design"],
+  ["Video Editing Master's Program", "Graphic Design"],
+  ["Digifine Graphic Design Corporate Simulation Program", "Graphic Design"],
+  ["Multi-Media Program in Graphic Design", "Graphic Design"],
+  ["Graphic Design with Ai Animation Program", "Graphic Design"],
+  ["UI/UX Designing Graduate Program", "UI/UX"],
+  ["Data Science with Ai", "IT Programs"],
+  ["Data Science", "IT Programs"],
+  ["Data Analytics", "IT Programs"],
+  ["Data Science, Machine Learning Program & Ai", "IT Programs"],
+  ["Data Science & Machine Learning Program", "IT Programs"],
+  ["Full Stack Development", "IT Programs"],
+  ["Full Stack Development with Python", "IT Programs"],
+  ["Digifine Full Stack Development Corporate Simulation Program", "IT Programs"],
+  ["Digifine Data Science, Machine Learning & Ai Corporate Simulation Program", "IT Programs"],
+  ["Digifine Data Analytics with Gen Ai Corporate Simulation Program", "IT Programs"],
+  ["Digital Marketing", "General enquiry"],
+  ["Graphic Design", "General enquiry"],
+  ["Video Editing", "General enquiry"],
+  ["Machine Learning and AI", "General enquiry"],
+  ["Data Science, Machine Learning and AI", "General enquiry"],
 ];
 
 const ORGS = [

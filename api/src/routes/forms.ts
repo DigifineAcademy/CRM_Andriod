@@ -114,7 +114,11 @@ export async function formRoutes(app: FastifyInstance) {
     const b = z.object({
       ...personFields,
       email: z.string().trim().toLowerCase().email("Enter the student's email: the confirmation is sent there"),
-      courseId: uuid, salesRepId: uuid, enrolmentOfficerId: uuid,
+      // one course (courseId), a combo (courseIds, 2 or more) or a custom course typed in (customCourse)
+      courseId: uuid.optional().nullable(), courseIds: z.array(uuid).max(8).optional().nullable(),
+      customCourse: z.string().trim().max(200).optional().nullable(),
+      note: z.string().trim().max(4000).optional().nullable(), noteInEmail: z.boolean().default(true),
+      salesRepId: uuid, enrolmentOfficerId: uuid,
       enrolmentDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
       fees: z.number().positive("Enter the fees"), discount: z.number().min(0).default(0),
       registrationAmount: z.number().min(0), registrationMode: z.enum(REG_MODES).optional().nullable(),
@@ -132,7 +136,14 @@ export async function formRoutes(app: FastifyInstance) {
     if (await prisma.userOrganization.count({ where: { organizationId: ctx.orgId, userId: { in: staff } } }) !== new Set(staff).size) {
       throw badRequest("STAFF", "Pick team members from this organization");
     }
-    if (!(await prisma.course.findFirst({ where: { id: b.courseId, organizationId: ctx.orgId } }))) throw badRequest("COURSE", "Pick a course from the list");
+    const combo = [...new Set(b.courseIds ?? [])];
+    const custom = b.customCourse?.trim() || null;
+    if (!custom && combo.length < 2 && !b.courseId && combo.length !== 1) throw badRequest("COURSE", "Pick the course, the courses of the combo, or type a custom course");
+    const picked = custom ? [] : combo.length ? combo : [b.courseId!];
+    const courses = picked.length ? await prisma.course.findMany({ where: { id: { in: picked }, organizationId: ctx.orgId }, select: { id: true, name: true } }) : [];
+    if (courses.length !== picked.length) throw badRequest("COURSE", "Pick courses from the list");
+    const courseId = custom ? null : picked[0];
+    const courseLabel = custom ?? (picked.length > 1 ? picked.map((id) => courses.find((c) => c.id === id)!.name).join(" + ") : null);
     // a corrected phone number moves to the person, unless someone else already has it
     const phone = normalisePhone(b.phone);
     if (!phone) throw badRequest("INVALID_PHONE", "Enter a valid 10-digit mobile number");
@@ -143,7 +154,8 @@ export async function formRoutes(app: FastifyInstance) {
       await prisma.contact.update({ where: { id: contact.id }, data: { phone } });
     }
     const { conv, needsApproval } = await createConversion(ctx, e, {
-      courseId: b.courseId, batchOrStart: b.batchName ?? null, batchStartDate: b.batchStartDate ?? null,
+      courseId, courseIds: picked.length > 1 ? picked : null, courseLabel, registrationNote: b.note || null, noteInEmail: b.noteInEmail,
+      batchOrStart: b.batchName ?? null, batchStartDate: b.batchStartDate ?? null,
       feeRupees: b.fees, discountRupees: b.discount, registrationRupees: b.registrationAmount,
       registeredAt: b.enrolmentDate ? dateOnly(b.enrolmentDate) : new Date(),
       paymentMode: b.emiMonths ? "EMI" : "FULL", emiCount: b.emiMonths || null, emiType: b.emiMonths ? b.emiThrough ?? null : null,
@@ -151,7 +163,9 @@ export async function formRoutes(app: FastifyInstance) {
       registrationMode: b.registrationMode ?? null, financePartner: b.financePartner ?? null, loanStatus: b.loanStatus ?? null,
       emiSchedule: b.emiThrough === "IN_HOUSE" ? b.emiSchedule ?? null : null,
     });
-    if (b.courseId !== e.courseId) await prisma.enquiry.update({ where: { id: eid }, data: { courseId: b.courseId } });
+    if (courseId && courseId !== e.courseId) await prisma.enquiry.update({ where: { id: eid }, data: { courseId } });
+    // the discussion is kept on the lead too, whether or not the student sees it
+    if (b.note) await prisma.note.create({ data: { enquiryId: eid, authorId: ctx.user.id, body: `Registration note${b.noteInEmail ? " (in the student's email)" : " (not in the email)"}: ${b.note}` } });
     await updateContactDetails(contact.id, b);
     const sent = await sendConfirmation(conv.id);
     reply.status(201);
@@ -192,12 +206,14 @@ export async function formRoutes(app: FastifyInstance) {
     const people = [...byContact.values()];
     const conversions = await prisma.conversion.findMany({
       where: { approvedAt: { not: null }, enquiry: { contactId: { in: people.map((p) => p.contactId) }, deletedAt: null } },
-      select: { courseId: true, enquiry: { select: { contactId: true } } },
+      select: { courseId: true, courseIds: true, enquiry: { select: { contactId: true } } },
     });
     const enrolledCourses = new Map<string, Set<string>>();
     for (const c of conversions) {
       const s = enrolledCourses.get(c.enquiry.contactId) ?? new Set<string>();
-      s.add(c.courseId); enrolledCourses.set(c.enquiry.contactId, s);
+      if (c.courseId) s.add(c.courseId);
+      for (const id of (c.courseIds as string[] | null) ?? []) s.add(id);
+      s.add("any"); enrolledCourses.set(c.enquiry.contactId, s);
     }
     const [courses, branches] = await Promise.all([
       prisma.course.findMany({ where: { organizationId: ctx.orgId }, select: { id: true, name: true } }),

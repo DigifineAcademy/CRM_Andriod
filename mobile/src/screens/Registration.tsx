@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../lib/api";
@@ -7,7 +8,7 @@ import { useSession } from "../lib/session";
 import { Alert } from "../lib/dialog";
 import { Button, Card, Chips, DateField, Empty, ErrorBox, Field, Loading, SectionTitle, Select, ymd } from "../components/ui";
 import { RangePicker, type Range } from "../components/RangePicker";
-import { PersonFields, personBody, personFromLead, type Person } from "./VisitorForms";
+import { CourseMulti, PersonFields, personBody, personFromLead, type Person } from "./VisitorForms";
 import { colors, space } from "../theme";
 import { EmiEditor, evenRows, rowsBody, rowsReady, type EmiRow } from "./Emi";
 
@@ -27,7 +28,13 @@ export function RegistrationScreen() {
   const { meta, me } = useSession();
   const { enquiry: e } = useRoute<any>().params;
   const [p, setP] = useState<Person>(personFromLead(e));
-  const [courseId, setCourseId] = useState<string | null>(e.courseId ?? null);
+  const programs = (meta?.courses ?? []).filter((c) => c.group !== "General enquiry");
+  const [courseMode, setCourseMode] = useState<string>("one");
+  const [courseId, setCourseId] = useState<string | null>(programs.some((c) => c.id === e.courseId) ? e.courseId : null);
+  const [comboIds, setComboIds] = useState<string[]>([]);
+  const [customCourse, setCustomCourse] = useState("");
+  const [note, setNote] = useState("");
+  const [noteHidden, setNoteHidden] = useState(false);
   const [salesRep, setSalesRep] = useState<string | null>(e.ownerId ?? me?.id ?? null);
   const [officer, setOfficer] = useState<string | null>(me?.id ?? null);
   const [date, setDate] = useState<Date | null>(new Date());
@@ -47,6 +54,7 @@ export function RegistrationScreen() {
   const [rowsEdited, setRowsEdited] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const scroll = React.useRef<any>(null);
 
   const net = Math.max(0, num(fees) - num(discount));
   const balance = Math.max(0, net - num(paid));
@@ -55,14 +63,18 @@ export function RegistrationScreen() {
   React.useEffect(() => {
     if (!rowsEdited) setRows(months && through === "IN_HOUSE" && balance > 0 ? evenRows(balance, months, date ?? new Date()) : []);
   }, [months, through, balance, date, rowsEdited]);
-  const ready = !!courseId && !!salesRep && !!officer && num(fees) > 0 && !!p.email.trim() && !!p.firstName.trim() && !!p.lastName.trim()
+  const courseReady = courseMode === "one" ? !!courseId : courseMode === "combo" ? comboIds.length >= 2 : !!customCourse.trim();
+  const ready = courseReady && !!salesRep && !!officer && num(fees) > 0 && !!p.email.trim() && !!p.firstName.trim() && !!p.lastName.trim()
     && num(paid) <= net && (!months || (!!through && (through === "IN_HOUSE" ? rowsReady(rows, balance) : !!partner.trim())));
 
   const save = async () => {
     setBusy(true); setError(null);
     try {
       const r = await api.post(`/enquiries/${e.id}/registration`, {
-        ...personBody(p), courseId, salesRepId: salesRep, enrolmentOfficerId: officer, enrolmentDate: date ? ymd(date) : undefined,
+        ...personBody(p),
+        courseId: courseMode === "one" ? courseId : null, courseIds: courseMode === "combo" ? comboIds : null, customCourse: courseMode === "custom" ? customCourse.trim() : null,
+        note: note.trim() || null, noteInEmail: !noteHidden,
+        salesRepId: salesRep, enrolmentOfficerId: officer, enrolmentDate: date ? ymd(date) : undefined,
         fees: num(fees), discount: num(discount), registrationAmount: num(paid), registrationMode: mode,
         emiMonths: months, emiThrough: months ? through : null, financePartner: through === "FINANCE_PARTNER" ? partner.trim() : null,
         loanStatus: through === "FINANCE_PARTNER" ? loan : null, batchStartDate: batchDate ? ymd(batchDate) : null, batchName: batch.trim() || null,
@@ -71,19 +83,34 @@ export function RegistrationScreen() {
       const mail = r.email.status === "sent" ? `Confirmation email sent to ${r.email.to}.` : `${EMAIL_STATUS[r.email.status] ?? "Email not sent"}. You can send it again from the lead.`;
       Alert.alert(r.pendingApproval ? "Sent for approval" : "Enrolled", `${r.pendingApproval ? "A manager will approve the enrolment. " : ""}${mail}`);
       nav.goBack();
-    } catch (err: any) { setError(err.message); } finally { setBusy(false); }
+    } catch (err: any) {
+      setError(err.message);
+      scroll.current?.scrollTo({ y: 0, animated: true }); // the message is at the top of a long form
+    } finally { setBusy(false); }
   };
 
   if (!meta) return <Loading />;
   const staff = meta.team.map((u) => ({ value: u.id, label: u.name }));
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView contentContainerStyle={{ padding: space(4), paddingBottom: space(12) + insets.bottom, maxWidth: 640, width: "100%", alignSelf: "center" }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroll} contentContainerStyle={{ padding: space(4), paddingBottom: space(12) + insets.bottom, maxWidth: 640, width: "100%", alignSelf: "center" }} keyboardShouldPersistTaps="handled">
         <ErrorBox message={error} />
         <SectionTitle>Student</SectionTitle>
         <PersonFields value={p} onChange={setP} emailLabel="Email address (the confirmation is sent here)" />
         <SectionTitle>Enrolment</SectionTitle>
-        <Select label="Course enrolled for" value={courseId} onChange={(v) => { setCourseId(v); if (!fees) setFees(courseFee(v)); }} options={meta.courses.map((c) => ({ value: c.id, label: c.name }))} />
+        <Text style={lbl}>Course enrolled for</Text>
+        <Chips value={courseMode} onChange={setCourseMode} options={[{ value: "one", label: "One course" }, { value: "combo", label: "Combo" }, { value: "custom", label: "Custom" }]} />
+        {courseMode === "one" ? (
+          <Select label="Course" value={courseId} onChange={(v) => { setCourseId(v); if (!fees) setFees(courseFee(v)); }}
+            options={programs.map((c) => ({ value: c.id, label: `${c.name} (${c.group})` }))} />
+        ) : courseMode === "combo" ? (
+          <>
+            <CourseMulti courses={programs} value={comboIds} onChange={setComboIds} label="Tick every course in the combo" />
+            {comboIds.length === 1 ? <Text style={{ color: colors.warning, marginTop: -8, marginBottom: space(3) }}>Tick at least two courses for a combo</Text> : null}
+          </>
+        ) : (
+          <Field label="Custom course (type it)" value={customCourse} onChangeText={setCustomCourse} placeholder="e.g. Photoshop and Illustrator, 8 weeks" />
+        )}
         <Select label="Sales representative (gets the sale)" value={salesRep} onChange={setSalesRep} options={staff} />
         <Select label="Enrolment officer name" value={officer} onChange={setOfficer} options={staff} />
         <DateField label="Date of enrolment" value={date} onChange={setDate} />
@@ -122,6 +149,15 @@ export function RegistrationScreen() {
         ) : null}
         <Select label="Follow-up credit to (optional)" value={followup} onChange={setFollowup} placeholder="Nobody else"
           options={meta.team.filter((u) => u.id !== salesRep).map((u) => ({ value: u.id, label: u.name }))} />
+        <SectionTitle>Note</SectionTitle>
+        <Field label="Note (optional): anything discussed or agreed" value={note} onChangeText={setNote} multiline placeholder="e.g. Weekend batch, laptop arranged by the student" />
+        {note.trim() ? (
+          <Pressable onPress={() => setNoteHidden(!noteHidden)} style={{ flexDirection: "row", alignItems: "center", marginTop: -4, marginBottom: space(3) }} accessibilityRole="checkbox" accessibilityState={{ checked: noteHidden }}>
+            <Ionicons name={noteHidden ? "checkbox" : "square-outline"} size={24} color={noteHidden ? colors.navy : colors.textSecondary} />
+            <Text style={{ marginLeft: 10, fontSize: 16, color: colors.text, flex: 1 }}>Don't include this note in the student's email</Text>
+          </Pressable>
+        ) : null}
+        {note.trim() ? <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: space(3) }}>{noteHidden ? "Kept on the lead for the team only." : "Shown in the confirmation email, and kept on the lead."}</Text> : null}
         <Text style={{ color: colors.textSecondary, marginBottom: space(3) }}>Saving marks the lead Enrolled and emails the confirmation to the student.</Text>
         <Button title={me?.role === "SALES_INTERN" ? "Submit for approval" : "Save and enrol"} icon="ribbon-outline" loading={busy} disabled={!ready} onPress={save} />
       </ScrollView>

@@ -45,7 +45,7 @@ test("wrong password is rejected", async () => {
 let enquiryId = "";
 test("website lead is captured, routed, tasked and deduplicated", async () => {
   const meta = (await call(EXEC, "GET", "/meta")).json();
-  assert.equal(meta.courses.length, 8);
+  assert.equal(meta.courses.length, 28, "23 programs + 5 general enquiry names");
   const payload = { org: "MUM-NM", name: "Test Student", phone, course: "Data Analytics", gclid: "test-gclid", utm_source: "google", consent: true };
   const bad = await app.inject({ method: "POST", url: "/public/leads", payload, headers: { "x-api-key": "wrong" } });
   assert.equal(bad.statusCode, 401);
@@ -55,6 +55,10 @@ test("website lead is captured, routed, tasked and deduplicated", async () => {
   enquiryId = e.id;
   assert.ok(e.ownerId, "routed to an owner");
   assert.equal(e.tasks[0].type, "FIRST_CALL");
+  // routing picks whoever has the fewest open leads, which depends on other tests' data;
+  // the rest of this flow follows Asha, so give her the lead and its first-call step
+  await prisma.enquiry.update({ where: { id: e.id }, data: { ownerId: sessions[EXEC].userId } });
+  await prisma.task.updateMany({ where: { enquiryId: e.id }, data: { assigneeId: sessions[EXEC].userId } });
   assert.equal(await prisma.adConversionEvent.count({ where: { enquiryId: e.id, platform: "GOOGLE", eventName: "lead" } }), 1);
   // same person again → no new enquiry
   const again = await app.inject({ method: "POST", url: "/public/leads", payload: { ...payload, phone: `+91 ${phone}` }, headers: { "x-api-key": process.env.LEAD_API_KEY! } });

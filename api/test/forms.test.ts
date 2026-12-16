@@ -181,11 +181,51 @@ test("registration form: sale to the sales representative, in-house EMIs, confir
   assert.ok(rep.includes("Rahul"), "sales representative appears in the sales report");
 });
 
+test("registration: a combo or a custom course; a note that can be kept out of the email", async () => {
+  const phone = `97${uniq}7`;
+  const add = (await call(EXEC, "POST", "/enquiries", { name: "Combo Student", phone, courseId: course("Graphic Design") })).json();
+  const base = {
+    firstName: "Combo", lastName: "Student", email: "combo@example.com", phone, salesRepId: S[EXEC].userId, enrolmentOfficerId: S[EXEC].userId,
+    fees: 120000, registrationAmount: 20000, emiMonths: 0,
+  };
+  assert.ok(refused((await call(EXEC, "POST", `/enquiries/${add.id}/registration`, base)).statusCode), "a course is needed");
+  const r = await call(EXEC, "POST", `/enquiries/${add.id}/registration`, {
+    ...base, courseIds: [course("Graphic Design Graduate Program"), course("UI/UX Designing Graduate Program")],
+    note: "Laptop to be arranged by the student.\nWeekend batch preferred.", noteInEmail: true,
+  });
+  assert.equal(r.statusCode, 201, r.body);
+  const conv = await prisma.conversion.findUniqueOrThrow({ where: { enquiryId: add.id } });
+  assert.equal(conv.courseLabel, "Graphic Design Graduate Program + UI/UX Designing Graduate Program");
+  assert.equal((conv.courseIds as string[]).length, 2);
+  const mail = outbox[outbox.length - 1];
+  assert.match(mail.subject, /Graphic Design Graduate Program \+ UI\/UX Designing Graduate Program/);
+  assert.match(mail.text, /Note: Laptop to be arranged/);
+  assert.match(mail.html ?? "", /Weekend batch preferred/);
+  const notes = await prisma.note.findMany({ where: { enquiryId: add.id } });
+  assert.ok(notes.some((n) => n.body.startsWith("Registration note (in the student's email)")));
+
+  const phone2 = `97${uniq}8`;
+  const add2 = (await call(EXEC, "POST", "/enquiries", { name: "Custom Student", phone: phone2 })).json();
+  const r2 = await call(EXEC, "POST", `/enquiries/${add2.id}/registration`, {
+    ...base, firstName: "Custom", phone: phone2, email: "custom@example.com", customCourse: "Photoshop and Illustrator (8 weeks, custom)",
+    note: "Discount approved by Siddharth: do not mention to others", noteInEmail: false,
+  });
+  assert.equal(r2.statusCode, 201, r2.body);
+  const c2 = await prisma.conversion.findUniqueOrThrow({ where: { enquiryId: add2.id } });
+  assert.equal(c2.courseId, null);
+  assert.equal(c2.courseLabel, "Photoshop and Illustrator (8 weeks, custom)");
+  const m2 = outbox[outbox.length - 1];
+  assert.match(m2.text, /Course: Photoshop and Illustrator \(8 weeks, custom\)/);
+  assert.doesNotMatch(m2.text, /Discount approved/, "a note kept out of the email");
+  assert.doesNotMatch(m2.html ?? "", /Discount approved/);
+  assert.ok((await prisma.note.findFirst({ where: { enquiryId: add2.id, body: { contains: "not in the email" } } })), "still on the lead");
+});
+
 test("registration with a finance partner: partner and loan status recorded, no in-house EMIs; interns need approval", async () => {
   const phone = `97${uniq}6`;
-  const add = (await call(INTERN, "POST", "/enquiries", { name: "Arjun Rao", phone, courseId: course("Data Science with AI") })).json();
+  const add = (await call(INTERN, "POST", "/enquiries", { name: "Arjun Rao", phone, courseId: course("Data Science with Ai") })).json();
   const body = {
-    firstName: "Arjun", lastName: "Rao", email: "arjun@example.com", phone, courseId: course("Data Science with AI"),
+    firstName: "Arjun", lastName: "Rao", email: "arjun@example.com", phone, courseId: course("Data Science with Ai"),
     salesRepId: S[INTERN].userId, enrolmentOfficerId: S[INTERN].userId, fees: 90000, registrationAmount: 5000, emiMonths: 12, emiThrough: "FINANCE_PARTNER",
   };
   assert.ok(refused((await call(INTERN, "POST", `/enquiries/${add.id}/registration`, body)).statusCode), "partner name needed");

@@ -549,7 +549,11 @@ model Conversion {
   id                 String       @id @default(uuid())
   enquiryId          String       @unique
   enquiry            Enquiry      @relation(fields: [enquiryId], references: [id])
-  courseId           String
+  courseId           String?      // the course, or the first course of a combo; empty for a custom course
+  courseIds          Json?        // all courses of a combo
+  courseLabel        String?      @db.VarChar(300) // how the course reads: "A + B" for a combo, or the custom course typed in
+  registrationNote   String?      @db.Text
+  noteInEmail        Boolean      @default(true)
   batchOrStart       String?
   batchStartDate     DateTime?
   feeAgreed          Int          // paise

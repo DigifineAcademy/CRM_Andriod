@@ -184,6 +184,7 @@ export default function LeadDetailScreen() {
                       {c.statusReason}{c.statusDate ? ` · ${dateText(c.statusDate)}` : ""}{c.statusById ? ` · by ${name(c.statusById)}` : ""}{c.statusNote ? `\n${c.statusNote}` : ""}
                     </Text>
                   ) : null}
+                  {c.courseLabel ? <Row k="Course" v={c.courseLabel} /> : null}
                   <Row k="Net fees" v={rupees(c.finalFee)} />
                   <Row k="Registration paid" v={rupees(c.registrationAmount)} />
                   {m ? <Row k="Collected so far" v={rupees(m.collected)} /> : null}
@@ -200,6 +201,7 @@ export default function LeadDetailScreen() {
                       options={[{ value: "applied", label: "Applied" }, { value: "approved", label: "Approved" }, { value: "disbursed", label: "Disbursed" }, { value: "rejected", label: "Rejected" }]} />
                   ) : null}
                   <Row k="Sales rep" v={name(c.closedById)} />
+                  {c.registrationNote ? <Row k={c.noteInEmail ? "Note (in email)" : "Note (team only)"} v={c.registrationNote} /> : null}
                   {c.enrolmentOfficerId ? <Row k="Enrolment officer" v={name(c.enrolmentOfficerId)} /> : null}
                   {c.followupById ? <Row k="Follow-up sale" v={name(c.followupById)} /> : null}
                   {c.installments.length ? <Text style={{ fontWeight: "700", color: colors.text, marginTop: space(3), marginBottom: 4 }}>EMIs</Text> : null}
