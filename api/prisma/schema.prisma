@@ -180,6 +180,7 @@ model User {
   canImport            Boolean @default(false)
   canInactivityReport  Boolean @default(false)
   canViewHistory       Boolean @default(false)
+  briefingSentOn       String?   // YYYY-MM-DD (India) the My day notification was last sent
   emailVerifiedAt      DateTime? // first time a sign-in code sent to this email was entered correctly
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt

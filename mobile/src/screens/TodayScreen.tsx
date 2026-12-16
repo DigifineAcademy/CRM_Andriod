@@ -8,6 +8,8 @@ import { Badge, Button, Card, Chips, Empty, ErrorBox, Loading, SectionTitle, Sta
 import { SESSION_LABEL, when } from "../lib/format";
 import { colors, space } from "../theme";
 import { MyCallListCard } from "./CallLists";
+import { MyDayCard } from "./MyDay";
+import * as Store from "../lib/storage";
 import { can } from "../lib/session";
 
 export default function TodayScreen() {
@@ -23,6 +25,14 @@ export default function TodayScreen() {
     catch (e: any) { setError(e.message); }
   }, [scope]);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  // My day opens by itself the first time the app is used each day
+  useFocusEffect(useCallback(() => {
+    if (!me) return;
+    const key = `myDayShown:${me.id}`;
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    Store.getItemAsync(key).then((v) => { if (v !== today) { void Store.setItemAsync(key, today); nav.navigate("MyDay"); } }).catch(() => {});
+  }, [me, nav]));
 
   const open = (id: string) => nav.navigate("Lead", { id });
   const logCall = (id: string) => nav.navigate("LogCall", { id });
@@ -44,6 +54,7 @@ export default function TodayScreen() {
           <Stat n={c.noNextAction} label="No next step" tone={c.noNextAction ? colors.warning : colors.navy} />
         </View>
       )}
+      {scope === "me" ? <MyDayCard /> : null}
       {scope === "me" ? <MyCallListCard /> : null}
       {can(me, "canAssignCalls") || seesOthers(me) ? (
         <Button compact kind="secondary" icon="list-outline" title="Call lists" onPress={() => nav.navigate("CallLists")} style={{ marginBottom: space(3), alignSelf: "flex-start" }} />

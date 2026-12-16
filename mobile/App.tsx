@@ -25,6 +25,7 @@ import HistoryScreen from "./src/screens/HistoryScreen";
 import { PublicVisitorForm, VisitorFormScreen, VisitorLinksScreen } from "./src/screens/VisitorForms";
 import { AudienceScreen, RegistrationScreen } from "./src/screens/Registration";
 import { CollectionsScreen, EmiScheduleScreen, EnrolmentStatusScreen, RecordPaymentScreen } from "./src/screens/Emi";
+import MyDayScreen from "./src/screens/MyDay";
 import { CallListScreen, CallListsScreen, CallQueueScreen, CallsReportScreen, NewCallListScreen, ReassignCallsScreen } from "./src/screens/CallLists";
 import MoreScreen, { ApprovalsScreen } from "./src/screens/MoreScreen";
 import {
@@ -98,7 +99,10 @@ function useLiveUpdates(signedIn: boolean) {
       const data: any = r.notification.request.content.data ?? {};
       const go = () => {
         if (!navRef.isReady()) return setTimeout(go, 300);
-        if (data.enquiryId) navRef.navigate("Lead", { id: data.enquiryId });
+        if (data.type === "my_day") navRef.navigate("MyDay");
+        else if (data.type === "call_list") navRef.navigate("CallQueue");
+        else if (data.type === "emi_due" || data.type === "emi_overdue") data.enquiryId ? navRef.navigate("Lead", { id: data.enquiryId }) : navRef.navigate("Collections");
+        else if (data.enquiryId) navRef.navigate("Lead", { id: data.enquiryId });
         else if (data.subjectUserId) navRef.navigate("Member", { id: data.subjectUserId, name: r.notification.request.content.title?.split(" inactive")[0] ?? "Team member" });
         else navRef.navigate("Notifications");
       };
@@ -136,6 +140,7 @@ function Root() {
               <Stack.Screen name="VisitorForm" component={VisitorFormScreen} options={{ title: "Visitor form" }} />
               <Stack.Screen name="Registration" component={RegistrationScreen} options={{ title: "Registration form" }} />
               <Stack.Screen name="Collections" component={CollectionsScreen} options={{ title: "EMI collections" }} />
+              <Stack.Screen name="MyDay" component={MyDayScreen} options={{ title: "My day" }} />
               <Stack.Screen name="CallQueue" component={CallQueueScreen} options={{ title: "My call list" }} />
               <Stack.Screen name="CallLists" component={CallListsScreen} options={{ title: "Call lists" }} />
               <Stack.Screen name="NewCallList" component={NewCallListScreen} options={{ title: "New call list" }} />

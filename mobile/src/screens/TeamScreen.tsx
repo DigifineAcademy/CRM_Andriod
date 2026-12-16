@@ -233,7 +233,10 @@ export function NotificationsScreen() {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
   const openItem = async (n: any) => {
     if (!n.readAt) api.post("/notifications/read", { ids: [n.id] }).catch(() => {});
-    if (n.enquiryId) nav.navigate("Lead", { id: n.enquiryId });
+    if (n.type === "my_day") nav.navigate("MyDay");
+    else if (n.type === "call_list") nav.navigate("CallQueue");
+    else if (n.enquiryId) nav.navigate("Lead", { id: n.enquiryId });
+    else if (n.type === "emi_due" || n.type === "emi_overdue") nav.navigate("Collections");
     else if (n.subjectUserId) nav.navigate("Member", { id: n.subjectUserId, name: n.title.split(" inactive")[0] });
     else void load();
   };

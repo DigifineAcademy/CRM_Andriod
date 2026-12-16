@@ -95,6 +95,14 @@ Alerts reach a phone within about a minute while the app is open and roughly eve
 | Reassign | Move pending leads (all, one block, or a range of lead dates) to one person or split equally among several. In Leads, Select to reassign changes the owner of many leads at once |
 | Calls report | Reports → Calls report: assigned, called, connected, pending and all calls, per counsellor and per day |
 
+### Added in 0.4 (step 5): My day briefing (free, no AI)
+
+| Area | Included |
+| --- | --- |
+| My day | A card at the top of Today, and a screen that opens by itself the first time the app is used each day. Counts for today (to call, follow-ups, demos, visits, EMIs due), "You're missing" (overdue calls, demos in the next 2 days not confirmed by a call or WhatsApp, hot leads not called for 3+ days, no-shows not booked again, leads with no next step) and a suggested calling order |
+| Morning notification | One notification at the start of each person's working hours with their day |
+| Managers | My day → My team: each person's counts and what they are missing; tap to open their day |
+
 **Email setup (once):** create `crm@adbizit.com` in Google Workspace, turn on 2-Step Verification for it, create an App Password, then add to `api/.env`:
 
 ```

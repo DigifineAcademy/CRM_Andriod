@@ -95,7 +95,7 @@ export async function pollAlerts(background = false): Promise<number> {
     if (ready) {
       for (const n of [...r.items].reverse().slice(-10)) {
         await Notifications.scheduleNotificationAsync({
-          content: { title: n.title, body: n.body, sound: "default", data: { kind: "alert", id: n.id, enquiryId: n.enquiryId, subjectUserId: n.subjectUserId } },
+          content: { title: n.title, body: n.body, sound: "default", data: { kind: "alert", id: n.id, type: n.type, enquiryId: n.enquiryId, subjectUserId: n.subjectUserId } },
           trigger: Platform.OS === "android" ? { channelId: ALERT_CHANNEL } : null,
         });
       }

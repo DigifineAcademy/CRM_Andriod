@@ -4,6 +4,7 @@ import { addMinutes, isWorkingHours } from "./lib/time.js";
 import { createTask, logActivity, pickCounsellor, refreshEnquiry } from "./lib/enquiry-service.js";
 import { managersOf, notify, workingWindow } from "./lib/activity.js";
 import { checkEmis } from "./routes/emi.js";
+import { sendMorningBriefings } from "./routes/briefing.js";
 
 const INACTIVE_AFTER_MIN = Number(process.env.INACTIVE_AFTER_MINUTES ?? 30);
 const hhmm = (d: Date) => d.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
@@ -88,6 +89,9 @@ export async function runJobsOnce(now = new Date()) {
 
   // 4. EMI reminders (2 days before) and overdue alerts, in working hours
   if (isWorkingHours(now)) await checkEmis(now);
+
+  // 5. My day: one briefing per person at the start of their working hours
+  await sendMorningBriefings(now);
 }
 
 /** Hourly: re-score open enquiries so inactivity decay shows up without anyone touching the lead. */
