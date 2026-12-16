@@ -171,3 +171,24 @@ test("calls report: assigned, called, connected and pending per counsellor and p
   const own = (await call(EXEC, "GET", "/reports/calls")).json();
   assert.ok(own.byPerson.every((p: any) => p.userId === S[EXEC].userId));
 });
+
+test("a list in the other organization or for a later day is shown, not an empty queue (Sumeet's case)", async () => {
+  const CSO = "cso@digifine.test";
+  await login(CSO);
+  const hyd = (await call(CSO, "GET", "/me")).json().organizations.find((o: any) => o.code === "HYD").id;
+  const r = await call(FOUNDER, "POST", "/call-lists", { assigneeId: S[CSO].userId, date: today(), blocks: [{ courseIds: [course("Graphic Design")], sources: [SRC], from: "2024-11-01", to: "2024-12-10" }] });
+  assert.equal(r.statusCode, 201, r.body);
+  const n = await prisma.notification.findFirstOrThrow({ where: { userId: S[CSO].userId, type: "call_list" }, orderBy: { createdAt: "desc" } });
+  assert.equal(n.organizationId, S[FOUNDER].orgId, "the notification knows its organization");
+  // the app is open on Hyderabad: the queue there is empty, but it says where the calls are
+  const q = (await app.inject({ method: "GET", url: "/call-lists/mine", headers: { authorization: `Bearer ${S[CSO].token}`, "x-org-id": hyd } })).json();
+  assert.equal(q.queue.length, 0);
+  const other = q.elsewhere.find((x: any) => x.organizationId === S[FOUNDER].orgId);
+  assert.ok(other && other.pending >= 1, "calls waiting in Mumbai are named");
+  assert.match(other.name, /Mumbai/);
+  // a list for a later day
+  const tomorrow = ist(new Date(Date.now() + 86_400_000));
+  await call(FOUNDER, "POST", "/call-lists", { assigneeId: S[CSO].userId, date: tomorrow, blocks: [{ courseIds: [course("Digital Marketing")], sources: [SRC], from: "2024-12-01", to: "2024-12-07" }] });
+  const q2 = (await call(CSO, "GET", "/call-lists/mine")).json();
+  assert.ok(q2.later.some((x: any) => x.date === tomorrow && x.count >= 1));
+});

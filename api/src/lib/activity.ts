@@ -48,7 +48,9 @@ export async function managersOf(userId: string): Promise<string[]> {
   return out;
 }
 
-export async function notify(userIds: string[], n: { type: string; title: string; body: string; enquiryId?: string; subjectUserId?: string }) {
+export async function notify(userIds: string[], n: { type: string; title: string; body: string; enquiryId?: string; subjectUserId?: string; organizationId?: string }) {
   if (!userIds.length) return;
-  await prisma.notification.createMany({ data: userIds.map((userId) => ({ userId, ...n })) });
+  // a notification about a lead opens in that lead's organization
+  const organizationId = n.organizationId ?? (n.enquiryId ? (await prisma.enquiry.findUnique({ where: { id: n.enquiryId }, select: { organizationId: true } }))?.organizationId : undefined);
+  await prisma.notification.createMany({ data: userIds.map((userId) => ({ userId, ...n, organizationId })) });
 }
