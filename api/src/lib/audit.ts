@@ -65,11 +65,15 @@ const ROUTES: Record<string, [string, string?, Pick?]> = {
   "GET /team/:id": ["team_member_viewed", "user"],
   "POST /data/link": ["download_link_created", undefined, keys("kind")],
   "POST /reports/inactivity/link": ["inactivity_report_link_created"],
+  "POST /visitor-forms": ["visitor_form_filled", undefined, keys("channel", "filledBy", "courseIds")],
+  "POST /visitor-links": ["visitor_link_created", undefined, keys("kind", "channel")],
+  "POST /enquiries/:id/registration": ["registration_form_filled", "enquiry", keys("courseId", "emiMonths", "emiThrough", "salesRepId")],
+  "GET /reports/audience": ["audience_report_viewed"],
 };
 /** Not worth a history row (the app calls these in the background) or recorded by the route itself. */
 const SKIP = new Set([
   "POST /me/heartbeat", "POST /me/push-token", "POST /notifications/read", "POST /auth/logout",
-  "POST /admin/users", "PATCH /admin/users/:id", "POST /data/import",
+  "POST /admin/users", "PATCH /admin/users/:id", "POST /data/import", "POST /conversions/:id/resend-email", "POST /auth/check-password",
 ]);
 
 /** onResponse hook: records every successful change, and lead and team-member views, in user history. */

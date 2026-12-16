@@ -13,6 +13,7 @@ import { addDays, addMinutes, nextWorkingDayAt } from "../lib/time.js";
 import { normalisePhone } from "../lib/phone.js";
 import { managersOf, notify } from "../lib/activity.js";
 import { resolveRange } from "../lib/range.js";
+import { completeEnrolment, createConversion } from "../lib/enrolment.js";
 
 const id = z.string().uuid();
 const optStr = z.string().trim().max(500).optional().nullable();
@@ -124,9 +125,11 @@ export async function enquiryRoutes(app: FastifyInstance) {
         conversion: { include: { installments: { orderBy: { dueDate: "asc" } } } },
       },
     });
+    const visits = await prisma.visitorForm.findMany({ where: { contactId: e.contactId }, orderBy: [{ visitDate: "desc" }, { createdAt: "desc" }], take: 20 });
     const userIds = [...new Set([
       ...e.notes.map((n) => n.authorId), ...e.activities.map((a) => a.userId).filter(Boolean) as string[],
-      ...(e.conversion ? [e.conversion.closedById, e.conversion.followupById].filter(Boolean) as string[] : []),
+      ...(e.conversion ? [e.conversion.closedById, e.conversion.followupById, e.conversion.salesRepId, e.conversion.enrolmentOfficerId].filter(Boolean) as string[] : []),
+      ...visits.flatMap((v) => [v.counsellorId, v.salesRepId]).filter(Boolean) as string[],
     ])];
     const users = await prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } });
     const otherEnquiries = await prisma.enquiry.findMany({
@@ -135,7 +138,7 @@ export async function enquiryRoutes(app: FastifyInstance) {
       orderBy: { createdAt: "desc" },
     });
     const messages = await prisma.message.findMany({ where: { contactId: e.contactId }, orderBy: { openedAt: "desc" }, take: 30 });
-    return { ...e, otherEnquiries, messages, userNames: Object.fromEntries(users.map((u) => [u.id, u.name])) };
+    return { ...e, otherEnquiries, messages, visits, userNames: Object.fromEntries(users.map((u) => [u.id, u.name])) };
   });
 
   app.patch("/enquiries/:id", async (req) => {
@@ -405,40 +408,15 @@ export async function enquiryRoutes(app: FastifyInstance) {
       registrationAmount: z.number().min(0).default(0), registeredAt: z.coerce.date().optional(),
       followupById: id.optional().nullable(), creditSplitPct: z.number().int().min(0).max(100).optional().nullable(),
     }).parse(req.body);
-    if (b.discount > b.feeAgreed) throw badRequest("DISCOUNT", "Discount cannot exceed the fee");
     // older app builds sent EMI_2..EMI_4; normalise to EMI + count
     const legacy = /^EMI_(\d+)$/.exec(b.paymentMode);
     const paymentMode = legacy ? "EMI" : (b.paymentMode as "FULL" | "EMI" | "NOT_DECIDED");
-    const emiCount = legacy ? Number(legacy[1]) : b.emiCount ?? null;
-    if (paymentMode === "EMI" && !emiCount) throw badRequest("EMI_COUNT", "Choose the number of EMIs (2 to 12)");
-    if (paymentMode === "EMI" && !b.emiType) throw badRequest("EMI_TYPE", "Choose in-house EMI or finance partner");
-    const paise = (r: number) => Math.round(r * 100);
-    const finalFee = paise(b.feeAgreed - b.discount);
-    const needsApproval = ctx.user.role === "SALES_INTERN";
-    const conv = await prisma.conversion.create({
-      data: {
-        enquiryId: eid, courseId: b.courseId, batchOrStart: b.batchOrStart, batchStartDate: b.batchStartDate ?? null,
-        feeAgreed: paise(b.feeAgreed), discount: paise(b.discount), finalFee,
-        paymentMode, emiCount: paymentMode === "EMI" ? emiCount : null, emiType: paymentMode === "EMI" ? b.emiType ?? null : null, registrationAmount: paise(b.registrationAmount), registeredAt: b.registeredAt ?? new Date(),
-        closedById: ctx.user.id, followupById: b.followupById ?? null, creditSplitPct: b.creditSplitPct ?? null,
-        approvedById: needsApproval ? null : ctx.user.id, approvedAt: needsApproval ? null : new Date(),
-      },
+    const { conv, needsApproval } = await createConversion(ctx, e, {
+      courseId: b.courseId, batchOrStart: b.batchOrStart, batchStartDate: b.batchStartDate ?? null,
+      feeRupees: b.feeAgreed, discountRupees: b.discount, registrationRupees: b.registrationAmount, registeredAt: b.registeredAt ?? null,
+      paymentMode, emiCount: legacy ? Number(legacy[1]) : b.emiCount ?? null, emiType: b.emiType ?? null,
+      closedById: ctx.user.id, salesRepId: ctx.user.id, followupById: b.followupById ?? null, creditSplitPct: b.creditSplitPct ?? null,
     });
-    const n = paymentMode === "EMI" ? emiCount : null;
-    if (n) {
-      const rest = finalFee - paise(b.registrationAmount);
-      const each = Math.floor(rest / n);
-      const start = conv.registeredAt ?? new Date();
-      for (let i = 1; i <= n; i++) {
-        await prisma.installment.create({ data: { conversionId: conv.id, dueDate: addDays(start, 30 * i), amount: i === n ? rest - each * (n - 1) : each } });
-      }
-    }
-    await logActivity(eid, ctx.user.id, "conversion", needsApproval ? "Conversion submitted for manager approval" : "Converted");
-    if (needsApproval) {
-      const name = (await prisma.contact.findUnique({ where: { id: e.contactId }, select: { name: true } }))?.name ?? "A student";
-      await notify(await managersOf(ctx.user.id), { type: "approval", title: "Enrolment to approve", body: `${ctx.user.name} enrolled ${name}. Tap to approve.`, enquiryId: eid });
-    }
-    if (!needsApproval) await completeEnrolment(eid, ctx.user.id);
     return { conversionId: conv.id, pendingApproval: needsApproval };
   });
 
@@ -464,20 +442,6 @@ export async function enquiryRoutes(app: FastifyInstance) {
       include: { enquiry: { select: { id: true, contact: { select: { name: true } }, owner: { select: { name: true } } } } },
     });
   });
-}
-
-/** Enrolled: stage, ad-platform event with the fee, referral ask at day 30, close remaining sales tasks. */
-async function completeEnrolment(enquiryId: string, userId: string) {
-  let e = await prisma.enquiry.findUniqueOrThrow({ where: { id: enquiryId } });
-  const conv = await prisma.conversion.findUniqueOrThrow({ where: { enquiryId } });
-  await cancelOpenTasks(enquiryId);
-  e = await moveStage(e, "ENROLLED", userId, { force: true });
-  await queueAdEvents(e, "enrolled", conv.finalFee);
-  await createTask(e, "REFERRAL_ASK", addDays(new Date(), 30), { templateKey: "referral_ask" });
-  if (conv.paymentMode === "NOT_DECIDED") await createTask(e, "CONFIRM_PAYMENT_MODE", addDays(new Date(), 3));
-  // Referral tasks stay open after enrolment, so next action reflects them.
-  const next = await prisma.task.findFirst({ where: { enquiryId, status: "OPEN" }, orderBy: { dueAt: "asc" } });
-  await prisma.enquiry.update({ where: { id: enquiryId }, data: { score: 100, temperature: "HOT", scoreReason: "Enrolled", nextActionType: next?.type ?? null, nextActionAt: next?.dueAt ?? null } });
 }
 
 export { RANK };

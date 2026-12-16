@@ -38,6 +38,7 @@ export default function MoreScreen() {
       {isFounder(me) && <Button kind="secondary" title="Users and access" icon="key-outline" onPress={() => nav.navigate("Users")} style={{ marginBottom: space(3) }} />}
       {can(me, "canViewHistory") && <Button kind="secondary" title="User history" icon="time-outline" onPress={() => nav.navigate("History")} style={{ marginBottom: space(3) }} />}
       {(isFounder(me) || can(me, "canImport")) && <Button kind="secondary" title={isFounder(me) ? "Import and export leads" : "Import leads"} icon="swap-vertical-outline" onPress={() => nav.navigate("ImportExport")} style={{ marginBottom: space(3) }} />}
+      <Button kind="secondary" title="Visitor form link and QR" icon="qr-code-outline" onPress={() => nav.navigate("VisitorLinks")} style={{ marginBottom: space(3) }} />
       <Button kind="secondary" title="Notifications" icon="notifications-outline" onPress={() => nav.navigate("Notifications")} style={{ marginBottom: space(3) }} />
       {remindersOff ? (
         <Card style={{ borderColor: colors.warning }}>

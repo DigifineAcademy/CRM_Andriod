@@ -18,14 +18,17 @@ export const ACTION_LABELS: Record<string, string> = {
   download_link_created: "Started a download", inactivity_report_link_created: "Started the inactivity report download",
   inactivity_report_downloaded: "Downloaded the inactivity report", import: "Imported leads", export: "Exported data",
   user_created: "Added a user", user_updated: "Edited a user", access_changed: "Changed someone's access", password_reset: "Reset a password",
-  user_history_viewed: "Opened user history",
+  user_history_viewed: "Opened user history", visitor_form_filled: "Filled a visitor form", visitor_form_public: "Visitor form filled through a link",
+  visitor_link_created: "Made a visitor form link", registration_form_filled: "Filled a registration form", enrolment_email_sent: "Sent the enrolment email again",
+  audience_report_viewed: "Opened the audience report",
 };
 
 /** Filters on the history screen. */
 const GROUPS: Record<string, string[]> = {
   signin: ["signed_in", "signed_out", "signed_out_idle", "sign_in_failed", "sign_in_code_sent", "sign_in_code_resent", "sign_in_code_wrong", "sign_in_code_locked"],
   leads: ["lead_viewed", "lead_added", "lead_edited", "stage_changed", "lead_assigned", "call_logged", "note_added", "step_added", "step_updated",
-    "details_shared", "visit_or_demo_booked", "visit_or_demo_updated", "whatsapp_opened", "enrolment_recorded", "enrolment_approved"],
+    "details_shared", "visit_or_demo_booked", "visit_or_demo_updated", "whatsapp_opened", "enrolment_recorded", "enrolment_approved",
+    "visitor_form_filled", "visitor_form_public", "registration_form_filled", "enrolment_email_sent"],
   admin: ["user_created", "user_updated", "access_changed", "password_reset", "import", "export", "download_link_created",
     "inactivity_report_downloaded", "inactivity_report_link_created", "user_history_viewed", "working_hours_set"],
 };

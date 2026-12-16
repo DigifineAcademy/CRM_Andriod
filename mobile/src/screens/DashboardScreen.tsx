@@ -4,7 +4,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../lib/api";
 import { seesOthers, useSession } from "../lib/session";
-import { Card, ErrorBox, Loading, SectionTitle, Tile } from "../components/ui";
+import { Button, Card, ErrorBox, Loading, SectionTitle, Tile } from "../components/ui";
 import { RangePicker, type Range } from "../components/RangePicker";
 import { SOURCE_LABEL, rupees } from "../lib/format";
 import { colors, space } from "../theme";
@@ -53,6 +53,10 @@ export default function DashboardScreen() {
             <Tile label="Overdue steps now" value={String(d.overdueTasks)} tone={d.overdueTasks ? colors.danger : colors.navy}
               onPress={seesOthers(me) ? () => nav.navigate("Team") : undefined} />
           </View>
+
+          {seesOthers(me) ? (
+            <Button kind="secondary" compact icon="people-outline" title="Audience report: who visits and who enrols" style={{ marginTop: space(3) }} onPress={() => nav.navigate("Audience")} />
+          ) : null}
 
           <SectionTitle>Funnel</SectionTitle>
           <Card>

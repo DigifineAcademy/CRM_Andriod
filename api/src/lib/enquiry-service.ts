@@ -22,7 +22,7 @@ export const LOST_REASONS = ["Fees", "Location", "Competitor", "Timing", "Not in
 
 export const SALES_SOURCES = [
   "website", "google_lead_form", "meta_lead_ad", "google_ads", "meta_ads", "chatgpt_ads",
-  "whatsapp", "walk_in", "referral", "phone", "csv", "manual",
+  "whatsapp", "walk_in", "google_meet", "referral", "phone", "csv", "manual",
 ] as const;
 
 export async function logActivity(
@@ -254,7 +254,7 @@ utmTerm: input.utmTerm || null, keyword: input.keyword || null, utmContent: inpu
     await prisma.note.create({ data: { enquiryId: enquiry.id, authorId: actorId ?? ownerId ?? "system", body: input.note.trim() } });
   }
   // Walk-ins are already in front of us; everyone else gets a first call within the SLA.
-  if (input.source !== "walk_in") {
+  if (input.source !== "walk_in" && input.source !== "google_meet") {
     await createTask(enquiry, "FIRST_CALL", addMinutes(now, config.firstCallSlaMinutes), { templateKey: "intro" });
   }
   await queueAdEvents(enquiry, "lead");

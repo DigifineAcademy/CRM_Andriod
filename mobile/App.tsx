@@ -22,6 +22,8 @@ import TeamScreen, { BellButton, MemberScreen, NotificationsScreen } from "./src
 import UsersScreen, { EditUserScreen } from "./src/screens/UsersScreen";
 import ImportExportScreen from "./src/screens/ImportExportScreen";
 import HistoryScreen from "./src/screens/HistoryScreen";
+import { PublicVisitorForm, VisitorFormScreen, VisitorLinksScreen } from "./src/screens/VisitorForms";
+import { AudienceScreen, RegistrationScreen } from "./src/screens/Registration";
 import MoreScreen, { ApprovalsScreen } from "./src/screens/MoreScreen";
 import {
   AddNoteScreen, AddTaskScreen, BookSessionScreen, CompleteSessionScreen, ConvertScreen, EditLeadScreen,
@@ -127,6 +129,10 @@ function Root() {
               <Stack.Screen name="EditUser" component={EditUserScreen} options={{ title: "Person" }} />
               <Stack.Screen name="ImportExport" component={ImportExportScreen} options={{ title: "Import and export" }} />
               <Stack.Screen name="History" component={HistoryScreen} options={{ title: "User history" }} />
+              <Stack.Screen name="VisitorLinks" component={VisitorLinksScreen} options={{ title: "Visitor form link and QR" }} />
+              <Stack.Screen name="Audience" component={AudienceScreen} options={{ title: "Audience report" }} />
+              <Stack.Screen name="VisitorForm" component={VisitorFormScreen} options={{ title: "Visitor form" }} />
+              <Stack.Screen name="Registration" component={RegistrationScreen} options={{ title: "Registration form" }} />
               <Stack.Group screenOptions={{ presentation: "modal" }}>
                 <Stack.Screen name="LogCall" component={LogCallScreen} options={{ title: "Log call" }} />
                 <Stack.Screen name="AddTask" component={AddTaskScreen} options={{ title: "Next step" }} />
@@ -180,7 +186,14 @@ function WebFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** A visitor opening a form link (web, no sign-in): /app/visit?t=… */
+const visitorToken = Platform.OS === "web" && globalThis.location?.pathname.replace(/\/+$/, "").endsWith("/app/visit")
+  ? new URLSearchParams(globalThis.location.search).get("t") : null;
+
 export default function App() {
+  if (visitorToken) {
+    return <SafeAreaProvider><WebFrame><StatusBar style="dark" /><PublicVisitorForm token={visitorToken} /></WebFrame></SafeAreaProvider>;
+  }
   return (
     <SafeAreaProvider>
       <WebFrame>

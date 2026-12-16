@@ -34,10 +34,10 @@ export async function sendMail(m: Mail): Promise<{ delivered: boolean }> {
   return { delivered: true };
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
+export const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
 
 /** Simple branded email layout: a heading, paragraphs, and an optional highlighted box. */
-export function layout(title: string, paragraphs: string[], highlight?: string) {
+export function layout(title: string, paragraphs: string[], highlight?: string, extraHtml = "") {
   return `<!doctype html><html><body style="margin:0;background:#f4f4f7;font-family:Arial,Helvetica,sans-serif;color:#1f1f2e">
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:8px">
@@ -46,6 +46,7 @@ export function layout(title: string, paragraphs: string[], highlight?: string) 
 <h1 style="font-size:20px;margin:0 0 16px">${esc(title)}</h1>
 ${highlight ? `<div style="font-size:32px;letter-spacing:8px;font-weight:bold;background:#f0f0f5;border-radius:6px;padding:14px;text-align:center;margin:0 0 16px">${esc(highlight)}</div>` : ""}
 ${paragraphs.map((p) => `<p style="font-size:15px;line-height:22px;margin:0 0 12px">${esc(p)}</p>`).join("\n")}
+${extraHtml}
 </td></tr></table></td></tr></table></body></html>`;
 }
 

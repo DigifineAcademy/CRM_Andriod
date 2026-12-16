@@ -65,6 +65,16 @@ Alerts reach a phone within about a minute while the app is open and roughly eve
 | Permissions | Users and access has switches per person: assign calls, mark cancellations and absconding, record EMI payments, import leads, download inactivity report, view user history. Export is the founder's only |
 | Leads list | Newest first (website leads show at the top). Sort by Newest, Oldest, Next follow-up or Hottest; each person's choice is remembered |
 
+### Added in 0.4 (step 2): visitor form, registration form, audience report
+
+| Area | Included |
+| --- | --- |
+| Visitor form | For every centre visit or Google Meet enquiry: first and last name, email, phone, alternate phone, place, education, college, date of birth, courses enquired (one or more), sales representative, counsellor, date of visit. From Add → Visitor form, or a lead's Visits section. Matches the lead by phone (or creates it), one lead per course, moves it to Visited, completes that day's booked visit, and adds a follow-up call |
+| Visitor fills it | Add → Hand phone to visitor: the phone shows only the form; the staff password unlocks the CRM again. Or More → Visitor form link and QR: a personal link (30 days) to send on WhatsApp, or a branch QR code for reception (1 year). The visitor's page needs no sign-in |
+| Registration form | On a lead, Registration form (enrol): student details (pre-filled), course, sales representative (gets the sale), enrolment officer, date of enrolment, fees, discount, net fees, registration paid and how, balance, payment plan (full or 1 to 12 months EMI, in-house or finance partner with loan status) |
+| Confirmation email | Sent to the student as soon as the form is saved, from the CRM mailbox (fees, balance, plan, EMI dates). The lead shows whether it was sent, with Send again. Gmail keeps a copy in the mailbox's Sent folder |
+| Audience report | Reports → Audience report: visitors and visit-to-enrolment rate by age, education, course, place, college, branch and channel |
+
 **Email setup (once):** create `crm@adbizit.com` in Google Workspace, turn on 2-Step Verification for it, create an App Password, then add to `api/.env`:
 
 ```

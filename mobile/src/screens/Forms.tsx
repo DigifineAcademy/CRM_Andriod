@@ -291,6 +291,10 @@ export function QuickAddScreen() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ padding: space(4), paddingBottom: space(10) }} keyboardShouldPersistTaps="handled">
+        <View style={{ flexDirection: "row", gap: 8, marginBottom: space(4) }}>
+          <Button compact kind="secondary" title="Visitor form" icon="clipboard-outline" style={{ flex: 1 }} onPress={() => nav.navigate("VisitorForm")} />
+          <Button compact kind="secondary" title="Hand phone to visitor" icon="phone-portrait-outline" style={{ flex: 1 }} onPress={() => nav.navigate("VisitorForm", { handover: true })} />
+        </View>
         <ErrorBox message={error} />
         <Field label="Name" value={name} onChangeText={setName} autoCapitalize="words" />
         <Field label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="10-digit mobile" />

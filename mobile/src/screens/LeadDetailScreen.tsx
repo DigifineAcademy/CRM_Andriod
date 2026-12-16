@@ -10,6 +10,7 @@ import { openWhatsApp, startCall } from "../lib/actions";
 import { Badge, Button, Card, Empty, ErrorBox, Loading, SectionTitle, Select, StageBadge, TempBadge } from "../components/ui";
 import { DETAIL_LABEL, SESSION_LABEL, SOURCE_LABEL, SUBSTATUS_LABEL, rupees, when } from "../lib/format";
 import { colors, space } from "../theme";
+import { EMAIL_STATUS } from "./Registration";
 
 const DETAIL_ITEMS = ["BROCHURE", "ADDRESS", "FEE_STRUCTURE", "PLACEMENT_REPORT", "PORTFOLIO"] as const;
 
@@ -54,6 +55,7 @@ export default function LeadDetailScreen() {
           <View style={{ flexDirection: "row", gap: 8, marginTop: space(3), flexWrap: "wrap", alignItems: "center" }}>
             <StageBadge stage={e.stage} />
             <TempBadge t={e.temperature} />
+            {e.visits?.length && e.stage !== "VISITED" ? <Badge label={`Visited${e.visits.length > 1 ? ` ×${e.visits.length}` : ""}`} tone="success" /> : null}
             {e.subStatus ? <Badge label={SUBSTATUS_LABEL[e.subStatus]} tone="warning" /> : null}
             <Text style={{ color: colors.textSecondary }}>Score {e.score}</Text>
           </View>
@@ -68,6 +70,11 @@ export default function LeadDetailScreen() {
             <Row k="Keyword" v={e.keyword || "Not available"} />
             <Row k="Landing Page" v={e.landingPage || "Not available"} />
             <Row k="Owner" v={e.owner?.name ?? "Unassigned"} />
+            {e.contact.dateOfBirth ? <Row k="Age" v={ageText(e.contact.dateOfBirth)} /> : null}
+            {e.contact.qualification ? <Row k="Education" v={e.contact.qualification} /> : null}
+            {e.contact.college ? <Row k="College" v={e.contact.college} /> : null}
+            {e.contact.city ? <Row k="Place" v={e.contact.city} /> : null}
+            {e.contact.altPhone ? <Row k="Alternate phone" v={e.contact.altPhone} /> : null}
             {e.preferredStart ? <Row k="Wants to start" v={e.preferredStart} /> : null}
           </View>
           {isLeadOrAbove(me) && meta && (
@@ -108,8 +115,21 @@ export default function LeadDetailScreen() {
           })}
         </Card>
 
+        {/* visitor forms */}
+        <SectionTitle right={<Button compact kind="secondary" title="Visitor form" icon="clipboard-outline" onPress={() => nav.navigate("VisitorForm", { enquiry: e })} />}>Visits</SectionTitle>
+        {e.visits?.length ? e.visits.map((v: any) => (
+          <Card key={v.id}>
+            <Text style={{ fontWeight: "700", color: colors.text }}>
+              {new Date(`${String(v.visitDate).slice(0, 10)}T12:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · {v.channel === "GOOGLE_MEET" ? "Google Meet" : "Centre visit"}
+            </Text>
+            <Text style={{ color: colors.textSecondary }}>
+              {[v.counsellorId ? `Counsellor ${name(v.counsellorId)}` : null, v.salesRepId ? `Sales ${name(v.salesRepId)}` : null, v.filledBy === "STAFF" ? null : "filled by the visitor"].filter(Boolean).join(" · ")}
+            </Text>
+          </Card>
+        )) : <Empty text="No visitor form yet" />}
+
         {/* visits & demos */}
-        <SectionTitle>Visits and demos</SectionTitle>
+        <SectionTitle>Visits and demos booked</SectionTitle>
         {open || e.stage === "LOST" ? (
           <View style={{ flexDirection: "row", gap: 8, marginBottom: space(3) }}>
             <Button compact kind="secondary" title="Book visit" icon="business-outline" style={{ flex: 1 }} onPress={() => nav.navigate("BookSession", { id, kind: "visit", branchId: e.branchId })} />
@@ -148,20 +168,36 @@ export default function LeadDetailScreen() {
             <Text style={{ fontWeight: "700", color: e.conversion.approvedAt ? colors.success : colors.warning }}>
               {e.conversion.approvedAt ? "Enrolled" : "Waiting for manager approval"}
             </Text>
-            <Row k="Final fee" v={rupees(e.conversion.finalFee)} />
             <Row k="Registration paid" v={rupees(e.conversion.registrationAmount)} />
             <Row k="Payment" v={paymentText(e.conversion)} />
             {e.conversion.batchStartDate ? <Row k="Batch starts" v={new Date(e.conversion.batchStartDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} /> : null}
             {e.conversion.batchOrStart ? <Row k="Batch" v={e.conversion.batchOrStart} /> : null}
-            <Row k="Main sale" v={name(e.conversion.closedById)} />
+            <Row k="Net fees" v={rupees(e.conversion.finalFee)} />
+            <Row k="Balance" v={rupees(e.conversion.finalFee - e.conversion.registrationAmount)} />
+            {e.conversion.registeredAt ? <Row k="Enrolled on" v={new Date(e.conversion.registeredAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} /> : null}
+            {e.conversion.financePartner ? <Row k="Finance partner" v={`${e.conversion.financePartner}${e.conversion.loanStatus ? ` · loan ${e.conversion.loanStatus}` : ""}`} /> : null}
+            <Row k="Sales rep" v={name(e.conversion.closedById)} />
+            {e.conversion.enrolmentOfficerId ? <Row k="Enrolment officer" v={name(e.conversion.enrolmentOfficerId)} /> : null}
             {e.conversion.followupById ? <Row k="Follow-up sale" v={name(e.conversion.followupById)} /> : null}
             {e.conversion.installments.map((i: any, n: number) => <Row key={i.id} k={`EMI ${n + 1}`} v={`${rupees(i.amount)} due ${new Date(i.dueDate).toLocaleDateString("en-IN")}`} />)}
+            {e.conversion.confirmationEmailStatus ? (
+              <View style={{ flexDirection: "row", alignItems: "center", marginTop: space(2), gap: 8, flexWrap: "wrap" }}>
+                <Text style={{ color: e.conversion.confirmationEmailStatus === "sent" ? colors.success : colors.warning, flex: 1 }}>
+                  {EMAIL_STATUS[e.conversion.confirmationEmailStatus] ?? e.conversion.confirmationEmailStatus}{e.conversion.confirmationEmailTo ? ` (${e.conversion.confirmationEmailTo})` : ""}
+                </Text>
+                <Button compact kind="secondary" title={e.conversion.confirmationEmailStatus === "sent" ? "Send again" : "Send email"} icon="mail-outline"
+                  onPress={() => run(async () => {
+                    const r = await api.post(`/conversions/${e.conversion.id}/resend-email`);
+                    Alert.alert("Confirmation email", r.status === "sent" ? `Sent to ${r.to}.` : EMAIL_STATUS[r.status] ?? "Not sent");
+                  })} />
+              </View>
+            ) : null}
             {!e.conversion.approvedAt && isManager(me) && (
               <Button style={{ marginTop: space(3) }} title="Approve enrolment" onPress={() => run(() => api.post(`/conversions/${e.conversion.id}/approve`))} />
             )}
           </Card>
         ) : open ? (
-          <Button title="Mark enrolled" icon="ribbon-outline" onPress={() => nav.navigate("Convert", { id, courseId: e.courseId })} />
+          <Button title="Registration form (enrol)" icon="ribbon-outline" onPress={() => nav.navigate("Registration", { enquiry: e })} />
         ) : null}
 
         {/* stage & lost */}
@@ -249,11 +285,17 @@ function confirmThen(title: string, fn: () => void) {
   Alert.alert(title, "", [{ text: "No" }, { text: "Yes", onPress: fn }]);
 }
 
+function ageText(dob: string) {
+  const d = new Date(`${String(dob).slice(0, 10)}T12:00:00`);
+  const years = Math.floor((Date.now() - d.getTime()) / (365.25 * 86_400_000));
+  return `${years} (born ${d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })})`;
+}
+
 function paymentText(c: any) {
   if (c.paymentMode === "FULL") return "Full payment";
   if (c.paymentMode === "NOT_DECIDED") return "Not decided yet";
   const n = c.emiCount ?? Number(String(c.paymentMode).replace("EMI_", ""));
-  return `${n} EMIs${c.emiType ? ` · ${c.emiType === "IN_HOUSE" ? "in-house" : "finance partner"}` : ""}`;
+  return `${n} month${n === 1 ? "" : "s"} EMI${c.emiType ? ` · ${c.emiType === "IN_HOUSE" ? "in-house" : "finance partner"}` : ""}`;
 }
 
 function Row({ k, v }: { k: string; v: string }) {

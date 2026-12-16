@@ -15,7 +15,7 @@ export const SESSION_LABEL: Record<string, string> = {
 };
 export const SOURCE_LABEL: Record<string, string> = {
   website: "Website", google_lead_form: "Google lead form", meta_lead_ad: "Meta lead ad", google_ads: "Google Ads",
-  meta_ads: "Meta Ads", chatgpt_ads: "ChatGPT Ads", whatsapp: "WhatsApp", walk_in: "Walk-in", referral: "Referral",
+  meta_ads: "Meta Ads", chatgpt_ads: "ChatGPT Ads", whatsapp: "WhatsApp", walk_in: "Walk-in", google_meet: "Google Meet", referral: "Referral",
   phone: "Phone call", csv: "Import", manual: "Manual",
 };
 export const DETAIL_LABEL: Record<string, string> = {

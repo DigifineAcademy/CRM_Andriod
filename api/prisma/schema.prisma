@@ -312,6 +312,8 @@ model Contact {
   city                String?
   pinCode             String?
   qualification       String?
+  college             String?
+  dateOfBirth         DateTime?    @db.Date
   occupation          String?
   consentMarketing    Boolean      @default(false)
   consentSource       String?
@@ -323,10 +325,42 @@ model Contact {
   updatedAt           DateTime     @updatedAt
   deletedAt           DateTime?
 
-  enquiries Enquiry[]
-  messages  Message[]
+  enquiries    Enquiry[]
+  messages     Message[]
+  visitorForms VisitorForm[]
 
   @@unique([organizationId, phone])
+}
+
+/// Filled for every centre visit or Google Meet enquiry: by staff, by the visitor on a staff phone, or through a link / QR code.
+model VisitorForm {
+  id             String    @id @default(uuid())
+  organizationId String
+  contactId      String
+  contact        Contact   @relation(fields: [contactId], references: [id])
+  branchId       String?
+  channel        String    // CENTRE | GOOGLE_MEET
+  filledBy       String    // STAFF | VISITOR_PHONE | VISITOR_LINK
+  firstName      String
+  lastName       String
+  email          String?
+  phone          String    // E.164
+  altPhone       String?
+  place          String?
+  qualification  String?
+  college        String?
+  dateOfBirth    DateTime? @db.Date
+  courseIds      Json      // courses enquired for
+  enquiryIds     Json      // the enquiry for each course
+  salesRepId     String?
+  counsellorId   String?
+  visitDate      DateTime  @db.Date
+  createdById    String?   // staff member; empty when the visitor filled it through a link
+  ip             String?
+  createdAt      DateTime  @default(now())
+
+  @@index([organizationId, visitDate])
+  @@index([contactId])
 }
 
 model Enquiry {
@@ -524,7 +558,16 @@ model Conversion {
   emiCount           Int?         // 2–12 when paymentMode = EMI
   emiType            EmiType?
   registrationAmount Int          @default(0)
-  registeredAt       DateTime?
+  registeredAt       DateTime?    // date of enrolment
+  // registration form (0.4)
+  salesRepId         String?      // gets the sale (same as closedById)
+  enrolmentOfficerId String?
+  registrationMode   String?      // cash | upi | card | bank_transfer | cheque
+  financePartner     String?
+  loanStatus         String?      // applied | approved | disbursed | rejected
+  confirmationEmailTo     String?
+  confirmationEmailStatus String? // sent | failed | not_set_up | no_email
+  confirmationEmailAt     DateTime?
   closedById         String
   followupById       String?
   creditSplitPct     Int?         // closer's share if split
