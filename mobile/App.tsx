@@ -24,6 +24,7 @@ import ImportExportScreen from "./src/screens/ImportExportScreen";
 import HistoryScreen from "./src/screens/HistoryScreen";
 import { PublicVisitorForm, VisitorFormScreen, VisitorLinksScreen } from "./src/screens/VisitorForms";
 import { AudienceScreen, RegistrationScreen } from "./src/screens/Registration";
+import { CollectionsScreen, EmiScheduleScreen, EnrolmentStatusScreen, RecordPaymentScreen } from "./src/screens/Emi";
 import MoreScreen, { ApprovalsScreen } from "./src/screens/MoreScreen";
 import {
   AddNoteScreen, AddTaskScreen, BookSessionScreen, CompleteSessionScreen, ConvertScreen, EditLeadScreen,
@@ -133,6 +134,10 @@ function Root() {
               <Stack.Screen name="Audience" component={AudienceScreen} options={{ title: "Audience report" }} />
               <Stack.Screen name="VisitorForm" component={VisitorFormScreen} options={{ title: "Visitor form" }} />
               <Stack.Screen name="Registration" component={RegistrationScreen} options={{ title: "Registration form" }} />
+              <Stack.Screen name="Collections" component={CollectionsScreen} options={{ title: "EMI collections" }} />
+              <Stack.Screen name="EmiSchedule" component={EmiScheduleScreen} options={{ title: "EMI schedule" }} />
+              <Stack.Screen name="RecordPayment" component={RecordPaymentScreen} options={{ title: "Record payment" }} />
+              <Stack.Screen name="EnrolmentStatus" component={EnrolmentStatusScreen} options={{ title: "Enrolment status" }} />
               <Stack.Group screenOptions={{ presentation: "modal" }}>
                 <Stack.Screen name="LogCall" component={LogCallScreen} options={{ title: "Log call" }} />
                 <Stack.Screen name="AddTask" component={AddTaskScreen} options={{ title: "Next step" }} />

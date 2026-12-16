@@ -5,12 +5,13 @@ import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/nativ
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../lib/api";
-import { isLeadOrAbove, isManager, useSession } from "../lib/session";
+import { can, isLeadOrAbove, isManager, useSession } from "../lib/session";
 import { openWhatsApp, startCall } from "../lib/actions";
-import { Badge, Button, Card, Empty, ErrorBox, Loading, SectionTitle, Select, StageBadge, TempBadge } from "../components/ui";
+import { Badge, Button, Card, Chips, Empty, ErrorBox, Loading, SectionTitle, Select, StageBadge, TempBadge } from "../components/ui";
 import { DETAIL_LABEL, SESSION_LABEL, SOURCE_LABEL, SUBSTATUS_LABEL, rupees, when } from "../lib/format";
 import { colors, space } from "../theme";
 import { EMAIL_STATUS } from "./Registration";
+import { dateText, STATUS_LABEL } from "./Emi";
 
 const DETAIL_ITEMS = ["BROCHURE", "ADDRESS", "FEE_STRUCTURE", "PLACEMENT_REPORT", "PORTFOLIO"] as const;
 
@@ -165,21 +166,69 @@ export default function LeadDetailScreen() {
         <SectionTitle>Enrolment</SectionTitle>
         {e.conversion ? (
           <Card>
-            <Text style={{ fontWeight: "700", color: e.conversion.approvedAt ? colors.success : colors.warning }}>
-              {e.conversion.approvedAt ? "Enrolled" : "Waiting for manager approval"}
-            </Text>
-            <Row k="Registration paid" v={rupees(e.conversion.registrationAmount)} />
-            <Row k="Payment" v={paymentText(e.conversion)} />
-            {e.conversion.batchStartDate ? <Row k="Batch starts" v={new Date(e.conversion.batchStartDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} /> : null}
-            {e.conversion.batchOrStart ? <Row k="Batch" v={e.conversion.batchOrStart} /> : null}
-            <Row k="Net fees" v={rupees(e.conversion.finalFee)} />
-            <Row k="Balance" v={rupees(e.conversion.finalFee - e.conversion.registrationAmount)} />
-            {e.conversion.registeredAt ? <Row k="Enrolled on" v={new Date(e.conversion.registeredAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} /> : null}
-            {e.conversion.financePartner ? <Row k="Finance partner" v={`${e.conversion.financePartner}${e.conversion.loanStatus ? ` · loan ${e.conversion.loanStatus}` : ""}`} /> : null}
-            <Row k="Sales rep" v={name(e.conversion.closedById)} />
-            {e.conversion.enrolmentOfficerId ? <Row k="Enrolment officer" v={name(e.conversion.enrolmentOfficerId)} /> : null}
-            {e.conversion.followupById ? <Row k="Follow-up sale" v={name(e.conversion.followupById)} /> : null}
-            {e.conversion.installments.map((i: any, n: number) => <Row key={i.id} k={`EMI ${n + 1}`} v={`${rupees(i.amount)} due ${new Date(i.dueDate).toLocaleDateString("en-IN")}`} />)}
+            {(() => {
+              const c = e.conversion, m = e.conversionMoney;
+              const left = c.status !== "ACTIVE";
+              return (
+                <>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <Text style={{ fontWeight: "700", color: !c.approvedAt ? colors.warning : left ? colors.danger : colors.success }}>
+                      {!c.approvedAt ? "Waiting for manager approval" : STATUS_LABEL[c.status] === "Active" ? "Enrolled · Active" : STATUS_LABEL[c.status]}
+                    </Text>
+                    {c.approvedAt && can(me, "canMarkCancellations") ? (
+                      <Button compact kind="ghost" title={left ? "Change status" : "Cancelled or absconded?"} onPress={() => nav.navigate("EnrolmentStatus", { conversion: c, collected: m?.collected ?? 0 })} />
+                    ) : null}
+                  </View>
+                  {left ? (
+                    <Text style={{ color: colors.textSecondary, marginBottom: 4 }}>
+                      {c.statusReason}{c.statusDate ? ` · ${dateText(c.statusDate)}` : ""}{c.statusById ? ` · by ${name(c.statusById)}` : ""}{c.statusNote ? `\n${c.statusNote}` : ""}
+                    </Text>
+                  ) : null}
+                  <Row k="Net fees" v={rupees(c.finalFee)} />
+                  <Row k="Registration paid" v={rupees(c.registrationAmount)} />
+                  {m ? <Row k="Collected so far" v={rupees(m.collected)} /> : null}
+                  {m && !left ? <Row k="Still to pay" v={rupees(m.outstanding)} /> : null}
+                  {m && m.refunded ? <Row k="Refunded" v={`${rupees(m.refunded)}${c.refundDate ? ` on ${dateText(c.refundDate)}` : ""}`} /> : null}
+                  {m && left ? <Row k="Revenue lost" v={rupees(m.lost)} /> : null}
+                  <Row k="Payment" v={paymentText(c)} />
+                  {c.registeredAt ? <Row k="Enrolled on" v={dateText(c.registeredAt)} /> : null}
+                  {c.batchStartDate ? <Row k="Batch starts" v={dateText(c.batchStartDate)} /> : null}
+                  {c.batchOrStart ? <Row k="Batch" v={c.batchOrStart} /> : null}
+                  {c.financePartner ? <Row k="Finance partner" v={`${c.financePartner}${c.loanStatus ? ` · loan ${c.loanStatus}` : ""}`} /> : null}
+                  {c.emiType === "FINANCE_PARTNER" && can(me, "canRecordEmi") && !left ? (
+                    <Chips value={c.loanStatus} onChange={(loanStatus) => run(() => api.patch(`/conversions/${c.id}/loan`, { loanStatus }))}
+                      options={[{ value: "applied", label: "Applied" }, { value: "approved", label: "Approved" }, { value: "disbursed", label: "Disbursed" }, { value: "rejected", label: "Rejected" }]} />
+                  ) : null}
+                  <Row k="Sales rep" v={name(c.closedById)} />
+                  {c.enrolmentOfficerId ? <Row k="Enrolment officer" v={name(c.enrolmentOfficerId)} /> : null}
+                  {c.followupById ? <Row k="Follow-up sale" v={name(c.followupById)} /> : null}
+                  {c.installments.length ? <Text style={{ fontWeight: "700", color: colors.text, marginTop: space(3), marginBottom: 4 }}>EMIs</Text> : null}
+                  {c.installments.map((i: any, n: number) => {
+                    const st = emiState(i);
+                    return (
+                      <View key={i.id} style={{ paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.border }}>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                          <Text style={{ flex: 1, color: colors.text }}>EMI {n + 1}: {rupees(i.amount)} · {dateText(i.dueDate)}</Text>
+                          <Badge label={EMI_STATE[st]} tone={st === "paid" ? "success" : st === "overdue" ? "danger" : st === "cancelled" ? "neutral" : st === "part_paid" ? "warning" : "info"} />
+                        </View>
+                        {i.paidAmount ? <Text style={{ color: colors.textSecondary, fontSize: 13 }}>{rupees(i.paidAmount)} paid{i.paidAt ? ` on ${dateText(i.paidAt)}` : ""}{i.paidMode ? ` by ${i.paidMode.replace("_", " ")}` : ""}</Text> : null}
+                        {i.changes?.filter((x: any) => x.fromDate).map((x: any) => (
+                          <Text key={x.id} style={{ color: colors.textSecondary, fontSize: 12 }}>Moved from {dateText(x.fromDate)}{x.fromAmount !== x.toAmount ? ` (was ${rupees(x.fromAmount)})` : ""}{x.reason ? `: ${x.reason}` : ""}</Text>
+                        ))}
+                        {can(me, "canRecordEmi") && (st === "due" || st === "overdue" || st === "part_paid") ? (
+                          <Button compact kind="secondary" title="Record payment" icon="cash-outline" style={{ alignSelf: "flex-start", marginTop: 4 }}
+                            onPress={() => nav.navigate("RecordPayment", { installment: i, n: n + 1 })} />
+                        ) : null}
+                      </View>
+                    );
+                  })}
+                  {can(me, "canRecordEmi") && c.approvedAt && !left && c.emiType !== "FINANCE_PARTNER" && c.finalFee > c.registrationAmount ? (
+                    <Button compact kind="secondary" title={c.installments.length ? "Change EMI dates or amounts" : "Set up in-house EMIs"} icon="calendar-outline" style={{ marginTop: space(2) }}
+                      onPress={() => nav.navigate("EmiSchedule", { conversion: c })} />
+                  ) : null}
+                </>
+              );
+            })()}
             {e.conversion.confirmationEmailStatus ? (
               <View style={{ flexDirection: "row", alignItems: "center", marginTop: space(2), gap: 8, flexWrap: "wrap" }}>
                 <Text style={{ color: e.conversion.confirmationEmailStatus === "sent" ? colors.success : colors.warning, flex: 1 }}>
@@ -283,6 +332,14 @@ const SESSION_STATUS: Record<string, (type: string) => string> = {
 
 function confirmThen(title: string, fn: () => void) {
   Alert.alert(title, "", [{ text: "No" }, { text: "Yes", onPress: fn }]);
+}
+
+const EMI_STATE: Record<string, string> = { due: "Due", overdue: "Overdue", part_paid: "Part paid", paid: "Paid", cancelled: "Stopped" };
+function emiState(i: any) {
+  if (i.status === "paid" || i.status === "cancelled") return i.status;
+  const ist = (d: string | Date) => new Date(new Date(d).getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+  if (ist(i.dueDate) < ist(new Date())) return "overdue";
+  return i.status === "part_paid" ? "part_paid" : "due";
 }
 
 function ageText(dob: string) {

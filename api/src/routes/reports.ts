@@ -3,6 +3,7 @@ import { prisma } from "../db.js";
 import { ctxOf } from "../app.js";
 import { enquiryScope, visibleUserIds } from "../lib/access.js";
 import { rangeQuery, resolveRange } from "../lib/range.js";
+import { money } from "../lib/emi.js";
 
 function median(xs: number[]) {
   if (!xs.length) return null;
@@ -58,6 +59,7 @@ export async function reportRoutes(app: FastifyInstance) {
       where: { approvedAt: { gte: start, lte: end }, enquiry: { organizationId: ctx.orgId, deletedAt: null } },
       select: {
         finalFee: true, approvedAt: true, closedById: true, followupById: true,
+        registrationAmount: true, status: true, statusReason: true, refundAmount: true, installments: { select: { paidAmount: true } },
         enquiry: { select: { id: true, ownerId: true, contact: { select: { name: true } }, course: { select: { name: true } } } },
       },
       orderBy: { approvedAt: "desc" },
@@ -67,11 +69,14 @@ export async function reportRoutes(app: FastifyInstance) {
     const userIds = [...new Set(mine.flatMap((c) => [c.closedById, c.followupById]).concat(rows.map((r) => r.ownerId)).filter(Boolean) as string[])];
     const names = new Map((await prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
 
-    type Row = { id: string; name: string; assigned: number; contacted: number; visited: number; demos: number; mainSales: number; followUpSales: number; revenue: number };
+    type Row = {
+      id: string; name: string; assigned: number; contacted: number; visited: number; demos: number; mainSales: number; followUpSales: number;
+      revenue: number; netRevenue: number; cancelled: number; absconded: number; exitRate: number;
+    };
     const people = new Map<string, Row>();
     const person = (id: string) => {
       let p = people.get(id);
-      if (!p) { p = { id, name: names.get(id) ?? "Unknown", assigned: 0, contacted: 0, visited: 0, demos: 0, mainSales: 0, followUpSales: 0, revenue: 0 }; people.set(id, p); }
+      if (!p) { p = { id, name: names.get(id) ?? "Unknown", assigned: 0, contacted: 0, visited: 0, demos: 0, mainSales: 0, followUpSales: 0, revenue: 0, netRevenue: 0, cancelled: 0, absconded: 0, exitRate: 0 }; people.set(id, p); }
       return p;
     };
     for (const r of rows) {
@@ -80,13 +85,29 @@ export async function reportRoutes(app: FastifyInstance) {
       p.assigned++; if (r.contactedAt) p.contacted++; if (r.visitedAt) p.visited++; if (r.demoCompletedAt) p.demos++;
     }
     for (const c of mine) {
-      if (sees(c.closedById)) { const p = person(c.closedById); p.mainSales++; p.revenue += c.finalFee; }
+      if (sees(c.closedById)) {
+        const p = person(c.closedById);
+        p.mainSales++; p.revenue += c.finalFee; p.netRevenue += c.finalFee - money(c).lost;
+        if (c.status === "CANCELLED") p.cancelled++;
+        if (c.status === "ABSCONDED") p.absconded++;
+      }
       if (c.followupById && sees(c.followupById)) person(c.followupById).followUpSales++;
     }
     const followUpCredits = mine.filter((c) => c.followupById).map((c) => ({
       enquiryId: c.enquiry.id, followUpBy: names.get(c.followupById!) ?? "", closedBy: names.get(c.closedById) ?? "",
       student: c.enquiry.contact.name, course: c.enquiry.course?.name ?? "", fee: c.finalFee, date: c.approvedAt,
     }));
+
+    for (const p of people.values()) p.exitRate = p.mainSales ? Math.round(((p.cancelled + p.absconded) / p.mainSales) * 100) : 0;
+    // students who left: counted against the month they enrolled in
+    const gone = mine.filter((c) => c.status !== "ACTIVE");
+    const lostPaise = gone.reduce((a, c) => a + money(c).lost, 0);
+    const exitReasons = [...gone.reduce((m, c) => {
+      const k = `${c.status}|${c.statusReason ?? "Other"}`;
+      const v = m.get(k) ?? { status: c.status, reason: c.statusReason ?? "Other", count: 0, lostPaise: 0 };
+      v.count++; v.lostPaise += money(c).lost; m.set(k, v);
+      return m;
+    }, new Map<string, { status: string; reason: string; count: number; lostPaise: number }>()).values()].sort((a, b) => b.count - a.count);
 
     const stl = rows.filter((r) => r.firstCalledAt).map((r) => (r.firstCalledAt!.getTime() - r.createdAt.getTime()) / 60000);
     const overdueTasks = await prisma.task.count({ where: { status: "OPEN", dueAt: { lt: new Date() }, enquiry: scope } });
@@ -98,7 +119,13 @@ export async function reportRoutes(app: FastifyInstance) {
       sales: {
         enrolments: mine.length, mainSales: mine.filter((c) => sees(c.closedById)).length,
         followUpSales: followUpCredits.length, revenuePaise: mine.reduce((a, c) => a + c.finalFee, 0),
+        // gross = fees of every enrolment; net = gross minus revenue lost to cancellations and absconding
+        grossRevenuePaise: mine.reduce((a, c) => a + c.finalFee, 0),
+        netRevenuePaise: mine.reduce((a, c) => a + c.finalFee, 0) - lostPaise, lostRevenuePaise: lostPaise,
+        cancelled: gone.filter((c) => c.status === "CANCELLED").length, absconded: gone.filter((c) => c.status === "ABSCONDED").length,
+        refundedPaise: gone.reduce((a, c) => a + money(c).refunded, 0),
       },
+      exitReasons,
       revenuePaise: mine.reduce((a, c) => a + c.finalFee, 0),
       bySource: tally((r) => r.source), byCourse: tally((r) => r.course?.name ?? "Not set"),
       perCounsellor: [...people.values()].sort((a, b) => b.mainSales - a.mainSales || b.followUpSales - a.followUpSales || b.assigned - a.assigned),

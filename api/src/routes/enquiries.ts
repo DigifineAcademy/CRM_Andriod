@@ -14,6 +14,7 @@ import { normalisePhone } from "../lib/phone.js";
 import { managersOf, notify } from "../lib/activity.js";
 import { resolveRange } from "../lib/range.js";
 import { completeEnrolment, createConversion } from "../lib/enrolment.js";
+import { money } from "../lib/emi.js";
 
 const id = z.string().uuid();
 const optStr = z.string().trim().max(500).optional().nullable();
@@ -122,13 +123,13 @@ export async function enquiryRoutes(app: FastifyInstance) {
         detailsShared: true,
         sessions: { orderBy: { scheduledAt: "desc" }, include: { branch: { select: { name: true } } } },
         tasks: { where: { status: "OPEN" }, orderBy: { dueAt: "asc" } },
-        conversion: { include: { installments: { orderBy: { dueDate: "asc" } } } },
+        conversion: { include: { installments: { orderBy: { dueDate: "asc" }, include: { changes: { orderBy: { createdAt: "asc" } } } } } },
       },
     });
     const visits = await prisma.visitorForm.findMany({ where: { contactId: e.contactId }, orderBy: [{ visitDate: "desc" }, { createdAt: "desc" }], take: 20 });
     const userIds = [...new Set([
       ...e.notes.map((n) => n.authorId), ...e.activities.map((a) => a.userId).filter(Boolean) as string[],
-      ...(e.conversion ? [e.conversion.closedById, e.conversion.followupById, e.conversion.salesRepId, e.conversion.enrolmentOfficerId].filter(Boolean) as string[] : []),
+      ...(e.conversion ? [e.conversion.closedById, e.conversion.followupById, e.conversion.salesRepId, e.conversion.enrolmentOfficerId, e.conversion.statusById].filter(Boolean) as string[] : []),
       ...visits.flatMap((v) => [v.counsellorId, v.salesRepId]).filter(Boolean) as string[],
     ])];
     const users = await prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } });
@@ -138,7 +139,8 @@ export async function enquiryRoutes(app: FastifyInstance) {
       orderBy: { createdAt: "desc" },
     });
     const messages = await prisma.message.findMany({ where: { contactId: e.contactId }, orderBy: { openedAt: "desc" }, take: 30 });
-    return { ...e, otherEnquiries, messages, visits, userNames: Object.fromEntries(users.map((u) => [u.id, u.name])) };
+    const conversionMoney = e.conversion ? money(e.conversion) : null;
+    return { ...e, conversionMoney, otherEnquiries, messages, visits, userNames: Object.fromEntries(users.map((u) => [u.id, u.name])) };
   });
 
   app.patch("/enquiries/:id", async (req) => {

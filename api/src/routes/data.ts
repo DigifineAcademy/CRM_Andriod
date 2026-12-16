@@ -462,7 +462,9 @@ async function sendExport(reply: FastifyReply, ctx: Ctx, q: z.infer<typeof expor
       "Final fee": rs(c.finalFee), "Registration": rs(c.registrationAmount), "Payment mode": c.paymentMode, "EMIs": c.emiCount ?? "",
       "Batch start": c.batchStartDate ? c.batchStartDate.toISOString().slice(0, 10) : "", "Main sale": x.userName.get(c.closedById) ?? "",
       "Follow-up sale": c.followupById ? x.userName.get(c.followupById) ?? "" : "", "Approved": d(c.approvedAt),
-      "EMIs due (₹)": c.installments.filter((i) => i.status !== "paid").reduce((a, i) => a + i.amount, 0) / 100, "Lead ID": e.id,
+      "EMIs due (₹)": c.installments.filter((i) => i.status === "due" || i.status === "part_paid").reduce((a, i) => a + i.amount - i.paidAmount, 0) / 100,
+      "Status": ({ ACTIVE: "Active", CANCELLED: "Cancelled & refunded", ABSCONDED: "Absconded" } as Record<string, string>)[c.status] ?? c.status,
+      "Status reason": c.statusReason ?? "", "Refund (₹)": (c.refundAmount ?? 0) / 100, "Lead ID": e.id,
     };
   }), ["Student", "Phone", "Course", "Final fee"]);
   const buf = await wb.xlsx.writeBuffer();

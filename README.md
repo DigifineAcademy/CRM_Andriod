@@ -75,6 +75,16 @@ Alerts reach a phone within about a minute while the app is open and roughly eve
 | Confirmation email | Sent to the student as soon as the form is saved, from the CRM mailbox (fees, balance, plan, EMI dates). The lead shows whether it was sent, with Send again. Gmail keeps a copy in the mailbox's Sent folder |
 | Audience report | Reports → Audience report: visitors and visit-to-enrolment rate by age, education, course, place, college, branch and channel |
 
+### Added in 0.4 (step 3): enrolment status and in-house EMI
+
+| Area | Included |
+| --- | --- |
+| Enrolment status | Active, Cancelled & refunded (date, reason, note, refund amount and date), Absconded (date, reason, note). Reasons: Financial, Job or time, Relocated, Not satisfied, Health, Personal or family, Unreachable, Joined elsewhere, Other. Shows collected, refunded and revenue lost; unpaid EMIs stop (and restart if made active again). Needs the "mark cancellations and absconding" switch |
+| In-house EMI | On the registration form the EMIs are pre-filled one a month after enrolment; every date and amount can be changed and they must add up to the balance. Later: Change EMI dates or amounts (paid EMIs stay; each change is kept with its reason), Record payment (amount, date, mode; part payments allowed), finance partner loan status. Needs the "record EMI payments" switch |
+| Reminders | The counsellor is notified 2 days before an EMI is due; the counsellor and their managers once when it is overdue (working hours, grouped per person) |
+| EMI collections | More → EMI collections: overdue (with days late), due in the next 7 days, collected this month |
+| Reports | Gross and net sales, cancelled, absconded, refunds, revenue lost, why students left, and leavers per counsellor with their rate. The export's Enrolments sheet has status, reason and refund |
+
 **Email setup (once):** create `crm@adbizit.com` in Google Workspace, turn on 2-Step Verification for it, create an App Password, then add to `api/.env`:
 
 ```

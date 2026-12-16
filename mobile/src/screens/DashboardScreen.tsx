@@ -83,13 +83,36 @@ export default function DashboardScreen() {
             <Text style={{ color: colors.textSecondary, fontSize: 12 }}>% = share of all enquiries in the period. Online students often skip the campus visit and go straight to a demo.</Text>
           </Card>
 
+          {d.sales.grossRevenuePaise != null ? (
+            <>
+              <SectionTitle>Gross and net sales</SectionTitle>
+              <Card>
+                <Line k="Gross (all enrolments)" v={`${rupees(d.sales.grossRevenuePaise)} · ${d.sales.enrolments}`} />
+                <Line k="Cancelled & refunded" v={`${d.sales.cancelled}${d.sales.refundedPaise ? ` · ${rupees(d.sales.refundedPaise)} refunded` : ""}`} />
+                <Line k="Absconded" v={String(d.sales.absconded)} />
+                <Line k="Revenue lost" v={rupees(d.sales.lostRevenuePaise)} />
+                <View style={{ flexDirection: "row", paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
+                  <Text style={{ color: colors.text, flex: 1, fontWeight: "700" }}>Net sales</Text>
+                  <Text style={{ color: colors.success, fontWeight: "800" }}>{rupees(d.sales.netRevenuePaise)}</Text>
+                </View>
+                <Text style={{ color: colors.textSecondary, fontSize: 12 }}>For students who enrolled in this period. Revenue lost = fees not collected, plus refunds.</Text>
+              </Card>
+              {d.exitReasons?.length ? (
+                <>
+                  <SectionTitle>Why students left</SectionTitle>
+                  <Card>{d.exitReasons.map((x: any) => <Line key={`${x.status}${x.reason}`} k={`${x.reason} (${x.status === "CANCELLED" ? "cancelled" : "absconded"})`} v={`${x.count} · ${rupees(x.lostPaise)} lost`} />)}</Card>
+                </>
+              ) : null}
+            </>
+          ) : null}
+
           <SectionTitle>Sales by counsellor</SectionTitle>
           <Card>
             <Text style={{ color: colors.textSecondary, fontSize: 12, marginBottom: 8 }}>
-              Main sale = closed the enrolment. Follow-up = credited for follow-up work on someone else's sale. They are counted separately.
+              Main sale = closed the enrolment. Follow-up = credited for follow-up work on someone else's sale. They are counted separately. Left = cancelled or absconded, and the share of their main sales.
             </Text>
             <View style={{ flexDirection: "row", paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-              {["Name", "Leads", "Visit", "Demo", "Main", "Follow-up"].map((h, i) => <Text key={h} style={[th, i === 0 && { flex: 2.2, textAlign: "left" }, i === 5 && { flex: 1.4 }]}>{h}</Text>)}
+              {["Name", "Leads", "Visit", "Demo", "Main", "Follow-up", "Left"].map((h, i) => <Text key={h} style={[th, i === 0 && { flex: 2.2, textAlign: "left" }, i === 5 && { flex: 1.4 }]}>{h}</Text>)}
             </View>
             {d.perCounsellor.length ? d.perCounsellor.map((p: any) => (
               <Pressable key={p.id} onPress={() => open(p.name, `&ownerId=${p.id}`)} style={({ pressed }) => [{ flexDirection: "row", paddingVertical: 8 }, pressed && { backgroundColor: colors.navyTint }]}>
@@ -97,6 +120,7 @@ export default function DashboardScreen() {
                 <Text style={td}>{p.assigned}</Text><Text style={td}>{p.visited}</Text><Text style={td}>{p.demos}</Text>
                 <Text style={[td, { fontWeight: "700" }]}>{p.mainSales}</Text>
                 <Text style={[td, { flex: 1.4, color: colors.blue, fontWeight: "700" }]}>{p.followUpSales}</Text>
+                <Text style={[td, { color: p.cancelled + p.absconded ? colors.danger : colors.textSecondary }]}>{(p.cancelled ?? 0) + (p.absconded ?? 0) ? `${p.cancelled + p.absconded} · ${p.exitRate}%` : "0"}</Text>
               </Pressable>
             )) : <Text style={{ color: colors.textSecondary, paddingVertical: 8 }}>No activity in this period</Text>}
           </Card>

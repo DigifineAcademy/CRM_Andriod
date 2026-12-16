@@ -11,6 +11,7 @@ import { audit } from "../lib/audit.js";
 import { checkDob, dateOnly, personFields, QUALIFICATIONS, recordVisit, todayIst, updateContactDetails, visitorFormBody } from "../lib/visit.js";
 import { createConversion, sendConfirmation } from "../lib/enrolment.js";
 import { resolveRange } from "../lib/range.js";
+import { scheduleItem } from "../lib/emi.js";
 
 const uuid = z.string().uuid();
 /** The India date (YYYY-MM-DD) of an instant; visit dates are stored as plain dates. */
@@ -122,6 +123,7 @@ export async function formRoutes(app: FastifyInstance) {
       financePartner: z.string().trim().max(120).optional().nullable(), loanStatus: z.enum(LOAN_STATUS).optional().nullable(),
       batchStartDate: z.coerce.date().optional().nullable(), batchName: z.string().trim().max(120).optional().nullable(),
       followupById: uuid.optional().nullable(),
+      emiSchedule: z.array(scheduleItem).max(12).optional().nullable(),
     }).parse(req.body);
     checkDob(b.dateOfBirth, b.altPhone);
     if (b.emiMonths > 0 && !b.emiThrough) throw badRequest("EMI_TYPE", "Choose in-house EMI or finance partner");
@@ -147,6 +149,7 @@ export async function formRoutes(app: FastifyInstance) {
       paymentMode: b.emiMonths ? "EMI" : "FULL", emiCount: b.emiMonths || null, emiType: b.emiMonths ? b.emiThrough ?? null : null,
       closedById: b.salesRepId, salesRepId: b.salesRepId, enrolmentOfficerId: b.enrolmentOfficerId, followupById: b.followupById ?? null,
       registrationMode: b.registrationMode ?? null, financePartner: b.financePartner ?? null, loanStatus: b.loanStatus ?? null,
+      emiSchedule: b.emiThrough === "IN_HOUSE" ? b.emiSchedule ?? null : null,
     });
     if (b.courseId !== e.courseId) await prisma.enquiry.update({ where: { id: eid }, data: { courseId: b.courseId } });
     await updateContactDetails(contact.id, b);

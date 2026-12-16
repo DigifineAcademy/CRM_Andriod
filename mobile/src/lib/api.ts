@@ -74,4 +74,5 @@ export const api = {
   get: <T = any>(p: string, opts?: { background?: boolean; raw?: boolean }) => api.request<T>("GET", p, undefined, opts),
   post: <T = any>(p: string, b?: unknown) => api.request<T>("POST", p, b ?? {}),
   patch: <T = any>(p: string, b?: unknown) => api.request<T>("PATCH", p, b ?? {}),
+  put: <T = any>(p: string, b?: unknown) => api.request<T>("PUT", p, b ?? {}),
 };

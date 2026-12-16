@@ -6,6 +6,7 @@ import { cancelOpenTasks, createTask, logActivity, moveStage, queueAdEvents } fr
 import { managersOf, notify } from "./activity.js";
 import { esc, layout, sendMail } from "./mail.js";
 import { mailConfig } from "../config.js";
+import { checkSchedule, dueAt, evenSchedule, istYmd, type ScheduleItem } from "./emi.js";
 
 export interface ConversionInput {
   courseId: string; batchOrStart?: string | null; batchStartDate?: Date | null;
@@ -14,6 +15,8 @@ export interface ConversionInput {
   closedById: string; followupById?: string | null; creditSplitPct?: number | null;
   salesRepId?: string | null; enrolmentOfficerId?: string | null; registrationMode?: string | null;
   financePartner?: string | null; loanStatus?: string | null;
+  /** In-house EMIs set by hand (rupees, YYYY-MM-DD); when absent the balance is split evenly. */
+  emiSchedule?: ScheduleItem[] | null;
 }
 
 const paise = (r: number) => Math.round(r * 100);
@@ -43,15 +46,15 @@ export async function createConversion(ctx: Ctx, e: Enquiry, b: ConversionInput)
       approvedById: needsApproval ? null : ctx.user.id, approvedAt: needsApproval ? null : new Date(),
     },
   });
-  // In-house EMIs: the balance split evenly, one a month after enrolment. (Finance-partner EMIs are the partner's.)
+  // In-house EMIs: as set on the form, or the balance split evenly, one a month after enrolment.
+  // (Finance-partner EMIs are the partner's.)
   if (emi && b.emiType === "IN_HOUSE" && b.emiCount) {
-    const rest = finalFee - registration;
-    const n = b.emiCount;
-    const each = Math.floor(rest / n);
-    const start = conv.registeredAt ?? new Date();
-    for (let i = 1; i <= n; i++) {
-      await prisma.installment.create({ data: { conversionId: conv.id, dueDate: addDays(start, 30 * i), amount: i === n ? rest - each * (n - 1) : each } });
-    }
+    const balance = finalFee - registration;
+    const plan = b.emiSchedule?.length
+      ? checkSchedule(b.emiSchedule, balance)
+      : evenSchedule(balance, b.emiCount, istYmd(conv.registeredAt ?? new Date()));
+    for (const i of plan) await prisma.installment.create({ data: { conversionId: conv.id, dueDate: dueAt(i.dueDate), amount: i.amount } });
+    if (plan.length !== b.emiCount) await prisma.conversion.update({ where: { id: conv.id }, data: { emiCount: plan.length } });
   }
   await logActivity(e.id, ctx.user.id, "conversion", needsApproval ? "Enrolment submitted for manager approval" : "Enrolled");
   if (needsApproval) {

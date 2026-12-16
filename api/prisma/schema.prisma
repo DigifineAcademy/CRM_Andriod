@@ -568,6 +568,15 @@ model Conversion {
   confirmationEmailTo     String?
   confirmationEmailStatus String? // sent | failed | not_set_up | no_email
   confirmationEmailAt     DateTime?
+  // enrolment status (0.4): ACTIVE | CANCELLED (and refunded) | ABSCONDED
+  status             String       @default("ACTIVE")
+  statusDate         DateTime?    @db.Date
+  statusReason       String?
+  statusNote         String?      @db.Text
+  refundAmount       Int?         // paise
+  refundDate         DateTime?    @db.Date
+  statusById         String?
+  statusAt           DateTime?
   closedById         String
   followupById       String?
   creditSplitPct     Int?         // closer's share if split
@@ -583,11 +592,32 @@ model Installment {
   id           String     @id @default(uuid())
   conversionId String
   conversion   Conversion @relation(fields: [conversionId], references: [id])
-  dueDate      DateTime
-  amount       Int
+  dueDate      DateTime   // 12:00 IST on the due day
+  amount       Int        // paise
   paidAmount   Int        @default(0)
-  paidAt       DateTime?
-  status       String     @default("due") // due | paid | overdue
+  paidAt       DateTime?  // last payment
+  paidMode     String?    // cash | upi | card | bank_transfer | cheque
+  paidById     String?
+  status       String     @default("due") // due | part_paid | paid | cancelled (overdue is worked out from the date)
+  reminderSentAt DateTime? // 2 days before
+  overdueAlertAt DateTime?
+  changes      InstallmentChange[]
+
+  @@index([status, dueDate])
+}
+
+/// Rescheduling history of an EMI: every change of date or amount, with who and why.
+model InstallmentChange {
+  id            String      @id @default(uuid())
+  installmentId String
+  installment   Installment @relation(fields: [installmentId], references: [id])
+  fromDate      DateTime?
+  toDate        DateTime?
+  fromAmount    Int?
+  toAmount      Int?
+  reason        String?     @db.VarChar(500)
+  byId          String
+  createdAt     DateTime    @default(now())
 }
 
 model AdConversionEvent {

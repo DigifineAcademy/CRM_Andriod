@@ -9,6 +9,7 @@ import { Button, Card, Chips, DateField, Empty, ErrorBox, Field, Loading, Sectio
 import { RangePicker, type Range } from "../components/RangePicker";
 import { PersonFields, personBody, personFromLead, type Person } from "./VisitorForms";
 import { colors, space } from "../theme";
+import { EmiEditor, evenRows, rowsBody, rowsReady, type EmiRow } from "./Emi";
 
 const num = (x: string) => Number(x.replace(/[^\d.]/g, "")) || 0;
 const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
@@ -42,14 +43,20 @@ export function RegistrationScreen() {
   const [batchDate, setBatchDate] = useState<Date | null>(null);
   const [batch, setBatch] = useState("");
   const [followup, setFollowup] = useState<string | null>(null);
+  const [rows, setRows] = useState<EmiRow[]>([]);
+  const [rowsEdited, setRowsEdited] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const net = Math.max(0, num(fees) - num(discount));
   const balance = Math.max(0, net - num(paid));
   const months = Number(plan);
+  // in-house EMIs: pre-filled evenly, one a month after enrolment, until someone edits them
+  React.useEffect(() => {
+    if (!rowsEdited) setRows(months && through === "IN_HOUSE" && balance > 0 ? evenRows(balance, months, date ?? new Date()) : []);
+  }, [months, through, balance, date, rowsEdited]);
   const ready = !!courseId && !!salesRep && !!officer && num(fees) > 0 && !!p.email.trim() && !!p.firstName.trim() && !!p.lastName.trim()
-    && num(paid) <= net && (!months || (!!through && (through === "IN_HOUSE" || !!partner.trim())));
+    && num(paid) <= net && (!months || (!!through && (through === "IN_HOUSE" ? rowsReady(rows, balance) : !!partner.trim())));
 
   const save = async () => {
     setBusy(true); setError(null);
@@ -59,7 +66,7 @@ export function RegistrationScreen() {
         fees: num(fees), discount: num(discount), registrationAmount: num(paid), registrationMode: mode,
         emiMonths: months, emiThrough: months ? through : null, financePartner: through === "FINANCE_PARTNER" ? partner.trim() : null,
         loanStatus: through === "FINANCE_PARTNER" ? loan : null, batchStartDate: batchDate ? ymd(batchDate) : null, batchName: batch.trim() || null,
-        followupById: followup,
+        followupById: followup, emiSchedule: months && through === "IN_HOUSE" ? rowsBody(rows) : null,
       });
       const mail = r.email.status === "sent" ? `Confirmation email sent to ${r.email.to}.` : `${EMAIL_STATUS[r.email.status] ?? "Email not sent"}. You can send it again from the lead.`;
       Alert.alert(r.pendingApproval ? "Sent for approval" : "Enrolled", `${r.pendingApproval ? "A manager will approve the enrolment. " : ""}${mail}`);
@@ -98,7 +105,11 @@ export function RegistrationScreen() {
             <Text style={lbl}>EMI through</Text>
             <Chips value={through} onChange={setThrough} options={[{ value: "IN_HOUSE", label: "In-house" }, { value: "FINANCE_PARTNER", label: "Finance partner" }]} />
             {through === "IN_HOUSE" ? (
-              <Text style={{ color: colors.textSecondary, marginBottom: space(3) }}>{months} monthly EMI{months > 1 ? "s" : ""} of about {inr(balance / months)}, the first a month after enrolment.</Text>
+              <>
+                <Text style={{ color: colors.textSecondary, marginBottom: space(3) }}>EMI dates and amounts: pre-filled one a month after enrolment; change any of them.</Text>
+                <EmiEditor rows={rows} onChange={(r) => { setRows(r); setRowsEdited(true); }} target={balance} start={date ?? new Date()} />
+                {rowsEdited ? <Button compact kind="ghost" title="Start again from the plan" onPress={() => setRowsEdited(false)} style={{ alignSelf: "flex-start", marginBottom: space(3) }} /> : null}
+              </>
             ) : null}
             {through === "FINANCE_PARTNER" ? (
               <>
