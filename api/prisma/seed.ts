@@ -1,6 +1,7 @@
 /**
  * Seed: organizations, branches, courses, WhatsApp templates and one login per role.
- * Safe to run more than once. Logins are for testing; change passwords before real use.
+ * Safe to run more than once. The test logins (@digifine.test) are only created in an empty database
+ * (a new test or development setup) or when SEED_TEST_USERS=yes, so updating a live server never adds them.
  */
 import bcrypt from "bcryptjs";
 import { prisma } from "../src/db.js";
@@ -62,6 +63,12 @@ async function main() {
     }
     return u;
   };
+
+  const anyUser = await prisma.user.findFirst({ select: { id: true } });
+  if (anyUser && process.env.SEED_TEST_USERS !== "yes") {
+    console.log("Seeded organizations, branches, courses and templates. Test logins skipped: this database already has users.");
+    return;
+  }
 
   const founder = await user("founder@digifine.test", "Founder", "SUPER_ADMIN", ["MUM-NM", "HYD"]);
   const cso = await user("cso@digifine.test", "CSO", "ADMIN", ["MUM-NM", "HYD"], founder.id);

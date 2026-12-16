@@ -79,8 +79,10 @@ Restart the server. Check every person's email in Users and access, then change 
 
 ```bash
 git pull
-cd api && npm install && npm run setup && npm run dev
+cd api && npm install && npm run setup
 ```
+
+Then restart the server the way it is run there (for example `npm run build && npm start`, or restart the pm2/systemd service). `npm run setup` applies database changes; it adds the test logins (`@digifine.test`) only to an empty database, never to a live one that already has users.
 
 To refresh the web version after an update: `cd mobile && npm install && npm run build:web` (then restart the server).
 
