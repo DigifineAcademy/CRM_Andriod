@@ -85,6 +85,16 @@ Alerts reach a phone within about a minute while the app is open and roughly eve
 | EMI collections | More → EMI collections: overdue (with days late), due in the next 7 days, collected this month |
 | Reports | Gross and net sales, cancelled, absconded, refunds, revenue lost, why students left, and leavers per counsellor with their rate. The export's Enrolments sheet has status, reason and refund |
 
+### Added in 0.4 (step 4): daily call lists, bulk reassign, calls report
+
+| Area | Included |
+| --- | --- |
+| Call lists | Today → Call lists → New call list: who calls, the calling day, the order (oldest, newest or hottest first), and one or more blocks, each with its own courses, lead dates, branch and sources (e.g. Graphic Design leads 1 Nov to 10 Dec plus Digital Marketing leads 1 to 7 Dec). Check how many leads first; leads already on someone's list that day are named, and you can still go ahead. Owners do not change. Up to 1,000 leads per list. Needs the "assign calls" switch; you can only give calls to yourself or your team |
+| Calling | The counsellor sees "My call list" on Today and a queue in the chosen order with Call, Log call and WhatsApp. Only a logged call takes a lead off. Leads not called carry over to the next days |
+| Progress | Each list shows total, called, connected and pending, per block too, with a lead-date bar (green all called, amber some left, grey none) and the dates not covered |
+| Reassign | Move pending leads (all, one block, or a range of lead dates) to one person or split equally among several. In Leads, Select to reassign changes the owner of many leads at once |
+| Calls report | Reports → Calls report: assigned, called, connected, pending and all calls, per counsellor and per day |
+
 **Email setup (once):** create `crm@adbizit.com` in Google Workspace, turn on 2-Step Verification for it, create an App Password, then add to `api/.env`:
 
 ```

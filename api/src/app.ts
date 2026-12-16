@@ -9,6 +9,7 @@ import { audit, auditHook } from "./lib/audit.js";
 import { historyRoutes } from "./routes/history.js";
 import { formRoutes } from "./routes/forms.js";
 import { emiRoutes } from "./routes/emi.js";
+import { callRoutes } from "./routes/calls.js";
 import { prisma } from "./db.js";
 import { authRoutes } from "./routes/auth.js";
 import { enquiryRoutes } from "./routes/enquiries.js";
@@ -96,6 +97,7 @@ export async function buildApp() {
   await app.register(historyRoutes);
   await app.register(formRoutes);
   await app.register(emiRoutes);
+  await app.register(callRoutes);
 
   // Web version of the CRM (built from mobile/ with `npm run build:web`), served at /app
   const webDir = process.env.WEB_DIR ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public/app");

@@ -1,13 +1,15 @@
 import React from "react";
 import { Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { Card, StageBadge, TempBadge } from "./ui";
 import { SOURCE_LABEL, SUBSTATUS_LABEL, when } from "../lib/format";
 import { colors } from "../theme";
 
-export function LeadCard({ e, onPress }: { e: any; onPress: () => void }) {
+export function LeadCard({ e, onPress, selected }: { e: any; onPress: () => void; selected?: boolean }) {
   return (
-    <Card onPress={onPress}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+    <Card onPress={onPress} style={selected ? { borderColor: colors.navy, borderWidth: 2 } : undefined}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+        {selected !== undefined ? <Ionicons name={selected ? "checkbox" : "square-outline"} size={22} color={selected ? colors.navy : colors.textSecondary} style={{ marginRight: 8 }} /> : null}
         <Text style={{ fontWeight: "700", fontSize: 16, color: colors.text, flex: 1 }}>{e.contact.name}</Text>
         <TempBadge t={e.temperature} />
       </View>

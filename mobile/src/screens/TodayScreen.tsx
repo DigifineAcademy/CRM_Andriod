@@ -7,6 +7,8 @@ import { openWhatsApp, startCall } from "../lib/actions";
 import { Badge, Button, Card, Chips, Empty, ErrorBox, Loading, SectionTitle, StageBadge, TempBadge } from "../components/ui";
 import { SESSION_LABEL, when } from "../lib/format";
 import { colors, space } from "../theme";
+import { MyCallListCard } from "./CallLists";
+import { can } from "../lib/session";
 
 export default function TodayScreen() {
   const nav = useNavigation<any>();
@@ -42,6 +44,10 @@ export default function TodayScreen() {
           <Stat n={c.noNextAction} label="No next step" tone={c.noNextAction ? colors.warning : colors.navy} />
         </View>
       )}
+      {scope === "me" ? <MyCallListCard /> : null}
+      {can(me, "canAssignCalls") || seesOthers(me) ? (
+        <Button compact kind="secondary" icon="list-outline" title="Call lists" onPress={() => nav.navigate("CallLists")} style={{ marginBottom: space(3), alignSelf: "flex-start" }} />
+      ) : null}
       {c?.pendingApprovals ? (
         <Card onPress={() => nav.navigate("Approvals")} style={{ borderColor: colors.warning }}>
           <Text style={{ color: colors.warning, fontWeight: "700" }}>{c.pendingApprovals} conversion(s) waiting for your approval</Text>

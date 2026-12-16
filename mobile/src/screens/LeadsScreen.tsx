@@ -4,8 +4,9 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../lib/api";
 import * as Store from "../lib/storage";
-import { useSession } from "../lib/session";
-import { Chips, Empty, ErrorBox, Loading } from "../components/ui";
+import { can, useSession } from "../lib/session";
+import { Alert } from "../lib/dialog";
+import { Button, Chips, Empty, ErrorBox, Loading, Select } from "../components/ui";
 import { LeadCard } from "../components/LeadCard";
 import { colors, space } from "../theme";
 
@@ -36,6 +37,20 @@ export default function LeadsScreen() {
   const [total, setTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const { meta } = useSession();
+  // bulk reassign: pick leads, then a person
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const toggle = (id: string) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const reassign = async (ownerId: string) => {
+    setBusy(true);
+    try {
+      const r = await api.post("/enquiries/bulk-assign", { enquiryIds: [...picked], ownerId });
+      Alert.alert("Reassigned", `${r.moved} lead${r.moved === 1 ? "" : "s"} moved to ${meta?.team.find((u) => u.id === ownerId)?.name ?? "them"}.`);
+      setPicked(new Set()); setSelecting(false); await load();
+    } catch (e: any) { Alert.alert("Not reassigned", e.message); } finally { setBusy(false); }
+  };
 
   const load = useCallback(async () => {
     if (!sort) return;
@@ -74,10 +89,28 @@ export default function LeadsScreen() {
       {!items ? <Loading /> : (
         <FlatList
           data={items} keyExtractor={(i) => i.id} contentContainerStyle={{ padding: space(4), paddingTop: 0 }}
-          ListHeaderComponent={<Text style={{ color: colors.textSecondary, marginBottom: 8 }}>{total} lead{total === 1 ? "" : "s"}</Text>}
+          ListHeaderComponent={
+            <View style={{ marginBottom: 8 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <Text style={{ color: colors.textSecondary }}>{selecting ? `${picked.size} selected` : `${total} lead${total === 1 ? "" : "s"}`}</Text>
+                {can(me, "canAssignCalls") ? (
+                  <View style={{ flexDirection: "row", gap: 8 }}>
+                    {selecting && items.length ? <Button compact kind="ghost" title={picked.size === items.length ? "Clear" : "Select all shown"} onPress={() => setPicked(picked.size === items.length ? new Set() : new Set(items.map((i) => i.id)))} /> : null}
+                    <Button compact kind="secondary" title={selecting ? "Done" : "Select to reassign"} onPress={() => { setSelecting(!selecting); setPicked(new Set()); }} />
+                  </View>
+                ) : null}
+              </View>
+              {selecting && picked.size && meta ? (
+                <View style={{ marginTop: space(2) }}>
+                  <Select label={busy ? "Moving…" : `Give ${picked.size} lead${picked.size === 1 ? "" : "s"} to`} value={null} placeholder="Pick a person" onChange={reassign}
+                    options={meta.team.map((u) => ({ value: u.id, label: u.name }))} />
+                </View>
+              ) : null}
+            </View>
+          }
           ListEmptyComponent={<Empty text="No leads match" />}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
-          renderItem={({ item: e }) => <LeadCard e={e} onPress={() => nav.navigate("Lead", { id: e.id })} />}
+          renderItem={({ item: e }) => <LeadCard e={e} selected={selecting ? picked.has(e.id) : undefined} onPress={() => (selecting ? toggle(e.id) : nav.navigate("Lead", { id: e.id }))} />}
         />
       )}
     </View>

@@ -70,10 +70,13 @@ const ROUTES: Record<string, [string, string?, Pick?]> = {
   "POST /enquiries/:id/registration": ["registration_form_filled", "enquiry", keys("courseId", "emiMonths", "emiThrough", "salesRepId")],
   "GET /reports/audience": ["audience_report_viewed"],
   "GET /collections": ["collections_viewed"],
+  "GET /call-lists/:id": ["call_list_viewed", "call_list"],
+  "GET /reports/calls": ["calls_report_viewed"],
 };
 /** Not worth a history row (the app calls these in the background) or recorded by the route itself. */
 const SKIP = new Set([
   "POST /me/heartbeat", "POST /me/push-token", "POST /notifications/read", "POST /auth/logout",
+  "POST /call-lists", "POST /call-lists/:id/reassign", "DELETE /call-lists/:id", "POST /enquiries/bulk-assign", "POST /call-lists/preview",
   "POST /conversions/:id/status", "PATCH /conversions/:id/loan", "PUT /conversions/:id/schedule", "POST /installments/:id/payment",
   "POST /admin/users", "PATCH /admin/users/:id", "POST /data/import", "POST /conversions/:id/resend-email", "POST /auth/check-password",
 ]);

@@ -15,6 +15,7 @@ import { managersOf, notify } from "../lib/activity.js";
 import { resolveRange } from "../lib/range.js";
 import { completeEnrolment, createConversion } from "../lib/enrolment.js";
 import { money } from "../lib/emi.js";
+import { markCalled } from "./calls.js";
 
 const id = z.string().uuid();
 const optStr = z.string().trim().max(500).optional().nullable();
@@ -230,6 +231,7 @@ export async function enquiryRoutes(app: FastifyInstance) {
       });
     }
     await logActivity(eid, ctx.user.id, "call", `Call ${callNumber}: ${b.outcome}`);
+    await markCalled(eid, ctx.user.id, b.outcome);
     const data: Prisma.EnquiryUpdateInput = { firstCalledAt: e.firstCalledAt ?? now };
     if (b.outcome === "CONNECTED") { data.lastContactedAt = now; data.subStatus = null; }
     if (["NO_ANSWER", "BUSY", "SWITCHED_OFF"].includes(b.outcome)) data.subStatus = "NOT_REACHABLE";

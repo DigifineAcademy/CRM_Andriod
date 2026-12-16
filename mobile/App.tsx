@@ -25,6 +25,7 @@ import HistoryScreen from "./src/screens/HistoryScreen";
 import { PublicVisitorForm, VisitorFormScreen, VisitorLinksScreen } from "./src/screens/VisitorForms";
 import { AudienceScreen, RegistrationScreen } from "./src/screens/Registration";
 import { CollectionsScreen, EmiScheduleScreen, EnrolmentStatusScreen, RecordPaymentScreen } from "./src/screens/Emi";
+import { CallListScreen, CallListsScreen, CallQueueScreen, CallsReportScreen, NewCallListScreen, ReassignCallsScreen } from "./src/screens/CallLists";
 import MoreScreen, { ApprovalsScreen } from "./src/screens/MoreScreen";
 import {
   AddNoteScreen, AddTaskScreen, BookSessionScreen, CompleteSessionScreen, ConvertScreen, EditLeadScreen,
@@ -135,6 +136,12 @@ function Root() {
               <Stack.Screen name="VisitorForm" component={VisitorFormScreen} options={{ title: "Visitor form" }} />
               <Stack.Screen name="Registration" component={RegistrationScreen} options={{ title: "Registration form" }} />
               <Stack.Screen name="Collections" component={CollectionsScreen} options={{ title: "EMI collections" }} />
+              <Stack.Screen name="CallQueue" component={CallQueueScreen} options={{ title: "My call list" }} />
+              <Stack.Screen name="CallLists" component={CallListsScreen} options={{ title: "Call lists" }} />
+              <Stack.Screen name="NewCallList" component={NewCallListScreen} options={{ title: "New call list" }} />
+              <Stack.Screen name="CallList" component={CallListScreen} options={{ title: "Call list" }} />
+              <Stack.Screen name="ReassignCalls" component={ReassignCallsScreen} options={{ title: "Move pending leads" }} />
+              <Stack.Screen name="CallsReport" component={CallsReportScreen} options={{ title: "Calls report" }} />
               <Stack.Screen name="EmiSchedule" component={EmiScheduleScreen} options={{ title: "EMI schedule" }} />
               <Stack.Screen name="RecordPayment" component={RecordPaymentScreen} options={{ title: "Record payment" }} />
               <Stack.Screen name="EnrolmentStatus" component={EnrolmentStatusScreen} options={{ title: "Enrolment status" }} />

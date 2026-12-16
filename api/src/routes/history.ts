@@ -23,6 +23,8 @@ export const ACTION_LABELS: Record<string, string> = {
   audience_report_viewed: "Opened the audience report", collections_viewed: "Opened EMI collections",
   enrolment_status_changed: "Changed an enrolment's status", loan_status_changed: "Changed a loan status",
   emi_schedule_changed: "Changed an EMI schedule", emi_payment_recorded: "Recorded an EMI payment",
+  call_list_created: "Made a call list", call_list_reassigned: "Moved pending calls to others", call_list_cancelled: "Cancelled a call list",
+  leads_bulk_assigned: "Reassigned leads in bulk", call_list_viewed: "Opened a call list", calls_report_viewed: "Opened the calls report",
 };
 
 /** Filters on the history screen. */
@@ -31,7 +33,8 @@ const GROUPS: Record<string, string[]> = {
   leads: ["lead_viewed", "lead_added", "lead_edited", "stage_changed", "lead_assigned", "call_logged", "note_added", "step_added", "step_updated",
     "details_shared", "visit_or_demo_booked", "visit_or_demo_updated", "whatsapp_opened", "enrolment_recorded", "enrolment_approved",
     "visitor_form_filled", "visitor_form_public", "registration_form_filled", "enrolment_email_sent",
-    "enrolment_status_changed", "loan_status_changed", "emi_schedule_changed", "emi_payment_recorded"],
+    "enrolment_status_changed", "loan_status_changed", "emi_schedule_changed", "emi_payment_recorded",
+    "call_list_created", "call_list_reassigned", "call_list_cancelled", "leads_bulk_assigned"],
   admin: ["user_created", "user_updated", "access_changed", "password_reset", "import", "export", "download_link_created",
     "inactivity_report_downloaded", "inactivity_report_link_created", "user_history_viewed", "working_hours_set"],
 };

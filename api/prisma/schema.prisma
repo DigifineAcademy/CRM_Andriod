@@ -657,3 +657,58 @@ model AuditLog {
   @@index([userId, createdAt])
   @@index([createdAt])
 }
+
+/// A day's calling duty for one counsellor, made by someone with "assign calls". The leads' owners do not change.
+model CallList {
+  id             String    @id @default(uuid())
+  organizationId String
+  assigneeId     String
+  assignedById   String
+  date           DateTime  @db.Date // the calling day; pending leads carry over to the next days
+  order          String    @default("oldest") // oldest | newest | hottest
+  note           String?   @db.VarChar(500)
+  fromListId     String?   // made by reassigning pending leads of another list
+  cancelledAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  blocks CallListBlock[]
+  items  CallListItem[]
+
+  @@index([organizationId, date])
+  @@index([assigneeId, date])
+}
+
+/// One part of a list: courses, branch, sources and a range of lead dates.
+model CallListBlock {
+  id         String   @id @default(uuid())
+  callListId String
+  callList   CallList @relation(fields: [callListId], references: [id])
+  courseIds  Json     // empty = any course
+  branchId   String?
+  sources    Json     // empty = any source
+  fromDate   DateTime @db.Date
+  toDate     DateTime @db.Date
+  position   Int      @default(0)
+
+  items CallListItem[]
+}
+
+model CallListItem {
+  id         String        @id @default(uuid())
+  callListId String
+  callList   CallList      @relation(fields: [callListId], references: [id])
+  blockId    String
+  block      CallListBlock @relation(fields: [blockId], references: [id])
+  enquiryId  String
+  leadDate   DateTime      @db.Date // the day the lead came in (India time), for the date bar
+  status     String        @default("pending") // pending | called | moved
+  calledAt   DateTime?
+  connected  Boolean       @default(false)
+  outcome    String?
+  movedToListId String?
+  createdAt  DateTime      @default(now())
+
+  @@unique([callListId, enquiryId])
+  @@index([enquiryId, status])
+  @@index([callListId, status])
+}
