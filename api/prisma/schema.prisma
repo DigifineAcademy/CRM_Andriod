@@ -269,6 +269,7 @@ model Notification {
   body      String    @db.Text
   enquiryId String?
   subjectUserId String?
+  organizationId String? // the organization the app switches to when the notification is opened
   readAt    DateTime?
   createdAt DateTime  @default(now())
 

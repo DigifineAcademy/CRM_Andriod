@@ -148,7 +148,7 @@ export async function callRoutes(app: FastifyInstance) {
     if (total > MAX_LEADS) throw badRequest("TOO_MANY", `That is ${total} leads; one list can hold ${MAX_LEADS}. Narrow the dates or split it between people.`);
     const { list, count } = await createList(ctx, { ...b, blocks: found.map((f) => ({ block: f.block, leadIds: f.leads })) });
     if (b.assigneeId !== ctx.user.id) {
-      await notify([b.assigneeId], { type: "call_list", title: `Call list for ${niceDay(b.date)}`, body: `${ctx.user.name} gave you ${count} lead${count === 1 ? "" : "s"} to call.` });
+      await notify([b.assigneeId], { type: "call_list", organizationId: ctx.orgId, title: `Call list for ${niceDay(b.date)}`, body: `${ctx.user.name} gave you ${count} lead${count === 1 ? "" : "s"} to call.` });
     }
     await audit(req, { action: "call_list_created", entity: "call_list", entityId: list.id, summary: `${count} leads for ${b.date}`, detail: { assigneeId: b.assigneeId, date: b.date, blocks: b.blocks.length, leads: count } });
     reply.status(201);
@@ -210,8 +210,24 @@ export async function callRoutes(app: FastifyInstance) {
     // a lead on two of my lists is called once
     const seen = new Set<string>();
     const queue = pending.filter((p) => lead.has(p.enquiryId)).sort(sorter).filter((p) => !seen.has(p.enquiryId) && seen.add(p.enquiryId));
+    // lists waiting in my other organization, and lists for later days, so the queue is never empty by surprise
+    const [otherLists, laterItems] = await Promise.all([
+      prisma.callList.findMany({
+        where: { assigneeId: ctx.user.id, cancelledAt: null, organizationId: { not: ctx.orgId }, date: { lte: dateOnly(today) }, items: { some: { status: "pending" } } },
+        select: { organizationId: true, _count: { select: { items: { where: { status: "pending" } } } } },
+      }),
+      prisma.callListItem.findMany({
+        where: { status: "pending", callList: { assigneeId: ctx.user.id, organizationId: ctx.orgId, cancelledAt: null, date: { gt: dateOnly(today) } } },
+        select: { callList: { select: { date: true } } },
+      }),
+    ]);
+    const orgNames = new Map((await prisma.organization.findMany({ where: { id: { in: otherLists.map((l) => l.organizationId) } }, select: { id: true, name: true } })).map((o) => [o.id, o.name]));
+    const elsewhere = [...otherLists.reduce((m, l) => m.set(l.organizationId, (m.get(l.organizationId) ?? 0) + l._count.items), new Map<string, number>())]
+      .map(([organizationId, pending]) => ({ organizationId, name: orgNames.get(organizationId) ?? "", pending }));
+    const later = [...laterItems.reduce((m, i) => m.set(plain(i.callList.date), (m.get(plain(i.callList.date)) ?? 0) + 1), new Map<string, number>())]
+      .map(([date, count]) => ({ date, count })).sort((a, b) => a.date.localeCompare(b.date));
     return {
-      today, assignedToday: todaysItems, calledToday,
+      today, assignedToday: todaysItems, calledToday, elsewhere, later,
       carriedOver: queue.filter((p) => plain(listInfo.get(p.callListId)!.date) < today).length,
       queue: queue.map((p) => ({ itemId: p.id, listDate: plain(listInfo.get(p.callListId)!.date), ...lead.get(p.enquiryId)! })),
     };
@@ -284,7 +300,7 @@ export async function callRoutes(app: FastifyInstance) {
       });
       await prisma.callListItem.updateMany({ where: { id: { in: mine.map((m) => m.id) } }, data: { status: "moved", movedToListId: list.id } });
       created.push({ assigneeId: to, listId: list.id, count: mine.length });
-      if (to !== ctx.user.id) await notify([to], { type: "call_list", title: `Call list for ${niceDay(date)}`, body: `${ctx.user.name} gave you ${mine.length} lead${mine.length === 1 ? "" : "s"} to call.` });
+      if (to !== ctx.user.id) await notify([to], { type: "call_list", organizationId: ctx.orgId, title: `Call list for ${niceDay(date)}`, body: `${ctx.user.name} gave you ${mine.length} lead${mine.length === 1 ? "" : "s"} to call.` });
     }
     await audit(req, { action: "call_list_reassigned", entity: "call_list", entityId: id, summary: `${items.length} pending leads moved to ${created.length} ${created.length === 1 ? "person" : "people"}`, detail: { created, date } });
     return { moved: items.length, lists: created };
