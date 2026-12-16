@@ -111,6 +111,17 @@ Alerts reach a phone within about a minute while the app is open and roughly eve
 | Course at registration | One course, a combo (two or more courses, shown as "A + B"), or a custom course typed in |
 | Registration note | A note at the bottom of the registration form, kept on the lead; tick "Don't include this note in the student's email" to keep it for the team only |
 
+### Changed for go-live: lead assignment
+
+| Area | Included |
+| --- | --- |
+| New leads | Website, ad and imported leads stay **unassigned**. Only the founder and people switched on for **"Assign and reassign leads"** (Users and access; for the CSO and CFO) see them, under Leads → Unassigned, and get a notification when one arrives. `AUTO_ASSIGN_LEADS=on` in `api/.env` brings back automatic routing |
+| Assigning | Only the founder and people with that switch can assign or reassign leads, one at a time (on the lead) or many at once (Select to assign). The counsellor gets a notification ("Lead assigned to you" / "5 leads assigned to you") and a first call |
+| Own leads | Leads a counsellor adds or registers through a visitor form stay with them |
+| Call lists | A counsellor can open and call every lead on their call list, even one someone else owns, while it is on the list |
+| Lead list | Each lead shows when it came in |
+| Organizations | People in both organizations come back to the one they used last; notifications open in the right organization |
+
 **Email setup (once):** create `crm@adbizit.com` in Google Workspace, turn on 2-Step Verification for it, create an App Password, then add to `api/.env`:
 
 ```

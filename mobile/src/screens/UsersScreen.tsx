@@ -29,7 +29,8 @@ const ACCESS_HELP: Record<string, string> = {
 const DEFAULT_ACCESS: Record<string, string> = { SUPER_ADMIN: "ALL", ADMIN: "ALL", SALES_MANAGER: "TEAM", SALES_LEAD: "TEAM", SALES_EXECUTIVE: "SELF", SALES_INTERN: "SELF" };
 /** Switches the founder turns on per person. Export is not here: it stays with the founder. */
 export const PERMISSION_OPTIONS = [
-  { key: "canAssignCalls", label: "Assign calls", help: "Make daily call lists for others and reassign leads in bulk." },
+  { key: "canAssignLeads", label: "Assign and reassign leads", help: "Sees new, unassigned leads and gives leads to counsellors, one at a time or many at once. For the CSO and CFO." },
+  { key: "canAssignCalls", label: "Assign calls", help: "Make daily call lists for others (the lead's owner does not change)." },
   { key: "canMarkCancellations", label: "Mark cancellations and absconding", help: "Change an enrolment to Cancelled & refunded or Absconded." },
   { key: "canRecordEmi", label: "Record EMI payments", help: "Mark in-house EMIs paid and reschedule them." },
   { key: "canImport", label: "Import leads", help: "Upload Excel or CSV files of leads." },

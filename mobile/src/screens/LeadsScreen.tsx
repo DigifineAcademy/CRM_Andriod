@@ -11,7 +11,7 @@ import { LeadCard } from "../components/LeadCard";
 import { colors, space } from "../theme";
 
 const FILTERS = [
-  { value: "open", label: "Open" }, { value: "hot", label: "Hot" }, { value: "NEW", label: "New" },
+  { value: "open", label: "Open" }, { value: "unassigned", label: "Unassigned" }, { value: "hot", label: "Hot" }, { value: "NEW", label: "New" },
   { value: "VISIT_SCHEDULED", label: "Visit booked" }, { value: "DEMO_SCHEDULED", label: "Demo booked" },
   { value: "DEMO_COMPLETED", label: "Demo done" }, { value: "nonext", label: "No next step" },
   { value: "ENROLLED", label: "Enrolled" }, { value: "LOST", label: "Lost" },
@@ -59,6 +59,7 @@ export default function LeadsScreen() {
     if (filter === "open") p.set("open", "1");
     else if (filter === "hot") { p.set("open", "1"); p.set("temperature", "HOT"); }
     else if (filter === "nonext") p.set("noNextAction", "1");
+    else if (filter === "unassigned") { p.set("open", "1"); p.set("unassigned", "1"); }
     else p.set("stage", filter);
     try { setError(null); const r = await api.get(`/enquiries?${p}`); setItems(r.items); setTotal(r.total); }
     catch (e: any) { setError(e.message); }
@@ -76,7 +77,7 @@ export default function LeadsScreen() {
             style={{ flex: 1, paddingVertical: 12, paddingHorizontal: 8, fontSize: 16, color: colors.text }} />
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: space(3) }}>
-          <Chips value={filter} onChange={setFilter} options={FILTERS as any} />
+          <Chips value={filter} onChange={setFilter} options={(can(me, "canAssignLeads") ? FILTERS : FILTERS.filter((f) => f.value !== "unassigned")) as any} />
         </ScrollView>
         <View style={{ flexDirection: "row", alignItems: "center", marginTop: space(2) }}>
           <Text style={{ color: colors.textSecondary, marginRight: 8 }}>Sort</Text>
@@ -93,10 +94,10 @@ export default function LeadsScreen() {
             <View style={{ marginBottom: 8 }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                 <Text style={{ color: colors.textSecondary }}>{selecting ? `${picked.size} selected` : `${total} lead${total === 1 ? "" : "s"}`}</Text>
-                {can(me, "canAssignCalls") ? (
+                {can(me, "canAssignLeads") ? (
                   <View style={{ flexDirection: "row", gap: 8 }}>
                     {selecting && items.length ? <Button compact kind="ghost" title={picked.size === items.length ? "Clear" : "Select all shown"} onPress={() => setPicked(picked.size === items.length ? new Set() : new Set(items.map((i) => i.id)))} /> : null}
-                    <Button compact kind="secondary" title={selecting ? "Done" : "Select to reassign"} onPress={() => { setSelecting(!selecting); setPicked(new Set()); }} />
+                    <Button compact kind="secondary" title={selecting ? "Done" : filter === "unassigned" ? "Select to assign" : "Select to reassign"} onPress={() => { setSelecting(!selecting); setPicked(new Set()); }} />
                   </View>
                 ) : null}
               </View>

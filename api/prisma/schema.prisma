@@ -175,6 +175,7 @@ model User {
   workEnd      String    @default("22:00")
   // Permission switches the founder turns on per person. The founder (super admin) has all of them.
   canAssignCalls       Boolean @default(false)
+  canAssignLeads       Boolean @default(false) // sees unassigned leads and assigns / reassigns leads
   canMarkCancellations Boolean @default(false)
   canRecordEmi         Boolean @default(false)
   canImport            Boolean @default(false)
@@ -434,6 +435,7 @@ model Enquiry {
   tasks         Task[]
   conversion    Conversion?
   adEvents      AdConversionEvent[]
+  callListItems CallListItem[]
 
   @@index([organizationId, stage, createdAt])
   @@index([organizationId, createdAt])
@@ -705,6 +707,7 @@ model CallListItem {
   callList   CallList      @relation(fields: [callListId], references: [id])
   blockId    String
   block      CallListBlock @relation(fields: [blockId], references: [id])
+  enquiry    Enquiry       @relation(fields: [enquiryId], references: [id])
   enquiryId  String
   leadDate   DateTime      @db.Date // the day the lead came in (India time), for the date bar
   status     String        @default("pending") // pending | called | moved

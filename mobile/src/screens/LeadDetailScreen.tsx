@@ -78,9 +78,9 @@ export default function LeadDetailScreen() {
             {e.contact.altPhone ? <Row k="Alternate phone" v={e.contact.altPhone} /> : null}
             {e.preferredStart ? <Row k="Wants to start" v={e.preferredStart} /> : null}
           </View>
-          {isLeadOrAbove(me) && meta && (
+          {can(me, "canAssignLeads") && meta && (
             <View style={{ marginTop: space(3) }}>
-              <Select label="Reassign to" value={e.ownerId} placeholder="Choose counsellor"
+              <Select label={e.ownerId ? "Reassign to" : "Assign to"} value={e.ownerId} placeholder="Choose counsellor"
                 options={meta.team.map((u) => ({ value: u.id, label: u.name }))}
                 onChange={(ownerId) => run(() => api.post(`/enquiries/${id}/assign`, { ownerId }))} />
             </View>
@@ -301,7 +301,8 @@ export default function LeadDetailScreen() {
       </ScrollView>
 
       {/* sticky actions */}
-      {(mine || isLeadOrAbove(me)) && (
+      {/* anyone who can open the lead can work it (owner, team, or someone with it on their call list) */}
+      {true && (
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border, padding: space(3), paddingBottom: space(3) + insets.bottom }}>
           {showTemplates && meta ? (
             <View style={{ marginBottom: space(2) }}>

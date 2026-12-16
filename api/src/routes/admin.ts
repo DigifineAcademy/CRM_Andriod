@@ -18,7 +18,7 @@ function requireFounder(u: AuthUser) {
 const userSelect = {
   id: true, name: true, email: true, phone: true, role: true, accessLevel: true, managerId: true, active: true,
   lastActiveAt: true, workStart: true, workEnd: true, organizations: { select: { organizationId: true } },
-  emailVerifiedAt: true, canAssignCalls: true, canMarkCancellations: true, canRecordEmi: true, canImport: true,
+  emailVerifiedAt: true, canAssignCalls: true, canAssignLeads: true, canMarkCancellations: true, canRecordEmi: true, canImport: true,
   canInactivityReport: true, canViewHistory: true,
 } as const;
 
@@ -40,9 +40,9 @@ export async function adminRoutes(app: FastifyInstance) {
       prisma.organization.findMany({ select: { id: true, name: true, code: true }, orderBy: { name: "asc" } }),
     ]);
     return {
-      users: users.map(({ organizations: o, canAssignCalls, canMarkCancellations, canRecordEmi, canImport, canInactivityReport, canViewHistory, emailVerifiedAt, ...u }) => ({
+      users: users.map(({ organizations: o, canAssignCalls, canAssignLeads, canMarkCancellations, canRecordEmi, canImport, canInactivityReport, canViewHistory, emailVerifiedAt, ...u }) => ({
         ...u, organizationIds: o.map((x) => x.organizationId), emailVerified: !!emailVerifiedAt,
-        permissions: { canAssignCalls, canMarkCancellations, canRecordEmi, canImport, canInactivityReport, canViewHistory },
+        permissions: { canAssignCalls, canAssignLeads, canMarkCancellations, canRecordEmi, canImport, canInactivityReport, canViewHistory },
       })),
       organizations,
     };

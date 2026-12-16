@@ -1,4 +1,4 @@
-import { prisma, Role, AccessLevel } from "../db.js";
+import { prisma, Role, AccessLevel, type Prisma } from "../db.js";
 import { forbidden, notFound } from "./errors.js";
 
 export const RANK: Record<Role, number> = {
@@ -12,7 +12,7 @@ export const DEFAULT_ACCESS: Record<Role, AccessLevel> = {
 
 /** Switches the founder turns on per person in Users and access. The founder has all of them. */
 export const PERMISSIONS = [
-  "canAssignCalls", "canMarkCancellations", "canRecordEmi", "canImport", "canInactivityReport", "canViewHistory",
+  "canAssignCalls", "canAssignLeads", "canMarkCancellations", "canRecordEmi", "canImport", "canInactivityReport", "canViewHistory",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 export type Permissions = Record<Permission, boolean>;
@@ -38,7 +38,7 @@ export function authUserOf(u: UserRow, sessionId?: string): AuthUser {
 export const isFounder = (u: AuthUser) => u.role === "SUPER_ADMIN";
 
 const PERMISSION_TEXT: Record<Permission, string> = {
-  canAssignCalls: "assign calls", canMarkCancellations: "mark cancellations and absconding", canRecordEmi: "record EMI payments",
+  canAssignCalls: "assign calls", canAssignLeads: "assign or reassign leads", canMarkCancellations: "mark cancellations and absconding", canRecordEmi: "record EMI payments",
   canImport: "import leads", canInactivityReport: "download the inactivity report", canViewHistory: "view user history",
 };
 
@@ -80,11 +80,28 @@ export async function visibleUserIds(ctx: Ctx): Promise<string[] | undefined> {
 /** Can this user see more than their own work? (Team screen, team views.) */
 export const seesOthers = (u: AuthUser) => u.accessLevel !== "SELF";
 
-/** Prisma filter limiting enquiries to what this user may see in this organization. */
-export async function enquiryScope(ctx: Ctx) {
+/**
+ * Prisma filter limiting enquiries to what this user may see in this organization:
+ * - leads owned by the people their access level covers;
+ * - unassigned (new) leads only for the founder and people with "assign leads";
+ * - any lead on one of their own call lists, while it is there.
+ */
+export async function enquiryScope(ctx: Ctx): Promise<Prisma.EnquiryWhereInput> {
   const base = { organizationId: ctx.orgId, deletedAt: null };
   const ids = await visibleUserIds(ctx);
-  return ids ? { ...base, ownerId: { in: ids } } : base;
+  const assigner = ctx.user.perms.canAssignLeads;
+  if (!ids && assigner) return base;
+  const owned: Prisma.EnquiryWhereInput = ids ? { ownerId: { in: ids } } : { ownerId: { not: null } };
+  return {
+    ...base,
+    AND: [{
+      OR: [
+        owned,
+        ...(assigner ? [{ ownerId: null }] : []),
+        { callListItems: { some: { status: { not: "moved" }, callList: { assigneeId: ctx.user.id, cancelledAt: null } } } },
+      ],
+    }],
+  };
 }
 
 /** Members of this organization the user may see (for team reports). */

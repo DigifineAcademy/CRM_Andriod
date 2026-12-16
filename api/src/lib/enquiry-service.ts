@@ -1,5 +1,5 @@
 import { prisma, Prisma, Stage, TaskType, AdPlatform, type Enquiry } from "../db.js";
-import { config } from "../config.js";
+import { autoAssignLeads, config } from "../config.js";
 import { normalisePhone } from "./phone.js";
 import { computeScore } from "./score.js";
 import { addDays, addMinutes } from "./time.js";
@@ -220,20 +220,23 @@ export async function intakeEnquiry(orgId: string, input: IntakeInput, actorId: 
     return { enquiry: await refreshEnquiry(existing.id), duplicate: true, contact };
   }
 
-  // Owner: explicit → previous owner within lock → referrer's counsellor → least-loaded counsellor.
+  // Owner: explicit (a counsellor's own lead, or chosen by someone who assigns leads). With automatic
+  // assignment on: previous owner within lock → referrer's counsellor → least-loaded counsellor.
+  // Otherwise the lead waits, unassigned, for the founder, CSO or CFO.
   let ownerId = input.ownerId ?? null;
-  if (!ownerId) {
+  const auto = autoAssignLeads();
+  if (!ownerId && auto) {
     const prev = await prisma.enquiry.findFirst({
       where: { contactId: contact.id, ownerLockedUntil: { gt: now }, owner: { active: true } },
       orderBy: { createdAt: "desc" },
     });
     ownerId = prev?.ownerId ?? null;
   }
-  if (!ownerId && referrer) {
+  if (!ownerId && auto && referrer) {
     const refEnq = await prisma.enquiry.findFirst({ where: { contactId: referrer.id, owner: { active: true } }, orderBy: { createdAt: "desc" } });
     ownerId = refEnq?.ownerId ?? null;
   }
-  if (!ownerId) ownerId = await pickCounsellor(orgId, input.courseId ?? null);
+  if (!ownerId && auto) ownerId = await pickCounsellor(orgId, input.courseId ?? null);
 
   const enquiry = await prisma.enquiry.create({
     data: {
@@ -258,6 +261,13 @@ utmTerm: input.utmTerm || null, keyword: input.keyword || null, utmContent: inpu
     await createTask(enquiry, "FIRST_CALL", addMinutes(now, config.firstCallSlaMinutes), { templateKey: "intro" });
   }
   await queueAdEvents(enquiry, "lead");
+  if (!ownerId) {
+    const course = input.courseId ? await prisma.course.findUnique({ where: { id: input.courseId }, select: { name: true } }) : null;
+    await notify(await leadAssigners(orgId), {
+      type: "new_lead", title: "New lead to assign", enquiryId: enquiry.id, organizationId: orgId,
+      body: `${contact.name}${course ? ` · ${course.name}` : ""} · ${input.source.replace(/_/g, " ")}. Assign it to a counsellor.`,
+    });
+  }
   if (ownerId && ownerId !== actorId) {
     const course = input.courseId ? await prisma.course.findUnique({ where: { id: input.courseId }, select: { name: true } }) : null;
     await notify([ownerId], {
@@ -266,4 +276,40 @@ utmTerm: input.utmTerm || null, keyword: input.keyword || null, utmContent: inpu
     });
   }
   return { enquiry: await refreshEnquiry(enquiry.id), duplicate: false, contact };
+}
+
+/** The founder and everyone switched on for "assign leads" in this organization. */
+export async function leadAssigners(orgId: string) {
+  const people = await prisma.user.findMany({
+    where: { active: true, deletedAt: null, OR: [{ role: "SUPER_ADMIN" }, { canAssignLeads: true }], AND: [{ OR: [{ accessLevel: "ALL" }, { organizations: { some: { organizationId: orgId } } }] }] },
+    select: { id: true },
+  });
+  return people.map((p) => p.id);
+}
+
+/**
+ * Gives leads to a counsellor: owner, open steps, a first call for leads nobody has worked yet, and one
+ * notification for the batch.
+ */
+export async function assignLeads(leadIds: string[], ownerId: string, by: { id: string; name: string }, orgId: string, how = "Assigned") {
+  const leads = await prisma.enquiry.findMany({ where: { id: { in: leadIds } }, select: { id: true, ownerId: true, stage: true, contact: { select: { name: true } } } });
+  const moving = leads.filter((l) => l.ownerId !== ownerId);
+  for (const l of moving) {
+    const e = await prisma.enquiry.update({ where: { id: l.id }, data: { ownerId, ownerLockedUntil: addDays(new Date(), config.ownerLockDays) } });
+    await prisma.task.updateMany({ where: { enquiryId: l.id, status: "OPEN" }, data: { assigneeId: ownerId } });
+    // a lead nobody has called yet gets its first call now
+    if (isOpen(e.stage) && !(await prisma.task.count({ where: { enquiryId: l.id, status: "OPEN" } }))) {
+      await createTask(e, e.stage === "NEW" ? "FIRST_CALL" : "CALLBACK", addMinutes(new Date(), config.firstCallSlaMinutes), { templateKey: "intro" });
+    }
+    await logActivity(l.id, by.id, "assignment", l.ownerId ? how.replace("Assigned", "Reassigned") : how, { ownerId: l.ownerId }, { ownerId });
+    await refreshEnquiry(l.id);
+  }
+  if (moving.length && ownerId !== by.id) {
+    await notify([ownerId], {
+      type: "new_lead", organizationId: orgId, enquiryId: moving.length === 1 ? moving[0].id : undefined,
+      title: moving.length === 1 ? "Lead assigned to you" : `${moving.length} leads assigned to you`,
+      body: moving.length === 1 ? `${moving[0].contact.name} was assigned to you by ${by.name}. Call them now.` : `${by.name} assigned you ${moving.length} leads. Open Leads to start calling.`,
+    });
+  }
+  return { moved: moving.length, unchanged: leads.length - moving.length };
 }

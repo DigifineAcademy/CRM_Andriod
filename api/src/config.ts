@@ -43,3 +43,9 @@ export function loginCodeRequired() {
   if (v === "off" || v === "false") return false;
   return mailConfig().configured;
 }
+
+/**
+ * New leads from the website, ads and imports are left unassigned for the founder, CSO and CFO to assign.
+ * AUTO_ASSIGN_LEADS=on brings back automatic routing to the least-busy counsellor.
+ */
+export const autoAssignLeads = () => (process.env.AUTO_ASSIGN_LEADS ?? "").toLowerCase() === "on";

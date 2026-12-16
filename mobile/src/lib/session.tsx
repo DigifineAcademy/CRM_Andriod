@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api } from "./api";
+import * as Store from "./storage";
 
-export type Permission = "canAssignCalls" | "canMarkCancellations" | "canRecordEmi" | "canImport" | "canInactivityReport" | "canViewHistory";
+export type Permission = "canAssignCalls" | "canAssignLeads" | "canMarkCancellations" | "canRecordEmi" | "canImport" | "canInactivityReport" | "canViewHistory";
 export interface Me {
   id: string; name: string; email: string; role: string; rank: number; accessLevel: "ALL" | "ORGANIZATION" | "TEAM" | "SELF";
   permissions?: Partial<Record<Permission, boolean>>; emailVerified?: boolean;
@@ -91,7 +92,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [clear]);
 
   const finishSignIn = async (r: any) => {
-    const org = r.organizations[0];
+    // people in both organizations come back to the one they used last
+    const last = await Store.getItemAsync(`lastOrg:${r.user.id}`).catch(() => null);
+    const org = r.organizations.find((o: Org) => o.id === last) ?? r.organizations[0];
     if (!org) throw new Error("Your account has no organization yet. Ask an admin.");
     await api.setSession(r.token, org.id);
     setMe(r.user); setOrgs(r.organizations); setOrgId(org.id);
@@ -112,6 +115,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     const saved = await api.load();
     await api.setSession(saved.token, id);
     setOrgId(id);
+    if (me) void Store.setItemAsync(`lastOrg:${me.id}`, id).catch(() => {});
     setMeta(await api.get<Meta>("/meta"));
   };
 

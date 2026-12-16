@@ -224,6 +224,7 @@ export function MemberScreen() {
 
 // ------------------------------------------------------------------------------------------
 export function NotificationsScreen() {
+  const { orgId, orgs, switchOrg } = useSession();
   const nav = useNavigation<any>();
   const [items, setItems] = useState<any[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -233,6 +234,7 @@ export function NotificationsScreen() {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
   const openItem = async (n: any) => {
     if (!n.readAt) api.post("/notifications/read", { ids: [n.id] }).catch(() => {});
+    if (n.organizationId && n.organizationId !== orgId && orgs.some((o) => o.id === n.organizationId)) await switchOrg(n.organizationId).catch(() => {});
     if (n.type === "my_day") nav.navigate("MyDay");
     else if (n.type === "call_list") nav.navigate("CallQueue");
     else if (n.enquiryId) nav.navigate("Lead", { id: n.enquiryId });

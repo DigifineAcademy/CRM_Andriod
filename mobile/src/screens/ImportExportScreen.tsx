@@ -39,7 +39,7 @@ export default function ImportExportScreen() {
   const inputRef = useRef<any>(null);
   const [file, setFile] = useState<{ name: string; b64: string } | null>(null);
   const [duplicates, setDuplicates] = useState<string>("skip");
-  const [owner, setOwner] = useState<string>("me");
+  const [owner, setOwner] = useState<string>("none");
   const [preview, setPreview] = useState<any>(null);
   const [result, setResult] = useState<any>(null);
   const [busy, setBusy] = useState(false);
@@ -121,7 +121,7 @@ export default function ImportExportScreen() {
                 { value: "skip", label: "Skip it" }, { value: "update", label: "Update the existing lead (add notes and follow-up)" },
               ]} />
               <Select label="Owner for rows with no (or an unknown) owner" value={owner} onChange={(v) => { setOwner(v); setPreview(null); }} options={[
-                { value: "me", label: `Me (${me?.name ?? ""})` }, { value: "auto", label: "Share out automatically (least busy counsellor)" },
+                { value: "none", label: "Leave unassigned (assign them later)" }, { value: "me", label: `Me (${me?.name ?? ""})` },
                 ...(meta?.team ?? []).filter((u) => u.id !== me?.id).map((u) => ({ value: u.id, label: u.name })),
               ]} />
               <Button title="Check the file (preview)" icon="eye-outline" loading={busy && !preview} onPress={() => run("preview")} />

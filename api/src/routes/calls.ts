@@ -4,7 +4,7 @@ import { prisma, type Prisma } from "../db.js";
 import { ctxOf } from "../app.js";
 import { enquiryScope, isFounder, requirePermission, seesOthers, visibleUserIds, type Ctx } from "../lib/access.js";
 import { badRequest, forbidden, notFound } from "../lib/errors.js";
-import { logActivity } from "../lib/enquiry-service.js";
+import { assignLeads, logActivity } from "../lib/enquiry-service.js";
 import { notify } from "../lib/activity.js";
 import { audit } from "../lib/audit.js";
 import { addDays } from "../lib/time.js";
@@ -320,22 +320,14 @@ export async function callRoutes(app: FastifyInstance) {
   // ---------------------------------------------------------------- bulk reassign (owner changes)
   app.post("/enquiries/bulk-assign", async (req) => {
     const ctx = await ctxOf(req);
-    requirePermission(ctx.user, "canAssignCalls");
+    requirePermission(ctx.user, "canAssignLeads");
     const b = z.object({ enquiryIds: z.array(uuid).min(1).max(500), ownerId: uuid }).parse(req.body);
     await assertCanAssignTo(ctx, b.ownerId);
-    const leads = await prisma.enquiry.findMany({ where: { id: { in: b.enquiryIds }, ...(await enquiryScope(ctx)) }, select: { id: true, ownerId: true } });
+    const leads = await prisma.enquiry.findMany({ where: { id: { in: b.enquiryIds }, ...(await enquiryScope(ctx)) }, select: { id: true } });
     if (leads.length !== new Set(b.enquiryIds).size) throw forbidden("Some of these leads are not yours to reassign");
-    const moving = leads.filter((l) => l.ownerId !== b.ownerId);
-    for (const l of moving) {
-      await prisma.enquiry.update({ where: { id: l.id }, data: { ownerId: b.ownerId, ownerLockedUntil: addDays(new Date(), 30) } });
-      await prisma.task.updateMany({ where: { enquiryId: l.id, status: "OPEN" }, data: { assigneeId: b.ownerId } });
-      await logActivity(l.id, ctx.user.id, "assignment", "Reassigned (bulk)", { ownerId: l.ownerId }, { ownerId: b.ownerId });
-    }
-    if (moving.length && b.ownerId !== ctx.user.id) {
-      await notify([b.ownerId], { type: "new_lead", title: `${moving.length} lead${moving.length === 1 ? "" : "s"} assigned to you`, body: `${ctx.user.name} moved ${moving.length} lead${moving.length === 1 ? "" : "s"} to you.` });
-    }
-    await audit(req, { action: "leads_bulk_assigned", entity: "user", entityId: b.ownerId, summary: `${moving.length} leads reassigned`, detail: { count: moving.length } });
-    return { moved: moving.length, unchanged: leads.length - moving.length };
+    const r = await assignLeads(b.enquiryIds, b.ownerId, ctx.user, ctx.orgId);
+    await audit(req, { action: "leads_bulk_assigned", entity: "user", entityId: b.ownerId, summary: `${r.moved} leads assigned`, detail: { count: r.moved } });
+    return r;
   });
 
   // ---------------------------------------------------------------- calls report

@@ -14,6 +14,7 @@ import { audit } from "../lib/audit.js";
 import { badRequest, forbidden } from "../lib/errors.js";
 import { normalisePhone } from "../lib/phone.js";
 import { STAGE_ORDER, LOST_REASONS, logActivity, pickCounsellor, refreshEnquiry } from "../lib/enquiry-service.js";
+import { autoAssignLeads } from "../config.js";
 import { rangeQuery, resolveRange } from "../lib/range.js";
 import { addDays, istTime } from "../lib/time.js";
 import { formatIst } from "../lib/templates.js";
@@ -286,7 +287,9 @@ const STAMP: Partial<Record<Stage, keyof Prisma.EnquiryUncheckedCreateInput>> = 
 
 async function commitRow(ctx: Ctx, r: ParsedRow, opts: { duplicates: "skip" | "update"; defaultOwner: string }, batch: string) {
   const now = new Date();
-  const ownerId = r.ownerId ?? (opts.defaultOwner === "auto" ? await pickCounsellor(ctx.orgId, r.courseId) : opts.defaultOwner === "me" ? ctx.user.id : opts.defaultOwner);
+  const ownerId = r.ownerId ?? (opts.defaultOwner === "none" ? null
+    : opts.defaultOwner === "auto" ? (autoAssignLeads() ? await pickCounsellor(ctx.orgId, r.courseId) : null)
+    : opts.defaultOwner === "me" ? ctx.user.id : opts.defaultOwner);
   const notesText = [r.notes, r.courseId ? null : r.courseName ? `Course asked: ${r.courseName}` : null].filter(Boolean).join("\n");
 
   if (r.duplicateOf) {
@@ -524,14 +527,14 @@ export async function dataRoutes(app: FastifyInstance) {
     fileName: z.string().min(1).max(200), contentBase64: z.string().min(4),
     mode: z.enum(["preview", "commit"]).default("preview"),
     duplicates: z.enum(["skip", "update"]).default("skip"),
-    defaultOwner: z.string().default("me"), // "me" | "auto" | user id
+    defaultOwner: z.string().default("none"), // "none" (unassigned) | "me" | "auto" | user id
   });
 
   app.post("/data/import", { bodyLimit: 25 * 1024 * 1024 }, async (req) => {
     const ctx = await ctxOf(req);
     requirePermission(ctx.user, "canImport");
     const b = importBody.parse(req.body);
-    if (!["me", "auto"].includes(b.defaultOwner)) {
+    if (!["me", "auto", "none"].includes(b.defaultOwner)) {
       const m = await prisma.userOrganization.findUnique({ where: { userId_organizationId: { userId: b.defaultOwner, organizationId: ctx.orgId } } });
       if (!m) throw badRequest("OWNER", "The chosen owner is not in this organization");
     }

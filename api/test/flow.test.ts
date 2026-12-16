@@ -27,12 +27,12 @@ function call(email: string, method: string, url: string, payload?: unknown) {
 }
 
 const EXEC = "exec1.mumbai@digifine.test", EXEC2 = "exec2.mumbai@digifine.test", INTERN = "intern.mumbai@digifine.test";
-const MGR = "manager.mumbai@digifine.test", HYD = "exec1.hyd@digifine.test";
+const MGR = "manager.mumbai@digifine.test", HYD = "exec1.hyd@digifine.test", FOUNDER = "founder@digifine.test";
 const phone = `98${String(Date.now()).slice(-8)}`;
 
 before(async () => {
   app = await buildApp();
-  for (const e of [EXEC, EXEC2, INTERN, MGR]) await login(e);
+  for (const e of [EXEC, EXEC2, INTERN, MGR, FOUNDER]) await login(e);
   await login(HYD, "HYD");
 });
 after(async () => { await app.close(); await prisma.$disconnect(); });
@@ -43,7 +43,7 @@ test("wrong password is rejected", async () => {
 });
 
 let enquiryId = "";
-test("website lead is captured, routed, tasked and deduplicated", async () => {
+test("website lead is captured unassigned, waits for the founder or CSO, then is assigned with a first call", async () => {
   const meta = (await call(EXEC, "GET", "/meta")).json();
   assert.equal(meta.courses.length, 28, "23 programs + 5 general enquiry names");
   const payload = { org: "MUM-NM", name: "Test Student", phone, course: "Data Analytics", gclid: "test-gclid", utm_source: "google", consent: true };
@@ -51,14 +51,25 @@ test("website lead is captured, routed, tasked and deduplicated", async () => {
   assert.equal(bad.statusCode, 401);
   const r = await app.inject({ method: "POST", url: "/public/leads", payload, headers: { "x-api-key": process.env.LEAD_API_KEY! } });
   assert.equal(r.statusCode, 201, r.body);
-  const e = await prisma.enquiry.findFirstOrThrow({ where: { contact: { phone: `+91${phone}` } }, include: { tasks: true } });
-  enquiryId = e.id;
-  assert.ok(e.ownerId, "routed to an owner");
+  const e0 = await prisma.enquiry.findFirstOrThrow({ where: { contact: { phone: `+91${phone}` } }, include: { tasks: true } });
+  enquiryId = e0.id;
+  assert.equal(e0.ownerId, null, "new leads stay unassigned");
+  assert.equal(e0.tasks.length, 0, "no first call until someone owns it");
+  assert.ok(await prisma.notification.findFirst({ where: { userId: sessions[FOUNDER].userId, type: "new_lead", enquiryId: e0.id } }), "the founder is told a lead is waiting");
+  // counsellors and managers without the switch cannot see it, nor assign it
+  assert.equal((await call(EXEC, "GET", `/enquiries/${e0.id}`)).statusCode, 404);
+  assert.equal((await call(MGR, "GET", `/enquiries/${e0.id}`)).statusCode, 404);
+  const unassigned = (await call(FOUNDER, "GET", "/enquiries?unassigned=1&pageSize=100")).json();
+  assert.ok(unassigned.items.some((i: any) => i.id === e0.id), "the founder sees it under Unassigned");
+  // the founder assigns it to Asha: she is told, and gets the first call
+  const a = await call(FOUNDER, "POST", `/enquiries/${e0.id}/assign`, { ownerId: sessions[EXEC].userId });
+  assert.equal(a.statusCode, 200, a.body);
+  const e = await prisma.enquiry.findUniqueOrThrow({ where: { id: e0.id }, include: { tasks: true } });
+  assert.equal(e.ownerId, sessions[EXEC].userId);
   assert.equal(e.tasks[0].type, "FIRST_CALL");
-  // routing picks whoever has the fewest open leads, which depends on other tests' data;
-  // the rest of this flow follows Asha, so give her the lead and its first-call step
-  await prisma.enquiry.update({ where: { id: e.id }, data: { ownerId: sessions[EXEC].userId } });
-  await prisma.task.updateMany({ where: { enquiryId: e.id }, data: { assigneeId: sessions[EXEC].userId } });
+  assert.equal(e.tasks[0].assigneeId, sessions[EXEC].userId);
+  assert.ok(await prisma.notification.findFirst({ where: { userId: sessions[EXEC].userId, type: "new_lead", enquiryId: e0.id, title: "Lead assigned to you" } }));
+  assert.equal((await call(EXEC, "GET", `/enquiries/${e0.id}`)).statusCode, 200, "now Asha sees it");
   assert.equal(await prisma.adConversionEvent.count({ where: { enquiryId: e.id, platform: "GOOGLE", eventName: "lead" } }), 1);
   // same person again → no new enquiry
   const again = await app.inject({ method: "POST", url: "/public/leads", payload: { ...payload, phone: `+91 ${phone}` }, headers: { "x-api-key": process.env.LEAD_API_KEY! } });
@@ -127,7 +138,8 @@ test("lost needs a reason", async () => {
 });
 
 test("intern conversion waits for manager approval, then enrols and queues the ad event", async () => {
-  await call(MGR, "POST", `/enquiries/${enquiryId}/assign`, { ownerId: sessions[INTERN].userId });
+  assert.equal((await call(MGR, "POST", `/enquiries/${enquiryId}/assign`, { ownerId: sessions[INTERN].userId })).statusCode, 403, "managers cannot reassign without the switch");
+  assert.equal((await call(FOUNDER, "POST", `/enquiries/${enquiryId}/assign`, { ownerId: sessions[INTERN].userId })).statusCode, 200);
   const course = (await call(INTERN, "GET", "/meta")).json().courses.find((c: any) => c.name === "Data Analytics");
   const r = await call(INTERN, "POST", `/enquiries/${enquiryId}/conversion`, {
     courseId: course.id, feeAgreed: 60000, discount: 5000, paymentMode: "EMI", emiCount: 3, emiType: "IN_HOUSE", registrationAmount: 10000,

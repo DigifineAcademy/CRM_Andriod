@@ -64,6 +64,10 @@ function Home() {
 /** While signed in: alarms, alerts, heartbeat for activity tracking, and background checks. */
 function useLiveUpdates(signedIn: boolean) {
   const [unread, setUnread] = useState(0);
+  // notifications open in their own organization (people in both organizations)
+  const { orgId, orgs, switchOrg } = useSession();
+  const orgRef = useRef({ orgId, orgs, switchOrg });
+  orgRef.current = { orgId, orgs, switchOrg };
   const lastSync = useRef(0);
   const refresh = React.useCallback(() => {
     pollAlerts(false).then(setUnread).catch(() => {});
@@ -97,6 +101,9 @@ function useLiveUpdates(signedIn: boolean) {
     // tapping a notification opens the lead or the team member
     const tap = Notifications.addNotificationResponseReceivedListener((r) => {
       const data: any = r.notification.request.content.data ?? {};
+      const o = orgRef.current;
+      const switching = data.organizationId && data.organizationId !== o.orgId && o.orgs.some((x) => x.id === data.organizationId)
+        ? o.switchOrg(data.organizationId).catch(() => {}) : Promise.resolve();
       const go = () => {
         if (!navRef.isReady()) return setTimeout(go, 300);
         if (data.type === "my_day") navRef.navigate("MyDay");
@@ -106,7 +113,7 @@ function useLiveUpdates(signedIn: boolean) {
         else if (data.subjectUserId) navRef.navigate("Member", { id: data.subjectUserId, name: r.notification.request.content.title?.split(" inactive")[0] ?? "Team member" });
         else navRef.navigate("Notifications");
       };
-      go();
+      void switching.then(go);
     });
     return () => { alive = false; clearTimeout(startTimer); clearInterval(timer); sub.remove(); tap.remove(); };
   }, [signedIn, refresh]);

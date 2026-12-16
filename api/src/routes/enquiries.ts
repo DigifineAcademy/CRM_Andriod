@@ -2,10 +2,10 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { prisma, type Prisma } from "../db.js";
 import { ctxOf } from "../app.js";
-import { atLeast, enquiryScope, loadEnquiryForUser, RANK } from "../lib/access.js";
+import { atLeast, enquiryScope, loadEnquiryForUser, RANK, requirePermission } from "../lib/access.js";
 import { badRequest, forbidden, notFound } from "../lib/errors.js";
 import {
-  intakeEnquiry, moveStage, refreshEnquiry, logActivity, createTask, cancelOpenTasks, queueAdEvents,
+  intakeEnquiry, moveStage, refreshEnquiry, logActivity, createTask, cancelOpenTasks, queueAdEvents, assignLeads,
   stageRank, isOpen, SALES_SOURCES,
 } from "../lib/enquiry-service.js";
 import { render, waLink, formatIst } from "../lib/templates.js";
@@ -48,6 +48,7 @@ export async function enquiryRoutes(app: FastifyInstance) {
     const q = z.object({
       q: z.string().trim().optional(), stage: z.enum(STAGES).optional(), temperature: z.enum(["HOT", "WARM", "COLD"]).optional(),
       ownerId: id.optional(), courseId: id.optional(), open: z.enum(["1", "0"]).optional(), noNextAction: z.enum(["1"]).optional(),
+      unassigned: z.enum(["1"]).optional(),
       page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(30),
       // report drill-down: enquiries received in [from, to] that reached a stage; or source / course / lost reason
       from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -62,6 +63,7 @@ export async function enquiryRoutes(app: FastifyInstance) {
     if (q.open === "1") where.stage = { notIn: ["ENROLLED", "LOST"] };
     if (q.temperature) where.temperature = q.temperature;
     if (q.ownerId) where.ownerId = q.ownerId;
+    if (q.unassigned) where.ownerId = null;
     if (q.courseId) where.courseId = q.courseId;
     if (q.noNextAction) { where.stage = { notIn: ["ENROLLED", "LOST"] }; where.nextActionAt = null; }
     if (q.from || q.to || q.days) {
@@ -103,7 +105,7 @@ export async function enquiryRoutes(app: FastifyInstance) {
       referredByPhone: optStr, assignToMe: z.boolean().default(true), ownerId: id.optional().nullable(),
     }).parse(req.body);
     let ownerId: string | null = null;
-    if (b.ownerId && atLeast(ctx.user, "SALES_LEAD")) ownerId = b.ownerId;
+    if (b.ownerId && ctx.user.perms.canAssignLeads) ownerId = b.ownerId;
     else if (b.assignToMe && ["SALES_EXECUTIVE", "SALES_INTERN", "SALES_LEAD"].includes(ctx.user.role)) ownerId = ctx.user.id;
     const res = await intakeEnquiry(ctx.orgId, { ...b, email: b.email || null, ownerId }, ctx.user.id);
     reply.status(res.duplicate ? 200 : 201);
@@ -196,19 +198,13 @@ export async function enquiryRoutes(app: FastifyInstance) {
   // ---- assign ---------------------------------------------------------------------
   app.post("/enquiries/:id/assign", async (req) => {
     const ctx = await ctxOf(req);
-    if (!atLeast(ctx.user, "SALES_LEAD")) throw forbidden("Only a sales lead or manager can reassign");
+    requirePermission(ctx.user, "canAssignLeads");
     const { id: eid } = z.object({ id }).parse(req.params);
-    const e = await loadEnquiryForUser(ctx, eid);
+    await loadEnquiryForUser(ctx, eid);
     const { ownerId } = z.object({ ownerId: id }).parse(req.body);
     const member = await prisma.userOrganization.findUnique({ where: { userId_organizationId: { userId: ownerId, organizationId: ctx.orgId } } });
     if (!member) throw badRequest("NOT_IN_ORG", "That person is not in this organization");
-    await prisma.enquiry.update({ where: { id: eid }, data: { ownerId, ownerLockedUntil: addDays(new Date(), 30) } });
-    await prisma.task.updateMany({ where: { enquiryId: eid, status: "OPEN" }, data: { assigneeId: ownerId } });
-    await logActivity(eid, ctx.user.id, "assignment", "Reassigned", { ownerId: e.ownerId }, { ownerId });
-    if (ownerId !== ctx.user.id) {
-      const c = await prisma.contact.findUnique({ where: { id: e.contactId }, select: { name: true } });
-      await notify([ownerId], { type: "new_lead", title: "Lead assigned to you", body: `${c?.name ?? "A lead"} was assigned to you by ${ctx.user.name}`, enquiryId: eid });
-    }
+    await assignLeads([eid], ownerId, ctx.user, ctx.orgId);
     return refreshEnquiry(eid);
   });
 

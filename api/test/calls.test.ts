@@ -47,7 +47,7 @@ before(async () => {
   for (const e of [FOUNDER, MGR, LEAD, EXEC, EXEC2]) await login(e);
   meta = (await call(EXEC, "GET", "/meta")).json();
   await call(FOUNDER, "PATCH", `/admin/users/${S[EXEC].userId}`, { permissions: { canAssignCalls: false } });
-  await call(FOUNDER, "PATCH", `/admin/users/${S[LEAD].userId}`, { permissions: { canAssignCalls: true } });
+  await call(FOUNDER, "PATCH", `/admin/users/${S[LEAD].userId}`, { permissions: { canAssignCalls: true, canAssignLeads: true } });
   L.gd1 = await lead("01", "Graphic Design", "2024-11-01");
   L.gd2 = await lead("02", "Graphic Design", "2024-11-20");
   L.gd3 = await lead("03", "Graphic Design", "2024-12-10");
@@ -136,6 +136,20 @@ test("pending leads carry over to the next days", async () => {
   assert.ok(q.carriedOver >= 1);
 });
 
+test("a counsellor can open and call leads on their call list that someone else owns", async () => {
+  // L.gd3 belongs to Asha; Rahul (own leads only) cannot see it until it is on his list
+  assert.equal((await call(EXEC2, "GET", `/enquiries/${L.gd3}`)).statusCode, 404);
+  const r = await call(LEAD, "POST", "/call-lists", { assigneeId: S[EXEC2].userId, date: today(), blocks: [{ courseIds: [course("Graphic Design")], sources: [SRC], from: "2024-12-10", to: "2024-12-10" }] });
+  assert.equal(r.statusCode, 201, r.body);
+  assert.equal((await call(EXEC2, "GET", `/enquiries/${L.gd3}`)).statusCode, 200);
+  assert.equal((await call(EXEC2, "POST", `/enquiries/${L.gd3}/calls`, { outcome: "NO_ANSWER" })).statusCode, 200);
+  assert.equal((await prisma.callListItem.findFirstOrThrow({ where: { callListId: r.json().id, enquiryId: L.gd3 } })).status, "called");
+  assert.equal((await prisma.enquiry.findUniqueOrThrow({ where: { id: L.gd3 } })).ownerId, S[EXEC].userId, "owner unchanged");
+  // cancelled lists stop giving access
+  await call(LEAD, "DELETE", `/call-lists/${r.json().id}`);
+  assert.equal((await call(EXEC2, "GET", `/enquiries/${L.gd3}`)).statusCode, 404);
+});
+
 test("reassign pending leads: a date range, split equally between two people", async () => {
   const r = await call(LEAD, "POST", `/call-lists/${listId}/reassign`, { toUserIds: [S[EXEC2].userId, S[LEAD].userId], from: "2024-11-15", to: "2024-12-31" });
   assert.equal(r.statusCode, 200, r.body);
@@ -151,9 +165,12 @@ test("reassign pending leads: a date range, split equally between two people", a
 
 test("bulk reassign in the Leads list changes the owner and moves open steps", async () => {
   assert.equal((await call(EXEC, "POST", "/enquiries/bulk-assign", { enquiryIds: [L.gdOut], ownerId: S[EXEC2].userId })).statusCode, 403);
+  assert.equal((await call(MGR, "POST", "/enquiries/bulk-assign", { enquiryIds: [L.gdOut], ownerId: S[EXEC2].userId })).statusCode, 403, "only people switched on for assigning leads");
   const r = await call(LEAD, "POST", "/enquiries/bulk-assign", { enquiryIds: [L.gdOut, L.dmOut], ownerId: S[EXEC2].userId });
   assert.equal(r.statusCode, 200, r.body);
   assert.equal(r.json().moved, 2);
+  const n = await prisma.notification.findFirstOrThrow({ where: { userId: S[EXEC2].userId, type: "new_lead" }, orderBy: { createdAt: "desc" } });
+  assert.equal(n.title, "2 leads assigned to you");
   const e = await prisma.enquiry.findUniqueOrThrow({ where: { id: L.gdOut }, include: { tasks: { where: { status: "OPEN" } } } });
   assert.equal(e.ownerId, S[EXEC2].userId);
   assert.ok(e.tasks.every((t) => t.assigneeId === S[EXEC2].userId));
