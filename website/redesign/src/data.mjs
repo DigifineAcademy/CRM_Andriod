@@ -31,6 +31,9 @@ export const SITE = {
   // The website backend route that forwards to the CRM's /public/leads with the x-api-key header.
   endpoint: "/api/enquiry",
   nextBatch: "", // e.g. "6 January 2027" — shown in the announcement bar when set
+  // VERIFY — SAMPLE DATE so the design shows the countdown. Set the real start date of the next batch (YYYY-MM-DD),
+  // or "" to hide every countdown on the site. The countdown hides itself once the date has passed.
+  nextBatchDate: "2027-01-11",
   updated: "2026-12-17",
 };
 
@@ -163,6 +166,22 @@ export const PROGRAM_PAGES = {
     metaDesc: "PG in Digital Marketing at Andheri, Vashi & Hyderabad (and online): 300+ hours, 35+ tools, 50+ live projects, 10+ certifications incl. IBMI Berlin, internship & 100% placement assistance.",
     answer: "Digifine Academy's AI-Powered PG Program in Digital Marketing is taught in classrooms at Andheri (Mumbai), Vashi (Navi Mumbai) and Hyderabad, and online. It offers 300+ hours of training on 35+ industry tools, 50+ live projects, unique modules such as Programmatic Media Buying, OTT Advertising, Data Analytics and Strategic Management, 10+ certifications including an international certificate from IBMI Berlin, internship assistance before completion and 100% placement assistance.",
     flagshipCrm: "Ai Powered Digital Marketing Post Graduate Program",
+    // Hero facts (Mesa-style chips) and promise tags
+    meta: [["clock", "~12 months incl. internship"], ["mode", "Classroom & online"], ["pin", "Andheri · Vashi · Hyderabad"]],
+    tags: ["AI in every module", "50+ live brand projects", "IBMI Berlin certified"],
+    // Curriculum grouped into 4 stages (scroll-stacking cards). Module numbers refer to `modules` below (0-based).
+    stages: [
+      { title: "Foundations & your first website", line: "Think like a marketer, build your own website and put AI to work from week one.", mods: [0, 1, 6], tools: ["WordPress", "ChatGPT", "Gemini", "Canva"], outcome: "Your own live website", cert: "cert-website-development.webp" },
+      { title: "Get found & drive paid growth", line: "Rank on Google, get recommended by AI answers, and run real Google and Meta campaigns.", mods: [2, 7, 3, 4], tools: ["Search Console", "SEMrush", "Ahrefs", "Google Ads", "Meta Ads Manager"], outcome: "Live SEO + ad campaigns" },
+      { title: "Audiences, media & advanced advertising", line: "Content, social, email and WhatsApp — then programmatic and OTT with industry guest trainers.", mods: [5, 8, 9, 10], tools: ["Meta Business Suite", "Mailchimp", "WhatsApp Business", "DSPs"], outcome: "A full media plan for a brand" },
+      { title: "Data, brand strategy & career launch", line: "Dashboards, brand and strategic management, then your portfolio, mock interviews and placement drives.", mods: [11, 12, 13], tools: ["Advanced Excel", "Power BI", "Tableau", "GA4", "Looker Studio"], outcome: "Portfolio + IBMI Berlin certificate", cert: "cert-brand-management.webp" },
+    ],
+    // Brand projects as case cards
+    cases: [
+      { brand: "Tata Motors", kind: "SEO case study", brief: "Why do some automobile pages rank on page one and others don't?", you: "Audit on-page, off-page and technical SEO from the brand's case study, then rank a live website of your own.", skills: ["Keyword research", "Technical SEO", "Content"], tone: "#1f4e8c" },
+      { brand: "Citroën", kind: "Media planning", brief: "Plan a launch for a car brand entering a crowded Indian market.", you: "Build a complete media plan — audiences, channels, budget split and KPIs — with a trainer reviewing every step.", skills: ["Strategy", "Budgeting", "Media mix"], tone: "#8c2a2a" },
+      { brand: "Cadbury & Netflix", kind: "Programmatic", brief: "How do big brands buy the right audience at the right moment, automatically?", you: "Work through programmatic and OTT projects with guest trainers from the programmatic industry.", skills: ["DSPs", "Audience strategy", "OTT"], tone: "#4b2a7a" },
+    ],
     glance: [["Training", "300+ hours"], ["Tools", "35+ industry tools"], ["Live projects", "50+"], ["Certifications", "10+ incl. Google & IBMI Berlin"], ["Placement", "100% assistance · 96% placed"], ["Format", "Classroom & online"]],
     who: ["Graduates and final-year students who want a high-growth career", "Students who want an early start right after 12th", "Working professionals switching into marketing", "Business owners and freelancers who want to grow online"],
     unique: ["Programmatic Media Buying", "OTT Advertising", "Data Analytics", "Strategic Management", "Website Development", "E-commerce & Brand Management", "AEO & GEO (AI search)"],
@@ -474,16 +493,16 @@ export const QUIZ = {
    `uploadDate` is needed for Google video results once a real video is added.
 ------------------------------------------------------------------- */
 export const VIDEOS = {
-  home: { title: "Why 10,000+ students chose Digifine", duration: "1:30", speaker: "Siddharth Mehta · CEO", photo: "ceo-siddharth-mehta.webp", youtube: "", mp4: "", uploadDate: "",
+  home: { hook: ["10,000+ careers.", "Yours is next."], title: "Why 10,000+ students chose Digifine", duration: "1:30", speaker: "Siddharth Mehta · CEO", photo: "ceo-siddharth-mehta.webp", youtube: "", mp4: "", uploadDate: "",
     chapters: ["Our 3 schools", "How classes work", "Placements"],
     reel: [["10,000+", "students trained across Mumbai, Navi Mumbai & Hyderabad"], ["3 schools", "Marketing · Design · Tech — every program powered by AI"], ["80% practical", "live projects, corporate simulation and real brand briefs"], ["96%", "of eligible students placed — highest package 12 LPA"]] },
   programs: { title: "Which Digifine program fits you?", duration: "2:00", speaker: "Senior career counsellor", youtube: "", mp4: "", uploadDate: "",
     chapters: ["Marketing", "Design", "Tech"],
     reel: [["22 programs", "across 3 schools — from 3-month certificates to an MBA"], ["School of Marketing", "AI-powered PG, MBA & graduate programs"], ["School of Design", "graphic design, video, UI/UX and multimedia"], ["School of Tech", "data analytics, data science, AI and full stack"]] },
-  placements: { title: "Hear it from our placed students", duration: "1:45", speaker: "Digifine alumni", photo: "placed/heer-shah-viacom18.webp", pos: "center", youtube: "", mp4: "", uploadDate: "",
+  placements: { hook: ["96% placed.", "Hear it from them."], title: "Hear it from our placed students", duration: "1:45", speaker: "Digifine alumni", photo: "placed/heer-shah-viacom18.webp", pos: "center", youtube: "", mp4: "", uploadDate: "",
     chapters: ["Interview prep", "Job drives", "First day"],
     reel: [["96%", "of eligible students placed"], ["12 LPA", "highest package · 4.9 LPA average"], ["Viacom18 · Kinnect · Mob Avenue", "and many more hiring partners"], ["Lifetime support", "placement help continues after your last class"]] },
-  about: { title: "A message from our CEO", duration: "1:15", speaker: "Siddharth Mehta · CEO", photo: "ceo-siddharth-mehta.webp", youtube: "", mp4: "", uploadDate: "",
+  about: { hook: ["20% theory.", "80% practical."], title: "A message from our CEO", duration: "1:15", speaker: "Siddharth Mehta · CEO", photo: "ceo-siddharth-mehta.webp", youtube: "", mp4: "", uploadDate: "",
     chapters: ["Our vision", "20/80 method", "Recognition"],
     reel: [["Our vision", "empower millions with AI-powered digital skills"], ["20% theory", "80% practical — simulation-based learning"], ["Recognised", "NSDC · Skill India · ISO certified · IBMI Berlin"], ["10,000+", "careers launched so far"]] },
   campuses: { title: "Take a 60-second campus tour", duration: "1:00", speaker: "Campus walkthrough", photo: "campus.webp", pos: "center", youtube: "", mp4: "", uploadDate: "",
@@ -494,11 +513,44 @@ export const VIDEOS = {
     reel: [["1 call", "a senior counsellor understands your goals"], ["Free demo", "sit in a live class at your nearest campus"], ["Clear fees", "EMI options and batch dates — no surprises"], ["Same day", "we usually call back within the hour"]] },
   resources: { title: "How to choose the right course", duration: "1:20", speaker: "Digifine career team", youtube: "", mp4: "", uploadDate: "",
     chapters: ["Your goal", "Your budget", "Your timeline"], reel: [["Honest guides", "on courses, careers and salaries"], ["Compare", "fees, duration and outcomes"], ["Ask us", "free one-to-one career advice"], ["Updated", "for 2026 hiring trends"]] },
-  "digital-marketing": { title: "Inside the AI-Powered PG in Digital Marketing", duration: "1:50", speaker: "Lead trainer, School of Marketing", youtube: "", mp4: "", uploadDate: "", chapters: ["Curriculum", "Live projects", "Certificates"] },
+  "digital-marketing": { hook: ["Marketing changed.", "Did your skills?"], title: "Inside the AI-Powered PG in Digital Marketing", duration: "1:50", speaker: "Lead trainer, School of Marketing", youtube: "", mp4: "", uploadDate: "", chapters: ["Curriculum", "Live projects", "Certificates"] },
   "mba-digital-marketing": { title: "The MBA in Digital Marketing in 90 seconds", duration: "1:30", speaker: "Program director", youtube: "", mp4: "", uploadDate: "", chapters: ["Classroom", "Dubai visit", "Residency"] },
   "multimedia-animation": { title: "Student showreel: Multimedia & Animation", duration: "1:10", speaker: "Student work", youtube: "", mp4: "", uploadDate: "", chapters: ["Software", "Showreel", "Behance portfolio"] },
   "graphic-design-video": { title: "From first sketch to a pro portfolio", duration: "1:20", speaker: "Design faculty", youtube: "", mp4: "", uploadDate: "", chapters: ["Design", "Video editing", "Portfolio"] },
   "ui-ux-design": { title: "How you'll design real apps in Figma", duration: "1:15", speaker: "UX mentor", youtube: "", mp4: "", uploadDate: "", chapters: ["Research", "Figma", "Case studies"] },
   "data-science-ai": { title: "Data analytics with Gen AI — a class preview", duration: "1:40", speaker: "Data science trainer", youtube: "", mp4: "", uploadDate: "", chapters: ["Python & SQL", "Dashboards", "Gen AI"] },
   "full-stack-development": { title: "Build and ship your first web app", duration: "1:25", speaker: "Full stack mentor", youtube: "", mp4: "", uploadDate: "", chapters: ["Frontend", "Backend", "Deploy"] },
+};
+
+/* ------------------------------------------------------------------
+   SAMPLE CONTENT so the new sections can be previewed. Every item marked
+   sample: true shows a small "Sample" tag on the page. Replace with real
+   details (and set sample: false) before going live.
+------------------------------------------------------------------- */
+export const TRAINERS = [
+  { name: "Trainer name", role: "Lead trainer · Performance marketing", photo: "stock/trainer-1.webp", creds: ["12+ years in agencies & brands", "Google & Meta ad specialist", "Trained 2,000+ students"], brands: ["Brand", "Brand"], sample: true },
+  { name: "Trainer name", role: "SEO, AEO & content", photo: "stock/trainer-2.webp", creds: ["10+ years in search", "Ran SEO for national brands", "Speaker at marketing events"], brands: ["Brand", "Brand"], sample: true },
+  { name: "Trainer name", role: "Programmatic & OTT (guest)", photo: "stock/trainer-3.webp", creds: ["Programmatic lead at a media agency", "Campaigns for FMCG & OTT brands", "Industry guest trainer"], brands: ["Brand", "Brand"], sample: true },
+  { name: "Trainer name", role: "Data analytics & strategy", photo: "stock/trainer-4.webp", creds: ["8+ years in marketing analytics", "Power BI & Tableau expert", "Ex-consulting"], brands: ["Brand", "Brand"], sample: true },
+];
+
+// "A day at Digifine" — VERIFY the timings and activities match a real batch day.
+export const DAY = [
+  ["10:00 am", "Concept class", "Short, sharp theory with real brand examples — why a campaign worked, not just how.", "stock/day-class.webp"],
+  ["11:30 am", "Tool lab", "Hands-on in Google Ads, Meta Ads Manager, GA4 or WordPress, with the trainer at your desk.", "stock/lab.webp"],
+  ["2:00 pm", "Live brand project", "Teams work on a real brief — a media plan, an SEO audit or an ad campaign — and present it.", "stock/team.webp"],
+  ["4:00 pm", "Mentor & career hour", "Portfolio reviews, mock interviews and placement prep with the placement team.", "stock/mentor.webp"],
+];
+
+export const ADMISSIONS = {
+  required: [["12th pass, any stream", "Graduates, final-year students and working professionals are welcome too."], ["Basic computer skills", "If you can use email and a browser, you can start."]],
+  bonus: ["An Instagram page, blog or YouTube channel you've grown", "Any marketing, sales or freelancing experience", "Interest in brands, content or data", "Your own laptop (recommended)"],
+  steps: [["Free counselling call", "Tell us your goals; we suggest the right program.", "15 minutes"], ["Demo class", "Sit in a live class at your nearest campus or online.", "1 hour"], ["Choose batch & fee plan", "Pick weekday or weekend, campus or online, and an EMI plan.", "Same day"], ["Enrol & onboard", "Get your timetable, tools access and welcome kit.", "Before day one"]],
+  // VERIFY — SAMPLE batch schedule
+  batches: [["Andheri (Mumbai)", "Weekday", "Mon–Fri", "Mumbai — Andheri"], ["Andheri (Mumbai)", "Weekend", "Sat–Sun", "Mumbai — Andheri"], ["Vashi (Navi Mumbai)", "Weekday", "Mon–Fri", "Navi Mumbai — Vashi"], ["Hyderabad", "Weekend", "Sat–Sun", "Hyderabad"], ["Online", "Weekend", "Sat–Sun", "Online / not sure"]],
+  finance: [
+    { title: "EMI options", text: "Spread the fee over easy monthly instalments. Ask a counsellor for the current plans.", sample: false },
+    { title: "Early-bird offer", text: "Reserve your seat before the batch fills to lock in the early-bird fee.", sample: true },
+    { title: "Merit scholarship", text: "For students with strong academics or a standout portfolio.", sample: true },
+  ],
 };

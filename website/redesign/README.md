@@ -20,6 +20,19 @@ cd dist && python3 -m http.server 8765   # preview at http://localhost:8765
 
 Home · All programs (filterable) · 7 program pages (Digital Marketing, MBA in Digital Marketing, Graphic Design & Video, Multimedia & Animation, UI/UX, Data Science & AI, Full Stack) · Placements · Why Digifine · Campuses + Andheri, Vashi and Hyderabad pages · Contact · Guides + 3 articles · Thank-you · Privacy · Terms · 404.
 
+## Program page layout (from the Mesa and Zenith references, adapted)
+
+Any program with `stages` in `PROGRAM_PAGES` uses the long-form layout. For now that is only Digital Marketing; add `meta`, `tags`, `stages` and `cases` to another program to switch it over. Sections, in order:
+1. Hero facts (duration, mode, campus, next batch), promise tags and a "Certified & recognised by" strip.
+2. The reel, with a bold hook caption on its cover (`hook` in `VIDEOS`).
+3. Outcomes panel: a quote, the numbers and a gated "Download placement report" button.
+4. Photo banners with 4 fact tiles each.
+5. Scroll-stacking 4-stage curriculum. Each stage shows module, topic and tool counts and an outcome.
+6. Live brand project case cards, trainer cards and "A day at Digifine".
+7. Admissions: who can apply, 4 steps, countdown, batch table (every row has a "Reserve a seat" form), and financing.
+
+A scrolling announcement ticker runs at the top of every page.
+
 ## Hero videos (top of every main page)
 
 Every main page opens with the message on the left and a short **vertical 9:16 reel** on the right (the same video you post on Instagram Reels or YouTube Shorts). Under the video are its chapters, a "Get the brochure" button and an "Ask on WhatsApp" button. A quick enquiry bar (name, mobile, program, campus) sits right under the hero.
@@ -79,6 +92,14 @@ Every main page opens with the message on the left and a short **vertical 9:16 r
 - [ ] **Proof for every number** (10,000+ trained, 96% placed, 12 LPA highest, 4.9 LPA average). ASCI expects advertisers to hold records that support claims like these.
 - [ ] The current site says both "100% assured placement" and "100% placement assistance", and also "in-hand offer letter on day 1". This site uses *assistance* only. Keep it consistent.
 - [ ] Old blog posts (`/blog/<slug>`) and the careers/job board: either migrate them or add redirects. Only `/blog` → `/resources/` is mapped now.
+- [ ] **Sample content.** It shows a yellow "Sample" tag on the page; replace it, then set `sample: false`:
+  - trainer cards (`TRAINERS` in `src/data.mjs`): real names, photos, roles and credentials;
+  - the batch table (`ADMISSIONS.batches`);
+  - the early-bird and merit scholarship cards (`ADMISSIONS.finance`).
+- [ ] **Next batch date:** `SITE.nextBatchDate` is a sample (2027-01-11). It drives the ticker, the hero "Next batch" chip, the countdown and the batch table. Set the real date, or `""` to hide them all.
+- [ ] **Stock photos** (`src/assets/img/stock/`, free Unsplash images) are placeholders for the "A day at Digifine" timeline, the photo banners and the trainer cards. Replace them with real classroom and trainer photos; they will convert far better.
+- [ ] **"A day at Digifine"** (`DAY`): check that the timings and activities match a real batch day.
+- [ ] **"Download placement report"** opens a lead form. Have a real report (PDF) ready for counsellors to send, or change the button text.
 - [ ] Privacy and Terms text: review with your legal adviser.
 - [ ] Add campus/classroom photos and trainer profiles when available. Real photos raise trust and conversion.
 

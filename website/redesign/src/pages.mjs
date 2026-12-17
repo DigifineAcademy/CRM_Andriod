@@ -1,4 +1,4 @@
-import { SITE, CAMPUSES, PROGRAMS, PROGRAM_PAGES, TRACKS, TESTIMONIALS, HIRING_PARTNERS, HOME_FAQS, TOOLS_MARQUEE, STATS, PLACED, ACCREDITATIONS, VIDEOS } from "./data.mjs";
+import { SITE, CAMPUSES, PROGRAMS, PROGRAM_PAGES, TRACKS, TESTIMONIALS, HIRING_PARTNERS, HOME_FAQS, TOOLS_MARQUEE, STATS, PLACED, ACCREDITATIONS, VIDEOS, TRAINERS, DAY, ADMISSIONS } from "./data.mjs";
 import { page, esc, ICON, leadForm, faqBlock, ctaBand, marquee, crumbs, crumbSchema, faqSchema, courseSchema, campusSchema, WA_DEFAULT, wa, logoMarquee, heroVideo, videoSchema, quickBar } from "./layout.mjs";
 
 const ART = {
@@ -50,6 +50,95 @@ const testimonialsOrDemo = () => TESTIMONIALS.length
         <div class="tile grad"><div class="ico">${ICON.infinity}</div><h3>Support after the course</h3><p>Keep getting placement help when you finish.</p></div>
       </div>
     </div></div></section>`;
+
+
+/* ===================== Reference-inspired blocks (Mesa / Zenith patterns, Digifine content) ===================== */
+const SVG = {
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  mode: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+};
+const sampleTag = (on) => (on ? '<span class="sample-tag" title="Sample content — replace before launch">Sample</span>' : "");
+const nextBatchLabel = () => SITE.nextBatchDate ? new Date(SITE.nextBatchDate + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+const countdown = (label = "Next batch starts in") => SITE.nextBatchDate ? `<div class="countdown" data-countdown="${SITE.nextBatchDate}" hidden><span class="cd-l">${SVG.clock}${esc(label)}</span><span class="cd-v"><b data-d>00</b>d <b data-h>00</b>h <b data-m>00</b>m <b data-s>00</b>s</span></div>` : "";
+
+// Mesa-style hero facts: chips with icons + promise tags + countdown
+const heroFacts = (P) => P.meta ? `<div class="hero-meta">${P.meta.map(([i, t]) => `<span>${SVG[i] || ""}${esc(t)}</span>`).join("")}${SITE.nextBatchDate ? `<span>${SVG.cal}Next batch: ${nextBatchLabel()}</span>` : ""}</div>
+  ${P.tags ? `<div class="hero-tags">${P.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}` : "";
+const trustStrip = () => `<div class="trust-strip"><span>Certified &amp; recognised by</span>${ACCREDITATIONS.map((a) => `<img src="/assets/img/logos/${a.logo}.png" alt="${esc(a.note)}" height="34" loading="lazy">`).join("")}<em>ISO certified</em><em>IBMI Berlin</em><em>Google</em></div>`;
+
+// Outcomes panel: quote + numbers + gated placement report (lead magnet)
+const outcomesPanel = () => `<section class="section tight"><div class="wrap"><div class="outcomes reveal">
+  <div class="oc-text">
+    <span class="eyebrow">Career outcomes</span>
+    <blockquote>“We bridge the academia–industry divide through simulation-based learning — real projects instead of rote theory.”<cite>Siddharth Mehta, CEO</cite></blockquote>
+    <div class="oc-stats">${STATS.map((x) => `<div><strong data-count="${x.n}" data-suffix="${x.suffix}">${fmt(x.n)}${x.suffix}</strong><span>${esc(x.label)}</span></div>`).join("")}</div>
+    <div class="hero-ctas"><a class="btn btn-lime" href="#" data-open-modal="placement_report" data-title="Get the Digifine placement report">${SVG.dl} Download placement report</a><a class="btn btn-ghost" href="/placements.html" style="color:#fff">See where students work ${ICON.arrow}</a></div>
+  </div>
+  <div class="oc-fan" aria-hidden="true">${PLACED.slice(0, 3).map((p) => `<img src="/assets/img/placed/${p.img}.webp" alt="" loading="lazy" width="216" height="384">`).join("")}</div>
+</div></div></section>`;
+
+// Full-width photo banner with 4 glass fact tiles (Mesa pattern)
+const photoBanner = ({ img, eyebrow, title, tiles, cta, modal = "brochure", course = "" }) => `<section class="section tight"><div class="wrap"><div class="pbanner reveal" style="--img:url('/assets/img/${img}')">
+  <div class="pb-inner">
+    <span class="pb-eyebrow">${esc(eyebrow)}</span>
+    <h2>${title}</h2>
+    <div class="pb-tiles">${tiles.map(([b, sm]) => `<div><b>${esc(b)}</b><span>${esc(sm)}</span></div>`).join("")}</div>
+    <a class="btn btn-lime" href="#" data-open-modal="${modal}" data-course="${esc(course)}" data-title="${esc(cta)}">${esc(cta)} ${ICON.arrow}</a>
+  </div>
+</div></div></section>`;
+
+// Zenith-style scroll-stacking curriculum: sticky stage list + stacked cards
+const stageStack = (P, flagship) => P.stages ? `<section class="section dark stages-sec" id="curriculum"><div class="wrap">
+  <div class="section-head center"><span class="eyebrow">The curriculum</span><h2>${P.modules.length} modules. 4 stages. <span class="serif grad-text">One job-ready you.</span></h2><p class="lead">Every stage ends with something real you can show an employer.</p></div>
+  <div class="stages">
+    <ol class="stage-nav">${P.stages.map((st, i) => `<li><a href="#stage-${i + 1}" data-stage="${i}"><small>Stage ${i + 1}</small>${esc(st.title)}</a></li>`).join("")}</ol>
+    <div class="stage-cards">${P.stages.map((st, i) => {
+      const mods = st.mods.map((m) => P.modules[m]);
+      const topics = mods.reduce((n, [, t]) => n + t.length, 0);
+      return `<article class="stage" id="stage-${i + 1}" style="--k:${i}">
+        <header><span class="st-n">${i + 1}</span><div><h3>${esc(st.title)}</h3><p>${esc(st.line)}</p></div>
+          <div class="st-count"><div><b>${mods.length}</b><span>Modules</span></div><div><b>${topics}</b><span>Topics</span></div><div><b>${st.tools.length}</b><span>Tools</span></div></div></header>
+        <div class="st-mods">${mods.map(([m, items]) => `<div class="st-mod"><h4><i></i>${esc(m)}</h4><ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}</div>
+        <footer><div class="st-tools"><span>Tools</span>${st.tools.map((t) => `<em>${esc(t)}</em>`).join("")}</div><div class="st-out">${st.cert ? `<img src="/assets/img/${st.cert}" alt="" width="42" height="59" loading="lazy">` : ""}<span><small>Stage outcome</small>${esc(st.outcome)}</span></div></footer>
+      </article>`;
+    }).join("")}</div>
+  </div>
+  <p class="center" style="margin-top:34px"><button class="btn btn-lime" type="button" data-open-modal="syllabus" data-course="${esc(flagship.crm)}" data-title="Get the detailed syllabus PDF">Get the detailed syllabus ${ICON.arrow}</button></p>
+</div></section>` : "";
+
+// Brand project case cards
+const caseCards = (P) => P.cases ? `<section class="section"><div class="wrap">
+  <div class="section-head split"><div><span class="eyebrow">Live brand projects</span><h2>Real briefs. <span class="serif grad-text">Real brands.</span></h2></div><p class="lead" style="max-width:420px">You learn the way agencies work: a brief, a deadline and a presentation.</p></div>
+  <div class="cases">${P.cases.map((c) => `<article class="case reveal" style="--tone:${c.tone}"><div class="case-top"><span>${esc(c.kind)}</span><h3>${esc(c.brand)}</h3></div><div class="case-body"><small>The brief</small><p class="case-brief">${esc(c.brief)}</p><small>What you do</small><p>${esc(c.you)}</p><div class="chips">${c.skills.map((k) => `<span class="chip">${esc(k)}</span>`).join("")}</div></div></article>`).join("")}</div>
+</div></section>` : "";
+
+const trainersBlock = () => `<section class="section cream"><div class="wrap">
+  <div class="section-head split"><div><span class="eyebrow">Your trainers</span><h2>Taught by people who <span class="serif grad-text">do the work.</span></h2></div><a class="link-arrow" href="#" data-open-modal="demo" data-title="Meet a trainer in a free demo class">Meet them in a demo class ${ICON.arrow}</a></div>
+  <div class="trainers">${TRAINERS.map((t) => `<article class="trainer reveal">${sampleTag(t.sample)}<img src="/assets/img/${t.photo}" alt="" loading="lazy" width="300" height="300"><div class="tr-body"><h3>${esc(t.name)}</h3><p class="tr-role">${esc(t.role)}</p><ul>${t.creds.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div></article>`).join("")}</div>
+</div></section>`;
+
+const dayBlock = () => `<section class="section"><div class="wrap">
+  <div class="section-head center"><span class="eyebrow">A glimpse inside</span><h2>A day at <span class="serif grad-text">Digifine.</span></h2><p class="lead">This isn't a lecture hall. Here's what a typical classroom day looks like.</p></div>
+  <div class="day">${DAY.map(([t, h, d, img], i) => `<article class="day-item reveal" style="--i:${i}"><div class="day-img" style="--img:url('/assets/img/${img}')"></div><div class="day-txt"><span class="day-t">${esc(t)}</span><h3>${esc(h)}</h3><p>${esc(d)}</p></div></article>`).join("")}</div>
+</div></section>`;
+
+// Admissions: eligibility, steps, batches (each row is a lead), financing
+const admissionsBlock = (flagship) => `<section class="section dark" id="admissions"><div class="wrap">
+  <div class="section-head split"><div><span class="eyebrow">Admissions</span><h2>How to join <span class="serif grad-text">the next batch.</span></h2></div>${countdown()}</div>
+  <div class="adm-grid">
+    <div class="adm-card"><h3>Who can apply</h3><ul class="adm-req">${ADMISSIONS.required.map(([h, d]) => `<li><b>${esc(h)}</b><span>${esc(d)}</span></li>`).join("")}</ul><p class="adm-note">No marketing background? <b>That's fine</b> — most students start from zero.</p></div>
+    <div class="adm-card"><h3>Bonus points for</h3><ul class="adm-bonus">${ADMISSIONS.bonus.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>
+  </div>
+  <ol class="adm-steps">${ADMISSIONS.steps.map(([h, d, t], i) => `<li><span class="as-n">${i + 1}</span><h4>${esc(h)}</h4><p>${esc(d)}</p><small>${esc(t)}</small></li>`).join("")}</ol>
+  <div class="batches">${sampleTag(true)}
+    <div class="b-head"><h3>Upcoming batches</h3><p>Seats are limited per batch so every student gets trainer time.</p></div>
+    <table><thead><tr><th>Campus</th><th>Batch</th><th>Days</th><th>Starts</th><th></th></tr></thead><tbody>${ADMISSIONS.batches.map(([c, b, d, campus]) => `<tr><td>${esc(c)}</td><td>${esc(b)}</td><td>${esc(d)}</td><td>${nextBatchLabel() || "Ask us"}</td><td><a class="btn btn-lime btn-sm" href="#" data-open-modal="batch" data-course="${esc(flagship.crm)}" data-title="Reserve a seat — ${esc(c)} ${esc(b.toLowerCase())} batch">Reserve a seat</a></td></tr>`).join("")}</tbody></table>
+  </div>
+  <div class="finance">${ADMISSIONS.finance.map((f) => `<div class="fin">${sampleTag(f.sample)}<h4>${esc(f.title)}</h4><p>${esc(f.text)}</p></div>`).join("")}<div class="fin fin-cta"><h4>Know your fee in one call</h4><p>Fees depend on the program, campus and batch.</p><a class="btn btn-light btn-sm" href="#" data-open-modal="fees" data-course="${esc(flagship.crm)}" data-title="Get the current fee & EMI plans">Get fee &amp; EMI details ${ICON.arrow}</a></div></div>
+</div></section>`;
 
 const partners = () => HIRING_PARTNERS.length ? logoMarquee(HIRING_PARTNERS, "Our alumni work with brands like") : "";
 
@@ -111,7 +200,9 @@ ${partners()}
   </div>
 </div></section>
 
+${outcomesPanel()}
 ${placedWall()}
+${photoBanner({ img: "stock/students.webp", eyebrow: "How we teach", title: "20% theory. 80% practical. <span class=\"serif\">100% job-focused.</span>", tiles: [["Live projects", "real brand briefs"], ["Corporate simulation", "work like an agency"], ["AI in every program", "tools employers use"], ["Small batches", "trainer time for everyone"]], cta: "Book a free demo class", modal: "demo" })}
 
 <section class="section dark" style="overflow:hidden"><div class="wrap">
   <div class="section-head"><span class="eyebrow">How it works</span><h2>From first call to <span class="serif">first offer.</span></h2></div>
@@ -175,6 +266,8 @@ ${placedWall()}
   </div>
 </div></section>
 
+${trainersBlock()}
+${dayBlock()}
 ${testimonialsOrDemo()}
 ${marquee(TOOLS_MARQUEE, "Tools you'll master")}
 
@@ -247,7 +340,9 @@ export function programPage(slug) {
     <span class="eyebrow">${esc(TRACKS[P.track].name)}</span>
     <h1>${P.h1[0]} <br>${P.h1[1]} <span class="serif grad-text">${P.h1[2]}</span></h1>
     <p class="lead">${esc(P.title)} — classroom batches at Andheri, Vashi and Hyderabad, with AI tools, live projects and 100% placement assistance.</p>
+    ${heroFacts(P)}
     <div class="hero-ctas" style="margin-top:28px"><a class="btn btn-primary" href="#" data-open-modal="brochure" data-course="${esc(flagship.crm)}" data-title="Download the ${esc(name)} brochure">Download brochure ${ICON.arrow}</a><a class="btn btn-wa" href="${wa(`Hi Digifine! I'm interested in ${flagship.title}. Please share fees and next batch dates.`)}" target="_blank" rel="noopener" data-loc="program-hero">${ICON.wa.replace("<svg", '<svg width="18" height="18"')} WhatsApp for fees</a></div>
+    ${P.meta ? trustStrip() : ""}
     <p class="updated">Updated ${new Date(SITE.updated).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</p>
   </div>
   ${heroVideo(VIDEOS[slug], { reel: P.glance.slice(0, 4).map(([k, v]) => [v, k]), course: flagship.crm, cta: "Get the brochure & fees", waText: `Hi Digifine! I watched the ${name} video. Please share fees and next batch dates.` })}
@@ -263,12 +358,14 @@ ${quickBar({ course: flagship.crm, form: "program_bar", title: `Get ${name} fees
     <ul class="checks">${P.who.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>
     ${P.unique ? `<h2 style="margin-top:56px">What makes it different</h2><div class="chips unique">${P.unique.map((u) => `<span class="chip">✦ ${esc(u)}</span>`).join("")}</div>` : ""}
 
+    ${P.stages ? "" : `
     <h2 style="margin-top:56px" id="curriculum">Curriculum</h2>
     <p class="muted">The full module list for the ${esc(flagship.title)}. Other programs on this page cover a focused subset — ask a counsellor for the exact syllabus of each.</p>
     <div class="acc">${P.modules.map(([m, items], i) => `<details${i === 0 ? " open" : ""}><summary><span class="n">${String(i + 1).padStart(2, "0")}</span>${esc(m)}</summary><div class="body"><ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div></details>`).join("")}</div>
     <p style="margin-top:22px"><button class="btn btn-dark" type="button" data-open-modal="syllabus" data-course="${esc(flagship.crm)}" data-title="Get the detailed syllabus PDF">Get the detailed syllabus ${ICON.arrow}</button></p>
 
     ${projectsBlock(P)}
+    `}
 
     <h2 style="margin-top:56px">Tools you'll learn</h2>
     <div class="chips">${P.tools.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>
@@ -289,8 +386,19 @@ ${quickBar({ course: flagship.crm, form: "program_bar", title: `Get ${name} fees
   </aside>
 </div></section>
 
+${P.stages ? `
+${outcomesPanel()}
+${photoBanner({ img: "stock/class.webp", eyebrow: "Learn by doing", title: "80% practical. Every class <span class=\"serif\">ends with work you can show.</span>", tiles: [["300+ hours", "of classroom training"], ["35+ tools", "used hands-on"], ["50+ projects", "live & case-based"], ["10+ certificates", "incl. IBMI Berlin"]], cta: "Download the brochure", course: flagship.crm })}
+${stageStack(P, flagship)}
+${caseCards(P)}
+${trainersBlock()}
+${photoBanner({ img: "stock/hire.webp", eyebrow: "Career prep", title: "We don't stop at the certificate. <span class=\"serif\">We get you hired.</span>", tiles: [["Portfolio", "resume & LinkedIn makeover"], ["Mock interviews", "with industry panels"], ["Internship", "assistance before completion"], ["Placement drives", "96% placement rate"]], cta: "Talk to the placement team", modal: "placement", course: flagship.crm })}
+${placedWall("Our digital marketing graduates, <span class=\"serif grad-text\">placed.</span>", true)}
+${dayBlock()}
 ${compareBlock(P, name)}
-${P.track === "marketing" ? placedWall("Our digital marketing graduates, <span class=\"serif grad-text\">placed.</span>", true) : ""}
+${admissionsBlock(flagship)}` : `
+${compareBlock(P, name)}
+${P.track === "marketing" ? placedWall("Our digital marketing graduates, <span class=\"serif grad-text\">placed.</span>", true) : ""}`}
 ${partners()}
 
 <section class="section"><div class="wrap">

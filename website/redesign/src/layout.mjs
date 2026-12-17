@@ -110,10 +110,22 @@ const megaMenu = () => {
   </div>`;
 };
 
+const tickerItems = () => {
+  const d = SITE.nextBatchDate ? new Date(SITE.nextBatchDate + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long" }) : "";
+  return [
+    d ? `<b>Next batch starts ${esc(d)}</b> — limited seats` : "<b>Admissions open</b> for the next batch",
+    "Andheri · Vashi · Hyderabad · Online",
+    "Free demo class every week",
+    "96% placement rate · 12 LPA highest package",
+    "IBMI Berlin international certification",
+    "EMI options available",
+  ];
+};
+
 export function header(active) {
   const a = (href, label, key) => `<a href="${href}"${active === key ? ' aria-current="page"' : ""}>${label}</a>`;
   return `<a class="skip" href="#main">Skip to content</a>
-<div class="announce"><span class="dot"></span>${SITE.nextBatch ? `New batches start ${esc(SITE.nextBatch)} — seats are limited.` : "Admissions open for new batches in Mumbai, Navi Mumbai & Hyderabad."}<a href="#" data-open-modal="announce" data-title="Reserve your seat in the next batch">Reserve a seat →</a></div>
+<div class="announce ticker" role="region" aria-label="Announcements"><div class="ticker-track">${[0, 1].map((k) => `<div class="ticker-set"${k ? ' aria-hidden="true"' : ""}>${tickerItems().map((t) => `<span>${t}</span>`).join("")}</div>`).join("")}</div><a class="ticker-cta" href="#" data-open-modal="announce" data-title="Reserve your seat in the next batch">Reserve a seat →</a></div>
 <header class="header">
   <div class="wrap">
     <a class="logo" href="/" aria-label="${esc(SITE.name)} — home"><img src="/assets/img/logo-dark.png" alt="D.A.D.E — Digifine Academy of Digital Education" width="196" height="54"></a>
@@ -266,6 +278,7 @@ export function heroVideo(v, { reel = v.reel || [], course = "", cta = "Get the 
   <div class="hvid-frame">
     <div class="hvid-poster${img ? " has-img" : ""}"${img ? ` style="--img:url('${img}')${v.pos ? `;--pos:${v.pos}` : ""}"` : ""}>
       <span class="hvid-chip"><i></i> Reel · ${esc(v.duration)}</span>
+      ${v.hook ? `<div class="hvid-hook" aria-hidden="true">${v.hook.map((l) => `<span>${esc(l)}</span>`).join("")}</div>` : ""}
       <button class="hvid-play" type="button" aria-label="Play video: ${esc(v.title)} (${esc(v.duration)})">${PLAY}</button>
       <div class="hvid-cap"><b>${esc(v.title)}</b><span>${esc(v.speaker || "")}</span></div>
     </div>

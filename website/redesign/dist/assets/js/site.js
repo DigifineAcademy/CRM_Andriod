@@ -235,3 +235,33 @@
     var r = box.querySelector("[data-replay]"); if (r) r.addEventListener("click", startReel);
   });
 })();
+
+/* ---------- Next-batch countdown + curriculum stage highlight ---------- */
+(function () {
+  document.querySelectorAll("[data-countdown]").forEach(function (el) {
+    var end = new Date(el.dataset.countdown + "T09:00:00+05:30").getTime();
+    function pad(n) { return (n < 10 ? "0" : "") + n; }
+    function tick() {
+      var s = Math.floor((end - Date.now()) / 1000);
+      if (s <= 0) { el.hidden = true; return; }
+      el.hidden = false;
+      el.querySelector("[data-d]").textContent = pad(Math.floor(s / 86400));
+      el.querySelector("[data-h]").textContent = pad(Math.floor(s % 86400 / 3600));
+      el.querySelector("[data-m]").textContent = pad(Math.floor(s % 3600 / 60));
+      el.querySelector("[data-s]").textContent = pad(s % 60);
+      setTimeout(tick, 1000);
+    }
+    tick();
+  });
+  var links = document.querySelectorAll(".stage-nav a"), stages = document.querySelectorAll(".stage");
+  if (links.length) {
+    var raf = 0;
+    var mark = function () {
+      raf = 0; var cur = 0;
+      stages.forEach(function (st, k) { if (st.getBoundingClientRect().top < window.innerHeight * 0.45) cur = k; });
+      links.forEach(function (a, k) { a.classList.toggle("on", k === cur); });
+    };
+    addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(mark); }, { passive: true });
+    mark();
+  }
+})();
