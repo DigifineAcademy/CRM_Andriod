@@ -12,6 +12,7 @@ import { checkDob, dateOnly, personFields, QUALIFICATIONS, recordVisit, todayIst
 import { createConversion, sendConfirmation } from "../lib/enrolment.js";
 import { resolveRange } from "../lib/range.js";
 import { scheduleItem } from "../lib/emi.js";
+import { activeFields, checkExtra, extraInput } from "../lib/form-fields.js";
 
 const uuid = z.string().uuid();
 /** The India date (YYYY-MM-DD) of an instant; visit dates are stored as plain dates. */
@@ -79,7 +80,7 @@ export async function formRoutes(app: FastifyInstance) {
         select: { id: true, name: true }, orderBy: { name: "asc" },
       }),
     ]);
-    return { organization: org.name, branch, channel: p.channel, staffId: p.staffId ?? null, courses, staff, qualifications: QUALIFICATIONS };
+    return { organization: org.name, branch, channel: p.channel, staffId: p.staffId ?? null, courses, staff, qualifications: QUALIFICATIONS, fields: await activeFields("visitor") };
   });
 
   app.post("/public/visitor-form", async (req, reply) => {
@@ -128,8 +129,10 @@ export async function formRoutes(app: FastifyInstance) {
       batchStartDate: z.coerce.date().optional().nullable(), batchName: z.string().trim().max(120).optional().nullable(),
       followupById: uuid.optional().nullable(),
       emiSchedule: z.array(scheduleItem).max(12).optional().nullable(),
+      extra: extraInput,
     }).parse(req.body);
     checkDob(b.dateOfBirth, b.altPhone);
+    const extra = await checkExtra("registration", b.extra);
     if (b.emiMonths > 0 && !b.emiThrough) throw badRequest("EMI_TYPE", "Choose in-house EMI or finance partner");
     if (b.emiMonths > 0 && b.emiThrough === "FINANCE_PARTNER" && !b.financePartner) throw badRequest("PARTNER", "Enter the finance partner's name");
     const staff = [b.salesRepId, b.enrolmentOfficerId, b.followupById].filter(Boolean) as string[];
@@ -163,6 +166,7 @@ export async function formRoutes(app: FastifyInstance) {
       registrationMode: b.registrationMode ?? null, financePartner: b.financePartner ?? null, loanStatus: b.loanStatus ?? null,
       emiSchedule: b.emiThrough === "IN_HOUSE" ? b.emiSchedule ?? null : null,
     });
+    if (extra) await prisma.conversion.update({ where: { id: conv.id }, data: { extra } });
     if (courseId && courseId !== e.courseId) await prisma.enquiry.update({ where: { id: eid }, data: { courseId } });
     // the discussion is kept on the lead too, whether or not the student sees it
     if (b.note) await prisma.note.create({ data: { enquiryId: eid, authorId: ctx.user.id, body: `Registration note${b.noteInEmail ? " (in the student's email)" : " (not in the email)"}: ${b.note}` } });

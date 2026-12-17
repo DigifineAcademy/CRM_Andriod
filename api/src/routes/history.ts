@@ -24,7 +24,7 @@ export const ACTION_LABELS: Record<string, string> = {
   enrolment_status_changed: "Changed an enrolment's status", loan_status_changed: "Changed a loan status",
   emi_schedule_changed: "Changed an EMI schedule", emi_payment_recorded: "Recorded an EMI payment",
   call_list_created: "Made a call list", call_list_reassigned: "Moved pending calls to others", call_list_cancelled: "Cancelled a call list",
-  leads_bulk_assigned: "Reassigned leads in bulk", leads_moved: "Moved someone's leads to others", call_list_viewed: "Opened a call list", calls_report_viewed: "Opened the calls report",
+  leads_bulk_assigned: "Reassigned leads in bulk", form_field_added: "Added a form field", form_field_changed: "Changed a form field", leads_moved: "Moved someone's leads to others", call_list_viewed: "Opened a call list", calls_report_viewed: "Opened the calls report",
 };
 
 /** Filters on the history screen. */

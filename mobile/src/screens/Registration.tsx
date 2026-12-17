@@ -8,7 +8,7 @@ import { useSession } from "../lib/session";
 import { Alert } from "../lib/dialog";
 import { Button, Card, Chips, DateField, Empty, ErrorBox, Field, Loading, SectionTitle, Select, ymd } from "../components/ui";
 import { RangePicker, type Range } from "../components/RangePicker";
-import { CourseMulti, PersonFields, personBody, personFromLead, type Person } from "./VisitorForms";
+import { CourseMulti, ExtraFields, extraBody, extraReady, PersonFields, personBody, personFromLead, useExtraFields, type ExtraValues, type Person } from "./VisitorForms";
 import { colors, space } from "../theme";
 import { EmiEditor, evenRows, rowsBody, rowsReady, type EmiRow } from "./Emi";
 
@@ -35,6 +35,8 @@ export function RegistrationScreen() {
   const [customCourse, setCustomCourse] = useState("");
   const [note, setNote] = useState("");
   const [noteHidden, setNoteHidden] = useState(false);
+  const extraFields = useExtraFields("registration");
+  const [extra, setExtra] = useState<ExtraValues>({});
   const [salesRep, setSalesRep] = useState<string | null>(e.ownerId ?? me?.id ?? null);
   const [officer, setOfficer] = useState<string | null>(me?.id ?? null);
   const [date, setDate] = useState<Date | null>(new Date());
@@ -64,7 +66,7 @@ export function RegistrationScreen() {
     if (!rowsEdited) setRows(months && through === "IN_HOUSE" && balance > 0 ? evenRows(balance, months, date ?? new Date()) : []);
   }, [months, through, balance, date, rowsEdited]);
   const courseReady = courseMode === "one" ? !!courseId : courseMode === "combo" ? comboIds.length >= 2 : !!customCourse.trim();
-  const ready = courseReady && !!salesRep && !!officer && num(fees) > 0 && !!p.email.trim() && !!p.firstName.trim() && !!p.lastName.trim()
+  const ready = courseReady && extraReady(extraFields, extra) && !!salesRep && !!officer && num(fees) > 0 && !!p.email.trim() && !!p.firstName.trim() && !!p.lastName.trim()
     && num(paid) <= net && (!months || (!!through && (through === "IN_HOUSE" ? rowsReady(rows, balance) : !!partner.trim())));
 
   const save = async () => {
@@ -73,7 +75,7 @@ export function RegistrationScreen() {
       const r = await api.post(`/enquiries/${e.id}/registration`, {
         ...personBody(p),
         courseId: courseMode === "one" ? courseId : null, courseIds: courseMode === "combo" ? comboIds : null, customCourse: courseMode === "custom" ? customCourse.trim() : null,
-        note: note.trim() || null, noteInEmail: !noteHidden,
+        note: note.trim() || null, noteInEmail: !noteHidden, extra: extraBody(extraFields, extra),
         salesRepId: salesRep, enrolmentOfficerId: officer, enrolmentDate: date ? ymd(date) : undefined,
         fees: num(fees), discount: num(discount), registrationAmount: num(paid), registrationMode: mode,
         emiMonths: months, emiThrough: months ? through : null, financePartner: through === "FINANCE_PARTNER" ? partner.trim() : null,
@@ -149,6 +151,7 @@ export function RegistrationScreen() {
         <Field label="Batch name" value={batch} onChangeText={setBatch} placeholder="e.g. Weekend batch, Vashi" />
         <Select label="Follow-up credit to" value={followup} onChange={setFollowup} placeholder="Nobody else"
           options={meta.team.filter((u) => u.id !== salesRep).map((u) => ({ value: u.id, label: u.name }))} />
+        {extraFields.length ? <><SectionTitle>More details</SectionTitle><ExtraFields fields={extraFields} value={extra} onChange={setExtra} /></> : null}
         <SectionTitle>Note</SectionTitle>
         <Field label="Note (optional): anything discussed or agreed" value={note} onChangeText={setNote} multiline placeholder="e.g. Weekend batch, laptop arranged by the student" />
         {note.trim() ? (

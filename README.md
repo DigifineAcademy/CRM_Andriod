@@ -120,6 +120,8 @@ Alerts reach a phone within about a minute while the app is open and roughly eve
 | Own leads | Leads a counsellor adds or registers through a visitor form stay with them |
 | Call lists | A counsellor can open and call every lead on their call list, even one someone else owns, while it is on the list |
 | Lead list | Each lead shows when it came in |
+| Form fields | More → Form fields (founder): add your own fields to the visitor form or the registration form (short text, long text, number, date, dropdown, yes/no), required or optional, in any order; hide one without losing answers. They appear in every version of the form, and the answers show on the lead |
+| Moving leads | Team → a person → Move their leads: open (or all) leads, some courses or lead dates, to one person or split equally (assign-leads switch) |
 | Organizations | People in both organizations come back to the one they used last; notifications open in the right organization |
 
 **Email setup (once):** create `crm@adbizit.com` in Google Workspace, turn on 2-Step Verification for it, create an App Password, then add to `api/.env`:

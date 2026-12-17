@@ -77,6 +77,7 @@ const ROUTES: Record<string, [string, string?, Pick?]> = {
 const SKIP = new Set([
   "POST /me/heartbeat", "POST /me/push-token", "POST /notifications/read", "POST /auth/logout",
   "POST /call-lists", "POST /call-lists/:id/reassign", "DELETE /call-lists/:id", "POST /enquiries/bulk-assign", "POST /enquiries/move-owner", "POST /call-lists/preview",
+  "POST /admin/form-fields", "PATCH /admin/form-fields/:id", "POST /admin/form-fields/:id/move",
   "POST /conversions/:id/status", "PATCH /conversions/:id/loan", "PUT /conversions/:id/schedule", "POST /installments/:id/payment",
   "POST /admin/users", "PATCH /admin/users/:id", "POST /data/import", "POST /conversions/:id/resend-email", "POST /auth/check-password",
 ]);

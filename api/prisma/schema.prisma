@@ -358,6 +358,7 @@ model VisitorForm {
   salesRepId     String?
   counsellorId   String?
   visitDate      DateTime  @db.Date
+  extra          Json?     // answers to the founder's own fields: [{ fieldId, label, value }]
   createdById    String?   // staff member; empty when the visitor filled it through a link
   ip             String?
   createdAt      DateTime  @default(now())
@@ -556,6 +557,7 @@ model Conversion {
   courseIds          Json?        // all courses of a combo
   courseLabel        String?      @db.VarChar(300) // how the course reads: "A + B" for a combo, or the custom course typed in
   registrationNote   String?      @db.Text
+  extra              Json?        // answers to the founder's own fields: [{ fieldId, label, value }]
   noteInEmail        Boolean      @default(true)
   batchOrStart       String?
   batchStartDate     DateTime?
@@ -720,4 +722,20 @@ model CallListItem {
   @@unique([callListId, enquiryId])
   @@index([enquiryId, status])
   @@index([callListId, status])
+}
+
+/// A field the founder adds to the visitor or registration form, without changing the code.
+model FormField {
+  id        String   @id @default(uuid())
+  form      String   // visitor | registration
+  label     String   @db.VarChar(200)
+  type      String   // text | long_text | number | date | choice | yes_no
+  options   Json?    // choices for a dropdown
+  required  Boolean  @default(false)
+  position  Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([form, active, position])
 }

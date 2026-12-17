@@ -257,3 +257,40 @@ test("audience report: visitors by age, education, course, place, college, branc
   assert.ok(g("place").rows.some((x: any) => x.value === "Vashi"), "places are tidied");
   assert.equal((await call(EXEC, "GET", "/reports/audience")).statusCode, 403, "counsellors see their own numbers, not the audience report");
 });
+
+test("the founder adds their own fields to the visitor form; answers are checked and kept with their label", async () => {
+  const FOUNDER = "founder@digifine.test";
+  await login(FOUNDER);
+  const add = (body: any) => call(FOUNDER, "POST", "/admin/form-fields", body);
+  assert.equal((await call(EXEC, "POST", "/admin/form-fields", { form: "visitor", label: "X", type: "text" })).statusCode, 403, "founder only");
+  assert.ok(refused((await add({ form: "visitor", label: "How did you hear about us?", type: "choice", options: ["Instagram"] })).statusCode), "a dropdown needs 2+ choices");
+  const heard = (await add({ form: "visitor", label: `How did you hear about us? ${uniq}`, type: "choice", options: ["Instagram", "Friend", "Google"], required: true })).json();
+  const laptop = (await add({ form: "visitor", label: `Has a laptop ${uniq}`, type: "yes_no" })).json();
+  const budget = (await add({ form: "visitor", label: `Budget (₹) ${uniq}`, type: "number" })).json();
+  const fields = (await call(EXEC, "GET", "/form-fields?form=visitor")).json();
+  assert.ok([heard.id, laptop.id, budget.id].every((id) => fields.some((f: any) => f.id === id)));
+  // move the budget field up
+  assert.equal((await call(FOUNDER, "POST", `/admin/form-fields/${budget.id}/move`, { direction: "up" })).statusCode, 200);
+  const order = (await call(EXEC, "GET", "/form-fields?form=visitor")).json().map((f: any) => f.id);
+  assert.ok(order.indexOf(budget.id) < order.indexOf(laptop.id));
+
+  const base = { firstName: "Field", lastName: "Test", phone: `97${uniq}9`, courseIds: [course("Data Analytics")], counsellorId: S[EXEC].userId };
+  const missing = await call(EXEC, "POST", "/visitor-forms", base);
+  assert.ok(refused(missing.statusCode));
+  assert.match(missing.json().message, /How did you hear about us/);
+  assert.ok(refused((await call(EXEC, "POST", "/visitor-forms", { ...base, extra: { [heard.id]: "Newspaper" } })).statusCode), "not one of the choices");
+  const ok = await call(EXEC, "POST", "/visitor-forms", { ...base, extra: { [heard.id]: "Friend", [laptop.id]: true, [budget.id]: "60,000" } });
+  assert.equal(ok.statusCode, 201, ok.body);
+  const form = await prisma.visitorForm.findUniqueOrThrow({ where: { id: ok.json().id } });
+  const extra = form.extra as any[];
+  assert.deepEqual(extra.find((x) => x.fieldId === budget.id).value, 60000);
+  assert.equal(extra.find((x) => x.fieldId === heard.id).label, `How did you hear about us? ${uniq}`);
+  // the public link page shows the fields too
+  const t = new URL((await call(EXEC, "POST", "/visitor-links", { kind: "mine" })).json().url).searchParams.get("t")!;
+  const pub = (await app.inject({ method: "GET", url: `/public/visitor-form?t=${encodeURIComponent(t)}` })).json();
+  assert.ok(pub.fields.some((f: any) => f.id === heard.id));
+  // hiding a field: no longer asked, old answers stay
+  for (const f of [heard, laptop, budget]) assert.equal((await call(FOUNDER, "PATCH", `/admin/form-fields/${f.id}`, { active: false })).statusCode, 200);
+  assert.equal((await call(EXEC, "POST", "/visitor-forms", { ...base, phone: `97${uniq}0` })).statusCode, 201);
+  assert.ok(((await prisma.visitorForm.findUniqueOrThrow({ where: { id: ok.json().id } })).extra as any[]).length === 3);
+});

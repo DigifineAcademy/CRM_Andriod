@@ -126,6 +126,7 @@ export default function LeadDetailScreen() {
             <Text style={{ color: colors.textSecondary }}>
               {[v.counsellorId ? `Counsellor ${name(v.counsellorId)}` : null, v.salesRepId ? `Sales ${name(v.salesRepId)}` : null, v.filledBy === "STAFF" ? null : "filled by the visitor"].filter(Boolean).join(" · ")}
             </Text>
+            {(v.extra ?? []).map((x: any) => <Row key={x.fieldId} k={x.label} v={answer(x.value)} />)}
           </Card>
         )) : <Empty text="No visitor form yet" />}
 
@@ -203,6 +204,7 @@ export default function LeadDetailScreen() {
                       options={[{ value: "applied", label: "Applied" }, { value: "approved", label: "Approved" }, { value: "disbursed", label: "Disbursed" }, { value: "rejected", label: "Rejected" }]} />
                   ) : null}
                   <Row k="Sales rep" v={name(c.closedById)} />
+                  {(c.extra ?? []).map((x: any) => <Row key={x.fieldId} k={x.label} v={answer(x.value)} />)}
                   {c.registrationNote ? <Row k={c.noteInEmail ? "Note (in email)" : "Note (team only)"} v={c.registrationNote} /> : null}
                   {c.enrolmentOfficerId ? <Row k="Enrolment officer" v={name(c.enrolmentOfficerId)} /> : null}
                   {c.followupById ? <Row k="Follow-up sale" v={name(c.followupById)} /> : null}
@@ -346,6 +348,10 @@ function emiState(i: any) {
   if (ist(i.dueDate) < ist(new Date())) return "overdue";
   return i.status === "part_paid" ? "part_paid" : "due";
 }
+
+/** An answer to one of the founder's own fields. */
+const answer = (v: unknown) => (v === true ? "Yes" : v === false ? "No" : typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)
+  ? new Date(`${v}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : String(v));
 
 function ageText(dob: string) {
   const d = new Date(`${String(dob).slice(0, 10)}T12:00:00`);

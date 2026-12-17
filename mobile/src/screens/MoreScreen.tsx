@@ -35,6 +35,7 @@ export default function MoreScreen() {
           onChange={(id) => switchOrg(id).catch((e) => Alert.alert("Could not switch", e.message))} />
       )}
       {isManager(me) && <Button kind="secondary" title="Enrolments to approve" icon="checkmark-done" onPress={() => nav.navigate("Approvals")} style={{ marginBottom: space(3) }} />}
+      {isFounder(me) && <Button kind="secondary" title="Form fields (visitor and registration)" icon="create-outline" onPress={() => nav.navigate("FormFields")} style={{ marginBottom: space(3) }} />}
       {isFounder(me) && <Button kind="secondary" title="Users and access" icon="key-outline" onPress={() => nav.navigate("Users")} style={{ marginBottom: space(3) }} />}
       {can(me, "canViewHistory") && <Button kind="secondary" title="User history" icon="time-outline" onPress={() => nav.navigate("History")} style={{ marginBottom: space(3) }} />}
       {(isFounder(me) || can(me, "canImport")) && <Button kind="secondary" title={isFounder(me) ? "Import and export leads" : "Import leads"} icon="swap-vertical-outline" onPress={() => nav.navigate("ImportExport")} style={{ marginBottom: space(3) }} />}

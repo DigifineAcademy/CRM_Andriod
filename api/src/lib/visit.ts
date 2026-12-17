@@ -5,6 +5,7 @@ import { normalisePhone } from "./phone.js";
 import { createTask, intakeEnquiry, logActivity, moveStage, refreshEnquiry } from "./enquiry-service.js";
 import { nextWorkingDayAt } from "./time.js";
 import { notify } from "./activity.js";
+import { checkExtra, extraInput } from "./form-fields.js";
 
 export const QUALIFICATIONS = ["10th", "12th", "Diploma", "Bachelor's (pursuing)", "Bachelor's", "Master's", "Other"] as const;
 
@@ -27,6 +28,7 @@ export const visitorFormBody = z.object({
   salesRepId: z.string().uuid().optional().nullable(), counsellorId: z.string().uuid().optional().nullable(),
   visitDate: ymd.optional(), channel: z.enum(["CENTRE", "GOOGLE_MEET"]).default("CENTRE"),
   branchId: z.string().uuid().optional().nullable(),
+  extra: extraInput,
 });
 export type VisitorFormInput = z.infer<typeof visitorFormBody>;
 
@@ -62,6 +64,7 @@ export async function recordVisit(orgId: string, f: VisitorFormInput, by: { user
   const phone = normalisePhone(f.phone);
   if (!phone) throw badRequest("INVALID_PHONE", "Enter a valid 10-digit mobile number");
   checkDob(f.dateOfBirth, f.altPhone);
+  const extra = await checkExtra("visitor", f.extra);
   const staff = [f.salesRepId, f.counsellorId].filter(Boolean) as string[];
   if (staff.length) {
     const ok = await prisma.userOrganization.count({ where: { organizationId: orgId, userId: { in: staff } } });
@@ -115,7 +118,7 @@ export async function recordVisit(orgId: string, f: VisitorFormInput, by: { user
       firstName: f.firstName, lastName: f.lastName, email: f.email, phone, altPhone: f.altPhone, place: f.place,
       qualification: f.qualification ?? null, college: f.college, dateOfBirth: f.dateOfBirth ? dateOnly(f.dateOfBirth) : null,
       courseIds: f.courseIds, enquiryIds, salesRepId: f.salesRepId ?? null, counsellorId: f.counsellorId ?? null,
-      visitDate: dateOnly(visitDate), createdById: by.userId, ip: by.ip ?? null,
+      visitDate: dateOnly(visitDate), createdById: by.userId, ip: by.ip ?? null, extra,
     },
   });
   // someone filled it on their own phone: tell the counsellor

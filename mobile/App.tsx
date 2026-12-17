@@ -27,6 +27,7 @@ import { AudienceScreen, RegistrationScreen } from "./src/screens/Registration";
 import { CollectionsScreen, EmiScheduleScreen, EnrolmentStatusScreen, RecordPaymentScreen } from "./src/screens/Emi";
 import MyDayScreen from "./src/screens/MyDay";
 import MoveLeadsScreen from "./src/screens/MoveLeads";
+import FormFieldsScreen, { EditFormFieldScreen } from "./src/screens/FormFields";
 import { CallListScreen, CallListsScreen, CallQueueScreen, CallsReportScreen, NewCallListScreen, ReassignCallsScreen } from "./src/screens/CallLists";
 import MoreScreen, { ApprovalsScreen } from "./src/screens/MoreScreen";
 import {
@@ -150,6 +151,8 @@ function Root() {
               <Stack.Screen name="Collections" component={CollectionsScreen} options={{ title: "EMI collections" }} />
               <Stack.Screen name="MyDay" component={MyDayScreen} options={{ title: "My day" }} />
               <Stack.Screen name="MoveLeads" component={MoveLeadsScreen} options={{ title: "Move leads" }} />
+              <Stack.Screen name="FormFields" component={FormFieldsScreen} options={{ title: "Form fields" }} />
+              <Stack.Screen name="EditFormField" component={EditFormFieldScreen} options={{ title: "Field" }} />
               <Stack.Screen name="CallQueue" component={CallQueueScreen} options={{ title: "My call list" }} />
               <Stack.Screen name="CallLists" component={CallListsScreen} options={{ title: "Call lists" }} />
               <Stack.Screen name="NewCallList" component={NewCallListScreen} options={{ title: "New call list" }} />

@@ -77,6 +77,47 @@ export function CourseMulti({ courses, value, onChange, label = "Course enquired
 }
 
 // ---------------------------------------------------------------------------------------
+/** A field the founder added in More → Form fields. */
+export interface ExtraField { id: string; label: string; type: string; options?: string[] | null; required: boolean }
+export type ExtraValues = Record<string, string | boolean | null>;
+
+/** Loads the founder's own fields for a form. */
+export function useExtraFields(form: "visitor" | "registration", preset?: ExtraField[]) {
+  const [fields, setFields] = useState<ExtraField[]>(preset ?? []);
+  useEffect(() => { if (!preset) api.get(`/form-fields?form=${form}`).then(setFields).catch(() => {}); }, [form, preset]);
+  return fields;
+}
+export const extraReady = (fields: ExtraField[], v: ExtraValues) =>
+  fields.every((f) => !f.required || (v[f.id] !== undefined && v[f.id] !== null && v[f.id] !== ""));
+export const extraBody = (fields: ExtraField[], v: ExtraValues) =>
+  Object.fromEntries(fields.filter((f) => v[f.id] !== undefined && v[f.id] !== "").map((f) => [f.id, v[f.id]]));
+
+/** The founder's own fields, shown at the end of a form. */
+export function ExtraFields({ fields, value, onChange }: { fields: ExtraField[]; value: ExtraValues; onChange: (v: ExtraValues) => void }) {
+  if (!fields.length) return null;
+  const set = (id: string) => (x: any) => onChange({ ...value, [id]: x });
+  return (
+    <>
+      {fields.map((f) => {
+        const label = `${f.label}${f.required ? "" : " (optional)"}`;
+        if (f.type === "choice") return <Select key={f.id} label={label} value={(value[f.id] as string) ?? null} onChange={set(f.id)} options={(f.options ?? []).map((o) => ({ value: o, label: o }))} />;
+        if (f.type === "yes_no") return (
+          <View key={f.id}>
+            <Text style={{ fontSize: 13, fontWeight: "600", color: colors.textSecondary, marginBottom: 6 }}>{label}</Text>
+            <Chips value={value[f.id] === true ? "yes" : value[f.id] === false ? "no" : null} onChange={(x) => set(f.id)(x === "yes")} options={[{ value: "yes", label: "Yes" }, { value: "no", label: "No" }]} />
+          </View>
+        );
+        if (f.type === "date") return (
+          <DateField key={f.id} label={label} value={value[f.id] ? new Date(`${value[f.id]}T12:00:00`) : null} onChange={(d) => set(f.id)(ymd(d))} />
+        );
+        return <Field key={f.id} label={label} value={(value[f.id] as string) ?? ""} onChangeText={set(f.id)}
+          multiline={f.type === "long_text"} keyboardType={f.type === "number" ? "numeric" : "default"} />;
+      })}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------------------
 /** Staff fill the visitor form, or hand the phone to the visitor (locked to this form). */
 export function VisitorFormScreen() {
   const nav = useNavigation<any>();
@@ -95,6 +136,8 @@ export function VisitorFormScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const extraFields = useExtraFields("visitor");
+  const [extra, setExtra] = useState<ExtraValues>({});
 
   // in hand-over mode the visitor cannot leave this screen with the back button or a swipe
   useFocusEffect(React.useCallback(() => {
@@ -110,6 +153,7 @@ export function VisitorFormScreen() {
       await api.post("/visitor-forms", {
         ...personBody(p), courseIds, salesRepId: salesRep, counsellorId: counsellor, visitDate: visitDate ? ymd(visitDate) : undefined,
         channel, branchId: channel === "CENTRE" ? branchId : null, filledBy: handover ? "VISITOR_PHONE" : "STAFF",
+        extra: extraBody(extraFields, extra),
       });
       if (handover) setDone(true);
       else { Alert.alert("Visitor form saved", "The lead is marked Visited."); nav.goBack(); }
@@ -135,6 +179,7 @@ export function VisitorFormScreen() {
         <Select label="Sales representative" value={salesRep} onChange={setSalesRep} options={staff} />
         <Select label="Counsellor name" value={counsellor} onChange={setCounsellor} options={staff} />
         <DateField label="Date of visit" value={visitDate} onChange={setVisitDate} />
+        <ExtraFields fields={extraFields} value={extra} onChange={setExtra} />
         {!handover ? (
           <>
             <Text style={{ fontSize: 13, fontWeight: "600", color: colors.textSecondary, marginBottom: 6 }}>How they came</Text>
@@ -144,7 +189,7 @@ export function VisitorFormScreen() {
             ) : null}
           </>
         ) : null}
-        <Button title={handover ? "Submit" : "Save visitor form"} loading={busy} disabled={!personReady(p)} onPress={save} style={{ marginTop: space(2) }} />
+        <Button title={handover ? "Submit" : "Save visitor form"} loading={busy} disabled={!personReady(p) || !extraReady(extraFields, extra)} onPress={save} style={{ marginTop: space(2) }} />
         {handover ? (
           <Pressable onLongPress={() => setDone(true)} delayLongPress={1200} style={{ padding: space(6), alignItems: "center" }}>
             <Text style={{ color: colors.border, fontSize: 12 }}>Staff: press and hold here to take the phone back</Text>
@@ -231,6 +276,7 @@ export function PublicVisitorForm({ token }: { token: string }) {
   const [courseIds, setCourseIds] = useState<string[]>([]);
   const [counsellor, setCounsellor] = useState<string | null>(null);
   const [salesRep, setSalesRep] = useState<string | null>(null);
+  const [extra, setExtra] = useState<ExtraValues>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -248,7 +294,7 @@ export function PublicVisitorForm({ token }: { token: string }) {
     try {
       const r = await fetch(`${base}/public/visitor-form?${q}`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...personBody(p), courseIds, counsellorId: counsellor, salesRepId: salesRep }),
+        body: JSON.stringify({ ...personBody(p), courseIds, counsellorId: counsellor, salesRepId: salesRep, extra: extraBody(form.fields ?? [], extra) }),
       });
       const b = await r.json().catch(() => null);
       if (!r.ok) throw new Error(b?.message ?? "Could not send the form");
@@ -289,7 +335,8 @@ export function PublicVisitorForm({ token }: { token: string }) {
           options={form.staff.map((s: any) => ({ value: s.id, label: s.name }))} />
       )}
       <Field label="Date of visit" value={new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" })} editable={false} />
-      <Button title="Submit" loading={busy} disabled={!personReady(p)} onPress={submit} />
+      <ExtraFields fields={form.fields ?? []} value={extra} onChange={setExtra} />
+      <Button title="Submit" loading={busy} disabled={!personReady(p) || !extraReady(form.fields ?? [], extra)} onPress={submit} />
       <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: space(4) }}>Your details are used only by Digifine Academy to help you choose a course.</Text>
     </>,
   );
