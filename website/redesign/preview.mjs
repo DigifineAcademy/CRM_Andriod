@@ -102,3 +102,45 @@ go(location.hash.slice(1)||"/");
 </body></html>`;
 fs.writeFileSync(OUT, out);
 console.log(`Preview: ${path.basename(OUT)} — ${Object.keys(pages).length} pages, ${used.size} images, ${(out.length / 1048576).toFixed(1)} MB`);
+
+// --split <dir>: the same preview as a small folder (shell + one file per page +
+// image files) for hosting as a shareable link, e.g. a claude.ai artifact.
+const si = process.argv.indexOf("--split");
+if (si > -1) {
+  const dir = path.resolve(process.argv[si + 1] || "preview-site");
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(path.join(dir, "p"), { recursive: true });
+  const idOf = (u) => u === "/" ? "home" : u.replace(/^\//, "").replace(/\.html$/, "").replace(/\/$/, "").replace(/[^a-z0-9]+/gi, "-");
+  const rel = (t) => t.replace(/\/assets\/img\//g, "../assets/img/");
+  const ids = {};
+  for (const [u, pg] of Object.entries(pages)) {
+    ids[u] = idOf(u);
+    const html = rel(pg.html.replace("/*CSS*/", () => css).replace("/*SHIM*/", () => shim).replace("/*JS*/", () => js));
+    fs.writeFileSync(path.join(dir, "p", ids[u] + ".html"), html);
+  }
+  for (const u of used) {
+    const src = path.join(DIST, u);
+    if (!fs.existsSync(src)) continue;
+    fs.mkdirSync(path.dirname(path.join(dir, u)), { recursive: true });
+    fs.copyFileSync(src, path.join(dir, u));
+  }
+  const shell = out
+    .replace(/<link rel="icon"[^>]*>/, '<link rel="icon" href="assets/img/favicon.png">')
+    .replace("<title>Digifine Academy — New Website Preview</title>", '<title>Digifine Academy — New Website Preview</title>\n<meta name="claude:search" content="A clickable preview of the redesigned Digifine Academy website, a lead-generation site for digital marketing, design and tech courses. Pick any page from the menu and switch between desktop and phone views. Forms run in demo mode.">')
+    .replace(/<script>\nvar PAGES=[\s\S]*?<\/script>/, () => `<script>
+var IDS=${safe(ids)},TITLES=${safe(Object.fromEntries(Object.entries(pages).map(([u, p]) => [u, p.title])))},BY={};for(var k in IDS)BY[IDS[k]]=k;
+var frame=document.getElementById("pv"),sel=document.getElementById("pv-page");
+function go(h){
+  var p=h.split("#"),u=p[0]||"/",hash=p[1]||"";
+  if(!IDS[u]){u=u.replace(/\\.html$/,"")+".html";if(!IDS[u])u="/404.html";}
+  frame.src="p/"+IDS[u]+".html"+(hash?"#"+hash:"");sel.value=u;document.title=TITLES[u];
+  try{history.replaceState(null,"","#"+IDS[u])}catch(e){}
+}
+addEventListener("message",function(e){if(e.data&&e.data.go)go(e.data.go)});
+sel.onchange=function(){go(sel.value)};
+document.querySelectorAll(".pv-seg button").forEach(function(b){b.onclick=function(){document.querySelectorAll(".pv-seg button").forEach(function(x){x.classList.toggle("on",x===b)});document.getElementById("pv-stage").classList.toggle("mobile",b.dataset.v==="mobile")}});
+go(BY[location.hash.slice(1)]||"/");
+</script>`);
+  fs.writeFileSync(path.join(dir, "index.html"), shell);
+  console.log(`Split preview: ${dir} — ${Object.keys(ids).length} pages, ${used.size} images`);
+}

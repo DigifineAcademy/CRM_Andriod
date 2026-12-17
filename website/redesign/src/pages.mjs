@@ -438,6 +438,7 @@ export function placements() {
   </div>
   ${heroVideo(VIDEOS.placements, { cta: "Talk to the placement team" })}
 </div></section>
+${quickBar({ form: "placements_bar", title: "Ask about placements for your program", cta: "Get a call back" })}
 <section class="section tight dark" style="padding-top:0"><div class="wrap">${statsRow()}</div></section>
 ${placedWall()}
 ${partners()}
