@@ -330,6 +330,49 @@ export async function callRoutes(app: FastifyInstance) {
     return r;
   });
 
+  /**
+   * Move someone's leads (e.g. they left early): their open leads, optionally only some courses or lead dates,
+   * to one person or split equally among several. Each person is notified once.
+   * With `preview` nothing changes; the count comes back.
+   */
+  app.post("/enquiries/move-owner", async (req) => {
+    const ctx = await ctxOf(req);
+    requirePermission(ctx.user, "canAssignLeads");
+    const b = z.object({
+      fromUserId: uuid, toUserIds: z.array(uuid).max(20).default([]), preview: z.boolean().default(false),
+      scope: z.enum(["open", "all"]).default("open"), courseIds: z.array(uuid).max(30).default([]),
+      from: ymd.optional().nullable(), to: ymd.optional().nullable(),
+    }).parse(req.body);
+    const where: Prisma.EnquiryWhereInput = {
+      ...(await enquiryScope(ctx)), ownerId: b.fromUserId,
+      ...(b.scope === "open" ? { stage: { notIn: ["ENROLLED", "LOST"] } } : {}),
+      ...(b.courseIds.length ? { courseId: { in: b.courseIds } } : {}),
+      ...(b.from || b.to ? { createdAt: { ...(b.from ? { gte: istStart(b.from) } : {}), ...(b.to ? { lte: istEnd(b.to) } : {}) } } : {}),
+    };
+    const leads = await prisma.enquiry.findMany({ where, select: { id: true }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: 5000 });
+    if (b.preview) return { count: leads.length };
+    const targets = [...new Set(b.toUserIds)].filter((id) => id !== b.fromUserId);
+    if (!targets.length) throw badRequest("TO", "Pick who gets the leads");
+    for (const u of targets) await assertCanAssignTo(ctx, u);
+    if (!leads.length) throw badRequest("NOTHING", "No leads match");
+    const from = await prisma.user.findUnique({ where: { id: b.fromUserId }, select: { name: true } });
+    const out: { userId: string; count: number }[] = [];
+    // split equally: first lead to the first person, the second to the next, and so on
+    for (const [k, to] of targets.entries()) {
+      const mine = leads.filter((_, i) => i % targets.length === k).map((l) => l.id);
+      if (!mine.length) continue;
+      await assignLeads(mine, to, ctx.user, ctx.orgId, `Moved from ${from?.name ?? "another counsellor"}`);
+      out.push({ userId: to, count: mine.length });
+    }
+    // the moved leads leave the person's call lists; the new owners have them in their Leads and next steps
+    await prisma.callListItem.updateMany({
+      where: { enquiryId: { in: leads.map((l) => l.id) }, status: "pending", callList: { assigneeId: b.fromUserId } },
+      data: { status: "moved" },
+    });
+    await audit(req, { action: "leads_moved", entity: "user", entityId: b.fromUserId, summary: `${leads.length} leads moved from ${from?.name ?? ""} to ${out.length} ${out.length === 1 ? "person" : "people"}`, detail: { scope: b.scope, courseIds: b.courseIds, from: b.from ?? null, to: b.to ?? null, out } });
+    return { moved: leads.length, to: out };
+  });
+
   // ---------------------------------------------------------------- calls report
   app.get("/reports/calls", async (req) => {
     const ctx = await ctxOf(req);

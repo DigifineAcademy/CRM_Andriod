@@ -114,22 +114,19 @@ export function RegistrationScreen() {
         <Select label="Sales representative (gets the sale)" value={salesRep} onChange={setSalesRep} options={staff} />
         <Select label="Enrolment officer name" value={officer} onChange={setOfficer} options={staff} />
         <DateField label="Date of enrolment" value={date} onChange={setDate} />
-        <DateField label="Batch start date (optional)" value={batchDate} onChange={setBatchDate} placeholder="Pick the batch start date" />
-        <Field label="Batch name (optional)" value={batch} onChangeText={setBatch} placeholder="e.g. Weekend batch, Vashi" />
         <SectionTitle>Fees</SectionTitle>
         <Field label="Fees (₹)" value={fees} onChangeText={setFees} keyboardType="numeric" />
         <Field label="Discount (₹, optional)" value={discount} onChangeText={setDiscount} keyboardType="numeric" />
-        <Text style={{ fontSize: 16, fontWeight: "700", color: colors.navy, marginBottom: space(3) }}>Net fees: {inr(net)}</Text>
+        <Field label="Net fees (₹, worked out: Fees − Discount)" value={inr(net)} editable={false} style={{ fontWeight: "700", color: colors.navy }} />
         <Field label="Registration amount paid (₹)" value={paid} onChangeText={setPaid} keyboardType="numeric" />
         <Text style={lbl}>Paid by</Text>
         <Chips value={mode} onChange={setMode} options={MODES} />
-        <Text style={{ fontSize: 16, fontWeight: "700", color: num(paid) > net ? colors.danger : colors.navy, marginBottom: space(3) }}>
-          {num(paid) > net ? "Registration amount is more than the net fees" : `Balance: ${inr(balance)}`}
-        </Text>
-        <Select label="Payment plan" value={plan} onChange={setPlan} options={PLAN} />
+        <Field label="Balance (₹, worked out: Net fees − Registration amount paid)" value={inr(balance)} editable={false} style={{ fontWeight: "700", color: colors.navy }} />
+        {num(paid) > net ? <Text style={{ color: colors.danger, marginTop: -6, marginBottom: space(3) }}>The registration amount is more than the net fees</Text> : null}
+        <Select label="Payment plan (full payment, or up to 12 months EMI)" value={plan} onChange={setPlan} options={PLAN} />
         {months ? (
           <>
-            <Text style={lbl}>EMI through</Text>
+            <Text style={lbl}>In-house or finance partner</Text>
             <Chips value={through} onChange={setThrough} options={[{ value: "IN_HOUSE", label: "In-house" }, { value: "FINANCE_PARTNER", label: "Finance partner" }]} />
             {through === "IN_HOUSE" ? (
               <>
@@ -147,7 +144,10 @@ export function RegistrationScreen() {
             ) : null}
           </>
         ) : null}
-        <Select label="Follow-up credit to (optional)" value={followup} onChange={setFollowup} placeholder="Nobody else"
+        <SectionTitle>More (optional)</SectionTitle>
+        <DateField label="Batch start date" value={batchDate} onChange={setBatchDate} placeholder="Pick the batch start date" />
+        <Field label="Batch name" value={batch} onChangeText={setBatch} placeholder="e.g. Weekend batch, Vashi" />
+        <Select label="Follow-up credit to" value={followup} onChange={setFollowup} placeholder="Nobody else"
           options={meta.team.filter((u) => u.id !== salesRep).map((u) => ({ value: u.id, label: u.name }))} />
         <SectionTitle>Note</SectionTitle>
         <Field label="Note (optional): anything discussed or agreed" value={note} onChangeText={setNote} multiline placeholder="e.g. Weekend batch, laptop arranged by the student" />

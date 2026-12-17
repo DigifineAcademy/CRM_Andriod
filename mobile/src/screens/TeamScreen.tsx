@@ -149,6 +149,10 @@ export function MemberScreen() {
   return (
     <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: space(4), paddingBottom: space(12) }}>
       <ErrorBox message={error} />
+      {me?.id !== id && can(me, "canAssignLeads") ? (
+        <Button compact kind="secondary" icon="swap-horizontal-outline" title={`Move ${name.split(/[\s(]/)[0]}'s leads to others`} style={{ marginBottom: space(3), alignSelf: "flex-start" }}
+          onPress={() => nav.navigate("MoveLeads", { fromUserId: id, name })} />
+      ) : null}
       <RangePicker initial="1" onChange={setRange} />
       <View style={{ flexDirection: "row", gap: 8 }}>
         <Tile label="Calls (connected)" value={`${x.calls} (${x.connectedCalls})`} />

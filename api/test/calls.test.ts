@@ -209,3 +209,26 @@ test("a list in the other organization or for a later day is shown, not an empty
   const q2 = (await call(CSO, "GET", "/call-lists/mine")).json();
   assert.ok(q2.later.some((x: any) => x.date === tomorrow && x.count >= 1));
 });
+
+test("someone leaves early: their open leads move to one person or are split equally, with a notification each", async () => {
+  // Rahul (EXEC2) owns some leads from earlier tests; give him three more open ones and one enrolled
+  const ids: string[] = [];
+  for (const n of ["91", "92", "93"]) {
+    const r = (await call(FOUNDER, "POST", "/enquiries", { name: `Move Lead ${n}`, phone: `95${uniq}${n}`, courseId: course("Data Analytics"), ownerId: S[EXEC2].userId })).json();
+    ids.push(r.id);
+  }
+  assert.equal((await call(MGR, "POST", "/enquiries/move-owner", { fromUserId: S[EXEC2].userId, toUserIds: [S[EXEC].userId] })).statusCode, 403, "needs the assign-leads switch");
+  const preview = (await call(LEAD, "POST", "/enquiries/move-owner", { fromUserId: S[EXEC2].userId, preview: true, courseIds: [course("Data Analytics")] })).json();
+  assert.ok(preview.count >= 3);
+  const before = await prisma.enquiry.count({ where: { ownerId: S[EXEC2].userId, stage: { notIn: ["ENROLLED", "LOST"] }, courseId: course("Data Analytics") } });
+  const r = await call(LEAD, "POST", "/enquiries/move-owner", { fromUserId: S[EXEC2].userId, toUserIds: [S[EXEC].userId, S[LEAD].userId], courseIds: [course("Data Analytics")] });
+  assert.equal(r.statusCode, 200, r.body);
+  assert.equal(r.json().moved, before);
+  assert.equal(await prisma.enquiry.count({ where: { ownerId: S[EXEC2].userId, stage: { notIn: ["ENROLLED", "LOST"] }, courseId: course("Data Analytics") } }), 0);
+  const counts = r.json().to.map((t: any) => t.count);
+  assert.ok(Math.abs(counts[0] - (counts[1] ?? 0)) <= 1, "split equally");
+  const n = await prisma.notification.findFirstOrThrow({ where: { userId: S[EXEC].userId, type: "new_lead" }, orderBy: { createdAt: "desc" } });
+  assert.match(n.title, /assigned to you/);
+  const act = await prisma.activity.findFirstOrThrow({ where: { enquiryId: ids[0], type: "assignment" }, orderBy: { createdAt: "desc" } });
+  assert.match(act.summary, /Moved from Rahul/);
+});

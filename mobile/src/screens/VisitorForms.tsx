@@ -88,7 +88,8 @@ export function VisitorFormScreen() {
   const [courseIds, setCourseIds] = useState<string[]>(params.enquiry?.courseId ? [params.enquiry.courseId] : []);
   const [salesRep, setSalesRep] = useState<string | null>(params.enquiry?.ownerId ?? me?.id ?? null);
   const [counsellor, setCounsellor] = useState<string | null>(me?.id ?? null);
-  const [visitDate, setVisitDate] = useState<Date | null>(new Date());
+  // opened from a booked visit: that visit's day
+  const [visitDate, setVisitDate] = useState<Date | null>(params.visitDate ? new Date(params.visitDate) : new Date());
   const [channel, setChannel] = useState<string>(params.channel ?? "CENTRE");
   const [branchId, setBranchId] = useState<string | null>(params.enquiry?.branchId ?? meta?.branches[0]?.id ?? null);
   const [busy, setBusy] = useState(false);
@@ -131,11 +132,11 @@ export function VisitorFormScreen() {
         <ErrorBox message={error} />
         <PersonFields value={p} onChange={setP} />
         <CourseMulti courses={meta.courses} value={courseIds} onChange={setCourseIds} />
+        <Select label="Sales representative" value={salesRep} onChange={setSalesRep} options={staff} />
+        <Select label="Counsellor name" value={counsellor} onChange={setCounsellor} options={staff} />
+        <DateField label="Date of visit" value={visitDate} onChange={setVisitDate} />
         {!handover ? (
           <>
-            <Select label="Sales representative" value={salesRep} onChange={setSalesRep} options={staff} />
-            <Select label="Counsellor name" value={counsellor} onChange={setCounsellor} options={staff} />
-            <DateField label="Date of visit" value={visitDate} onChange={setVisitDate} />
             <Text style={{ fontSize: 13, fontWeight: "600", color: colors.textSecondary, marginBottom: 6 }}>How they came</Text>
             <Chips value={channel} onChange={setChannel} options={[{ value: "CENTRE", label: "Visited the centre" }, { value: "GOOGLE_MEET", label: "Google Meet" }]} />
             {channel === "CENTRE" && meta.branches.length > 1 ? (
@@ -229,6 +230,7 @@ export function PublicVisitorForm({ token }: { token: string }) {
   const [p, setP] = useState<Person>(emptyPerson);
   const [courseIds, setCourseIds] = useState<string[]>([]);
   const [counsellor, setCounsellor] = useState<string | null>(null);
+  const [salesRep, setSalesRep] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -246,7 +248,7 @@ export function PublicVisitorForm({ token }: { token: string }) {
     try {
       const r = await fetch(`${base}/public/visitor-form?${q}`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...personBody(p), courseIds, counsellorId: counsellor }),
+        body: JSON.stringify({ ...personBody(p), courseIds, counsellorId: counsellor, salesRepId: salesRep }),
       });
       const b = await r.json().catch(() => null);
       if (!r.ok) throw new Error(b?.message ?? "Could not send the form");
@@ -278,10 +280,15 @@ export function PublicVisitorForm({ token }: { token: string }) {
       <ErrorBox message={error} />
       <PersonFields value={p} onChange={setP} />
       <CourseMulti courses={form.courses} value={courseIds} onChange={setCourseIds} />
-      {!form.staffId ? (
-        <Select label="Counsellor you met (optional)" value={counsellor} onChange={setCounsellor} placeholder="Not sure"
+      <Select label="Sales representative (optional)" value={salesRep} onChange={setSalesRep} placeholder="Not sure"
+        options={form.staff.map((s: any) => ({ value: s.id, label: s.name }))} />
+      {form.staffId ? (
+        <Field label="Counsellor name" value={form.staff.find((s: any) => s.id === form.staffId)?.name ?? ""} editable={false} />
+      ) : (
+        <Select label="Counsellor name (optional)" value={counsellor} onChange={setCounsellor} placeholder="Not sure"
           options={form.staff.map((s: any) => ({ value: s.id, label: s.name }))} />
-      ) : null}
+      )}
+      <Field label="Date of visit" value={new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" })} editable={false} />
       <Button title="Submit" loading={busy} disabled={!personReady(p)} onPress={submit} />
       <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: space(4) }}>Your details are used only by Digifine Academy to help you choose a course.</Text>
     </>,

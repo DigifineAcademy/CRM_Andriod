@@ -153,7 +153,9 @@ export default function LeadDetailScreen() {
                     : sn.type === "DEMO_CLASS" ? "Did they attend the demo?" : "Did they come for the visit?"}
                 </Text>
                 <View style={{ flexDirection: "row", gap: 8, marginTop: space(2), flexWrap: "wrap" }}>
-                  <Button compact kind="secondary" title={sn.type === "DEMO_CLASS" ? "Mark attended" : "Mark as visited"} onPress={() => nav.navigate("CompleteSession", { session: sn })} />
+                  <Button compact kind="secondary" title={sn.type === "DEMO_CLASS" ? "Mark attended" : "Mark as visited"}
+                    onPress={() => sn.type === "DEMO_CLASS" ? nav.navigate("CompleteSession", { session: sn })
+                      : nav.navigate("VisitorForm", { enquiry: e, visitDate: sn.scheduledAt, channel: sn.mode === "ONLINE" || sn.type === "COUNSELLING_CALL" ? "GOOGLE_MEET" : "CENTRE" })} />
                   <Button compact kind="danger" title="No-show" onPress={() => confirmThen("Mark as no-show?", () => run(() => api.patch(`/sessions/${sn.id}`, { status: "NO_SHOW" })))} />
                   <Button compact kind="ghost" title="Cancel" onPress={() => confirmThen("Cancel this booking?", () => run(() => api.patch(`/sessions/${sn.id}`, { status: "CANCELLED" })))} />
                 </View>

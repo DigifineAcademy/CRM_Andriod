@@ -69,7 +69,8 @@ export function Field({ label, error, ...props }: TextInputProps & { label: stri
   return (
     <View style={{ marginBottom: space(3) }}>
       <Text style={s.label}>{label}</Text>
-      <TextInput placeholderTextColor={colors.textSecondary} {...props} style={[s.input, props.multiline && { minHeight: 88, textAlignVertical: "top" }, props.style]} />
+      <TextInput placeholderTextColor={colors.textSecondary} {...props}
+        style={[s.input, props.multiline && { minHeight: 88, textAlignVertical: "top" }, props.editable === false && { backgroundColor: colors.surface }, props.style]} />
       {error ? <Text style={s.error}>{error}</Text> : null}
     </View>
   );
