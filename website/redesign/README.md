@@ -22,13 +22,13 @@ Home · All programs (filterable) · 7 program pages (Digital Marketing, MBA in 
 
 ## Hero videos (top of every main page)
 
-Every main page opens with the message on the left and a short video on the right. Under the video are its chapters, a "Get the brochure" button and an "Ask on WhatsApp" button. A quick enquiry bar (name, mobile, program, campus) sits right under the hero.
+Every main page opens with the message on the left and a short **vertical 9:16 reel** on the right (the same video you post on Instagram Reels or YouTube Shorts). Under the video are its chapters, a "Get the brochure" button and an "Ask on WhatsApp" button. A quick enquiry bar (name, mobile, program, campus) sits right under the hero.
 
-- **Add a video:** in `src/data.mjs` → `VIDEOS`, paste the YouTube ID into `youtube`, or a file path into `mp4`. Also set `uploadDate` (for example `"2026-12-20"`). Then rebuild. Nothing else changes.
+- **Add a video:** in `src/data.mjs` → `VIDEOS`, paste the YouTube or YouTube Shorts ID into `youtube` (for youtube.com/shorts/AbC123, the ID is AbC123), or a file path into `mp4`. Also set `uploadDate` (for example `"2026-12-20"`). Then rebuild. Nothing else changes.
 - **Speed:** the video loads only when someone presses play (YouTube's privacy-friendly player), so it doesn't slow the page down.
 - **Before a video exists:** pressing play shows a 15-second animated highlights reel built from that page's facts. It ends with a "Get the brochure" button and a Replay button, so the slot is never empty or broken.
 - **SEO:** once a video has `youtube` (or `mp4`) and `uploadDate`, the page also tells Google about the video (VideoObject schema), which can earn video results.
-- **What to film:** keep each video 60–120 seconds, vertical-safe framing, burned-in captions, and one face (a trainer or a student). Home: the CEO on why Digifine. Program pages: the lead trainer covering curriculum, projects and certificates. Placements: 3 placed students. Campuses: a walk-through.
+- **What to film:** shoot vertical (9:16, 1080×1920) on a phone, keep it 45–90 seconds, add burned-in captions, keep text away from the top and bottom 12% (the title and buttons sit there), and show one face (a trainer or a student). Home: the CEO on why Digifine. Program pages: the lead trainer covering curriculum, projects and certificates. Placements: 3 placed students. Campuses: a walk-through.
 - **Analytics:** each play is tracked as a `video_play` event.
 
 ## One-file preview

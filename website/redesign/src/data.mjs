@@ -465,7 +465,8 @@ export const QUIZ = {
 };
 
 /* ------------------------------------------------------------------
-   Hero videos — one short video per page, shown on the right of the hero.
+   Hero videos — one short VERTICAL (9:16) reel per page, on the right of the hero.
+   Shoot on a phone; the same cut works for Instagram Reels and YouTube Shorts.
    VERIFY: paste each video's YouTube ID (the part after "v=") into `youtube`,
    or a self-hosted file path into `mp4` (with a `poster` image).
    Until a video is added, the play button shows an animated 15-second
@@ -479,13 +480,13 @@ export const VIDEOS = {
   programs: { title: "Which Digifine program fits you?", duration: "2:00", speaker: "Senior career counsellor", youtube: "", mp4: "", uploadDate: "",
     chapters: ["Marketing", "Design", "Tech"],
     reel: [["22 programs", "across 3 schools — from 3-month certificates to an MBA"], ["School of Marketing", "AI-powered PG, MBA & graduate programs"], ["School of Design", "graphic design, video, UI/UX and multimedia"], ["School of Tech", "data analytics, data science, AI and full stack"]] },
-  placements: { title: "Hear it from our placed students", duration: "1:45", speaker: "Digifine alumni", photo: "placed/heer-shah-viacom18.webp", youtube: "", mp4: "", uploadDate: "",
+  placements: { title: "Hear it from our placed students", duration: "1:45", speaker: "Digifine alumni", photo: "placed/heer-shah-viacom18.webp", pos: "center", youtube: "", mp4: "", uploadDate: "",
     chapters: ["Interview prep", "Job drives", "First day"],
     reel: [["96%", "of eligible students placed"], ["12 LPA", "highest package · 4.9 LPA average"], ["Viacom18 · Kinnect · Mob Avenue", "and many more hiring partners"], ["Lifetime support", "placement help continues after your last class"]] },
   about: { title: "A message from our CEO", duration: "1:15", speaker: "Siddharth Mehta · CEO", photo: "ceo-siddharth-mehta.webp", youtube: "", mp4: "", uploadDate: "",
     chapters: ["Our vision", "20/80 method", "Recognition"],
     reel: [["Our vision", "empower millions with AI-powered digital skills"], ["20% theory", "80% practical — simulation-based learning"], ["Recognised", "NSDC · Skill India · ISO certified · IBMI Berlin"], ["10,000+", "careers launched so far"]] },
-  campuses: { title: "Take a 60-second campus tour", duration: "1:00", speaker: "Campus walkthrough", photo: "campus.webp", youtube: "", mp4: "", uploadDate: "",
+  campuses: { title: "Take a 60-second campus tour", duration: "1:00", speaker: "Campus walkthrough", photo: "campus.webp", pos: "center", youtube: "", mp4: "", uploadDate: "",
     chapters: ["Classrooms", "Labs", "Student lounge"],
     reel: [["3 campuses", "Andheri · Vashi · Hyderabad"], ["Small batches", "so every student gets trainer time"], ["Walk in", "Mon–Sat, 10 am – 7 pm"], ["Free demo class", "sit in before you decide"]] },
   contact: { title: "What happens when you call us", duration: "0:45", speaker: "Admissions team", youtube: "", mp4: "", uploadDate: "",

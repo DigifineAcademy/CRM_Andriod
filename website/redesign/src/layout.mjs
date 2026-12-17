@@ -260,18 +260,19 @@ const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1
 export function heroVideo(v, { reel = v.reel || [], course = "", cta = "Get the brochure & fees", waText = "" } = {}) {
   if (!v) return "";
   const img = v.poster || (v.photo ? `/assets/img/${v.photo}` : "");
+  /* Vertical 9:16 reel: film on a phone, post the same cut on Instagram, YouTube Shorts and the website. */
   const slides = reel.slice(0, 4).map(([big, small], i) => `<div class="reel-slide" style="--i:${i}"><b>${esc(big)}</b><span>${esc(small)}</span></div>`).join("");
   return `<figure class="hvid reveal d1" data-video data-yt="${esc(v.youtube || "")}" data-mp4="${esc(v.mp4 || "")}" data-title="${esc(v.title)}">
   <div class="hvid-frame">
-    <div class="hvid-poster${img ? " has-img" : ""}"${img ? ` style="--img:url('${img}')"` : ""}>
-      <span class="hvid-chip"><i></i> Watch · ${esc(v.duration)}</span>
+    <div class="hvid-poster${img ? " has-img" : ""}"${img ? ` style="--img:url('${img}')${v.pos ? `;--pos:${v.pos}` : ""}"` : ""}>
+      <span class="hvid-chip"><i></i> Reel · ${esc(v.duration)}</span>
       <button class="hvid-play" type="button" aria-label="Play video: ${esc(v.title)} (${esc(v.duration)})">${PLAY}</button>
       <div class="hvid-cap"><b>${esc(v.title)}</b><span>${esc(v.speaker || "")}</span></div>
     </div>
     <div class="hvid-reel" aria-live="polite">
       ${slides}
       <div class="reel-end"><b>Want the full picture?</b><span>Fees, syllabus and batch dates — free.</span><div class="reel-btns"><a class="btn btn-lime btn-sm" href="#" data-open-modal="video_end" data-course="${esc(course)}" data-title="${esc(cta)}">${esc(cta)}</a><button class="btn btn-ghost btn-sm" type="button" data-replay>↺ Replay</button></div></div>
-      <div class="reel-bar"><i></i></div>
+      <div class="reel-bar">${reel.slice(0, 4).map((_, i) => `<i style="--i:${i}"></i>`).join("")}</div>
     </div>
   </div>
   <figcaption class="hvid-meta">
