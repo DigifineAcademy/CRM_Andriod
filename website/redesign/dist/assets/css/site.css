@@ -714,7 +714,7 @@ p { margin: 0 0 1em; }
 
 /* Brand case cards */
 .cases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-.case { border-radius: 24px; overflow: hidden; background: #fff; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.case { position: relative; border-radius: 24px; overflow: hidden; background: #fff; box-shadow: var(--shadow); display: flex; flex-direction: column; }
 .case-top { background: radial-gradient(80% 120% at 100% 0%, rgba(255,255,255,.18), transparent 60%), var(--tone); color: #fff; padding: 26px 24px; min-height: 150px; display: flex; flex-direction: column; justify-content: flex-end; }
 .case-top span { font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .8; }
 .case-top h3 { font-size: 1.8rem; margin: 4px 0 0; letter-spacing: -.03em; }

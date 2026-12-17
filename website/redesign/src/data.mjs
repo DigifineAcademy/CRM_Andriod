@@ -166,6 +166,7 @@ export const PROGRAM_PAGES = {
     metaDesc: "PG in Digital Marketing at Andheri, Vashi & Hyderabad (and online): 300+ hours, 35+ tools, 50+ live projects, 10+ certifications incl. IBMI Berlin, internship & 100% placement assistance.",
     answer: "Digifine Academy's AI-Powered PG Program in Digital Marketing is taught in classrooms at Andheri (Mumbai), Vashi (Navi Mumbai) and Hyderabad, and online. It offers 300+ hours of training on 35+ industry tools, 50+ live projects, unique modules such as Programmatic Media Buying, OTT Advertising, Data Analytics and Strategic Management, 10+ certifications including an international certificate from IBMI Berlin, internship assistance before completion and 100% placement assistance.",
     flagshipCrm: "Ai Powered Digital Marketing Post Graduate Program",
+    banner: [["300+ hours", "of classroom training"], ["35+ tools", "used hands-on"], ["50+ projects", "live & case-based"], ["10+ certificates", "incl. IBMI Berlin"]],
     // Hero facts (Mesa-style chips) and promise tags
     meta: [["clock", "~12 months incl. internship"], ["mode", "Classroom & online"], ["pin", "Andheri · Vashi · Hyderabad"]],
     tags: ["AI in every module", "50+ live brand projects", "IBMI Berlin certified"],
@@ -238,6 +239,11 @@ export const PROGRAM_PAGES = {
     metaDesc: "MBA-level digital marketing, data analytics & AI program in Mumbai: 6 months of daily classroom training + 6-month industry residency, Dubai visit for luxury brand management, 600+ hours, IBMI Berlin certificate.",
     answer: "Digifine Academy's MBA-Level Digital Marketing, Data Analytics & AI Program combines 6 months of daily classroom training (600+ hours, 50+ tools, 100+ live projects) with a 6-month industry residency at top agencies. It includes an international visit to Dubai for luxury brand management, unique modules such as TV planning (BARC), experiential marketing, programmatic and OTT advertising, 10+ certifications including IBMI Berlin, and 100% placement assistance.",
     flagshipCrm: "MBA Level Ai Powered Marketing & Analytics Program",
+    meta: [["clock", "6 months classroom + 6-month residency"], ["mode", "Daily classroom training"], ["pin", "Andheri · Vashi · Hyderabad"]],
+    tags: ["Dubai international visit", "6-month industry residency", "IBMI Berlin certified"],
+    stages: [{"title": "Digital marketing core", "line": "Ads, SEO, social, websites and analytics — the full performance toolkit, with AI.", "mods": [0, 1, 5], "tools": ["Google Ads", "Meta Ads Manager", "GA4", "WordPress", "Power BI"], "outcome": "Live campaigns + your website", "cert": "cert-website-development.webp"}, {"title": "Brand, strategy & luxury", "line": "Brand and strategic management, then luxury brand marketing with an international visit to Dubai.", "mods": [2, 8], "tools": ["Shopify", "ChatGPT", "Gemini"], "outcome": "A luxury brand case study"}, {"title": "Programmatic, OTT, TV & experiential", "line": "Plan media the way big brands do — programmatic, OTT, television (BARC) and on-ground.", "mods": [3, 4, 6, 7], "tools": ["DSPs", "BARC data", "Advanced Excel", "Tableau"], "outcome": "An integrated media plan"}, {"title": "Industry residency & career", "line": "Six months working at an agency, plus portfolio, mock interviews and placement support.", "mods": [9], "tools": ["Your agency's stack"], "outcome": "Residency + IBMI Berlin certificate", "cert": "cert-brand-management.webp"}],
+    banner: [["600+ hours", "daily classroom training"], ["50+ tools", "used hands-on"], ["100+ projects", "live & case-based"], ["10+ certificates", "incl. IBMI Berlin"]],
+    eligibility: [["Graduates", "Final-year students can talk to a counsellor about joining."], ["Working professionals", "Marketing, sales and business owners moving into digital leadership."]],
     glance: [["Structure", "6 months classroom + 6-month residency"], ["Training", "600+ hours, daily classes"], ["Tools · projects", "50+ tools · 100+ live projects"], ["International", "Dubai visit — luxury brand management"], ["Certifications", "10+ incl. IBMI Berlin · ISO & NSDC certified"], ["Placement", "100% assistance"]],
     who: ["Graduates who want a leadership track in marketing without a 2-year MBA", "Marketing and sales professionals moving into digital leadership", "Entrepreneurs building brands", "Students targeting top agencies and brand teams"],
     unique: ["Industry residency (6 months)", "International visit — Dubai", "Luxury Brand Management", "Television Planning (BARC)", "Experiential Marketing", "Programmatic & OTT", "Data Analytics with AI"],
@@ -286,6 +292,12 @@ export const PROGRAM_PAGES = {
     metaDesc: "1.5-year multimedia & animation course: graphic design, UI/UX, video editing, motion graphics, VFX, 2D & 3D animation. 10 software, 600+ hours, 50+ live projects, Behance portfolio, placement assistance.",
     answer: "Digifine Academy's Multimedia & Animation Program is a 1.5-year course that teaches graphic design (Illustrator, Photoshop, InDesign), UI/UX (Figma), video editing and motion graphics (Premiere Pro, After Effects, DaVinci Resolve), audio editing (Audition), 2D animation (Animate) and 3D animation (Blender). It includes 600+ hours of training, 50+ live projects, a Behance portfolio, 10+ certifications and 100% placement assistance, and is open to everyone.",
     flagshipCrm: "Multi-Media Program in Graphic Design",
+    meta: [["clock", "1.5 years"], ["mode", "Classroom training"], ["pin", "Andheri · Vashi · Hyderabad"]],
+    tags: ["10 industry software", "2D, 3D & VFX", "Behance portfolio"],
+    stages: [{"title": "Graphic design & AI for creatives", "line": "Illustrator, Photoshop and InDesign for branding and print — plus generative AI tools.", "mods": [0, 6], "tools": ["Illustrator", "Photoshop", "InDesign", "Adobe Firefly"], "outcome": "A brand identity & print portfolio"}, {"title": "UI/UX design", "line": "Design websites and apps in Figma, from wireframes to clickable prototypes.", "mods": [1], "tools": ["Figma"], "outcome": "Website & app prototypes"}, {"title": "Video, audio & motion", "line": "Edit reels, ads and YouTube videos, clean up audio and add motion graphics.", "mods": [2, 3], "tools": ["Premiere Pro", "DaVinci Resolve", "After Effects", "Audition"], "outcome": "Reels, ads & a showreel"}, {"title": "Animation, 3D & career", "line": "2D animation, VFX and 3D in Blender — then your Behance portfolio and interviews.", "mods": [4, 5, 7], "tools": ["Animate", "After Effects", "Blender", "Behance"], "outcome": "Behance portfolio + 10 certificates"}],
+    cases: [{"brand": "Branding", "kind": "Design project", "brief": "A company needs a complete identity — from its logo to its packaging.", "you": "Create logos, stationery, labels, packaging and mock-ups with Illustrator, Photoshop and InDesign.", "skills": ["Brand strategy", "Logo design", "Packaging"], "tone": "#7a2f5c"}, {"brand": "Print & publication", "kind": "Design project", "brief": "Design a magazine, a brochure and visiting cards that are ready for the press.", "you": "Lay out newspapers, magazines, brochures and visiting cards in InDesign, print-ready.", "skills": ["Layout", "Typography", "Pre-press"], "tone": "#1f5c6b"}, {"brand": "Website & app design", "kind": "UI/UX project", "brief": "An online store needs a landing page and app that people enjoy using.", "you": "Design wireframes and prototypes for e-commerce landing pages and apps in Figma.", "skills": ["UI/UX", "Prototyping", "Figma"], "tone": "#4b2a7a"}],
+    banner: [["600+ hours", "of training"], ["10 software", "one certificate each"], ["50+ projects", "live & portfolio-ready"], ["Behance", "portfolio you graduate with"]],
+    eligibility: [["Open to everyone", "No rigid eligibility criteria — beginners learn from scratch."], ["A love of design", "Commerce, arts and science students, creators and Canva users all join."]],
     glance: [["Duration", "1.5 years"], ["Training", "600+ hours"], ["Software", "10 industry software"], ["Live projects", "50+ · portfolio on Behance"], ["Certifications", "10+ (one per software)"], ["Eligibility", "Open to everyone"]],
     who: ["Creative beginners with no design background", "Commerce, arts and science students who love design", "Canva users who want to go professional", "Content creators who want video, motion and 3D skills"],
     unique: ["10 software in one program", "2D & 3D animation", "VFX & motion graphics", "UI/UX with Figma", "Audio editing", "Behance portfolio"],
@@ -332,6 +344,12 @@ export const PROGRAM_PAGES = {
     metaDesc: "Graphic design, video editing and AI animation courses in Andheri, Vashi & Hyderabad. Photoshop, Illustrator, Premiere Pro, After Effects, Figma & AI tools. Portfolio + placement assistance.",
     answer: "Digifine Academy teaches graphic design, video editing and AI-assisted animation in classroom batches at Andheri (Mumbai), Vashi (Navi Mumbai) and Hyderabad. Students learn Photoshop, Illustrator, InDesign, Premiere Pro, After Effects and AI design tools by working on real briefs, graduate with a professional portfolio and get placement assistance.",
     flagshipCrm: "Graphic Design Master's Program",
+    meta: [["mode", "Classroom, project-based"], ["clock", "Weekday & weekend batches"], ["pin", "Andheri · Vashi · Hyderabad"]],
+    tags: ["Design + video in one track", "AI design & animation", "Pro portfolio"],
+    stages: [{"title": "Design fundamentals & Photoshop", "line": "Colour, type and layout — then social creatives, ad banners and mock-ups in Photoshop.", "mods": [0, 1], "tools": ["Photoshop", "Canva"], "outcome": "Social & ad creatives"}, {"title": "Branding & print", "line": "Logos and brand identity in Illustrator, brochures and decks in InDesign.", "mods": [2, 3], "tools": ["Illustrator", "InDesign"], "outcome": "A brand identity & brochure"}, {"title": "Video editing & motion", "line": "Edit reels, ads and YouTube videos, then animate logos and type in After Effects.", "mods": [5, 6], "tools": ["Premiere Pro", "DaVinci Resolve", "After Effects", "CapCut"], "outcome": "Reels, ads & motion pieces"}, {"title": "AI for designers & career", "line": "Generative AI for faster, on-brand visuals — then your portfolio and interviews.", "mods": [4, 7], "tools": ["Adobe Firefly", "Midjourney", "Behance"], "outcome": "Behance & Instagram portfolio"}],
+    cases: [{"brand": "Brand identity", "kind": "Design project", "brief": "A new café needs a logo, colours and everything printed with its name.", "you": "Build a logo, brand guidelines and packaging in Illustrator, then mock it up in Photoshop.", "skills": ["Logo design", "Brand guidelines", "Mock-ups"], "tone": "#7a2f5c", "sample": true}, {"brand": "Social ad campaign", "kind": "Design project", "brief": "A brand is launching a sale and needs scroll-stopping creatives this week.", "you": "Design a set of social posts and ad banners in every size, with AI-assisted variations.", "skills": ["Photoshop", "Ad creatives", "AI tools"], "tone": "#1f5c6b", "sample": true}, {"brand": "Product reel", "kind": "Video project", "brief": "Turn raw product footage into a 30-second reel that sells.", "you": "Edit, colour-grade and add sound and motion graphics in Premiere Pro and After Effects.", "skills": ["Editing", "Colour grading", "Motion"], "tone": "#4b2a7a", "sample": true}],
+    banner: [["Design", "Photoshop · Illustrator · InDesign"], ["Video", "Premiere Pro · DaVinci Resolve"], ["Motion", "After Effects & AI animation"], ["Portfolio", "Behance & Instagram"]],
+    eligibility: [["Creative students & creators", "Social media and content creators, marketers and DTP designers join too."], ["No drawing needed", "Design is about layout, type, colour and ideas — drawing is a bonus, not a requirement."]],
     glance: [["Programs", "Graduate · Master's · Multimedia"], ["Format", "Classroom, project-based"], ["Outcome", "Pro portfolio"], ["Placement", "100% assistance"], ["Includes", "AI design & animation"], ["Batches", "Weekday & weekend"]],
     who: ["Creative students who want a design career", "Social media and content creators", "Marketers who want to make their own creatives", "Print and DTP designers moving to digital and motion"],
     modules: [
@@ -363,6 +381,12 @@ export const PROGRAM_PAGES = {
     metaDesc: "UI/UX design course in Andheri, Vashi & Hyderabad: user research, wireframing, Figma, prototyping and design systems. Graduate with 3 case studies and placement assistance.",
     answer: "Digifine Academy's UI/UX Design Graduate Program teaches user research, information architecture, wireframing, visual UI design, Figma prototyping and design systems in classroom batches at Andheri, Vashi and Hyderabad. Students finish with portfolio case studies and get placement assistance for UI/UX designer roles.",
     flagshipCrm: "UI/UX Designing Graduate Program",
+    meta: [["mode", "Studio-style classroom"], ["clock", "Main tool: Figma"], ["pin", "Andheri · Vashi · Hyderabad"]],
+    tags: ["Figma mastery", "3 case studies", "AI for UX"],
+    stages: [{"title": "UX foundations & research", "line": "Design thinking, usability and accessibility — then real user research.", "mods": [0, 1], "tools": ["FigJam", "Miro", "Notion"], "outcome": "Personas & a research report"}, {"title": "Structure & wireframes", "line": "User flows, site maps and low-fidelity wireframes that make products easy to use.", "mods": [2], "tools": ["Figma", "Miro"], "outcome": "User flows & wireframes"}, {"title": "Visual UI, Figma & design systems", "line": "Screens that look great, interactive prototypes and a component library.", "mods": [3, 4, 5], "tools": ["Figma", "Framer", "Illustrator"], "outcome": "A hi-fi prototype + design system"}, {"title": "AI for UX & career", "line": "Use AI in research and design, then build your portfolio and practise design challenges.", "mods": [6, 7], "tools": ["ChatGPT", "Maze", "Framer"], "outcome": "Portfolio with 3 case studies"}],
+    cases: [{"brand": "Food delivery app", "kind": "Case study 1", "brief": "Users drop off before paying. Find out why and fix the flow.", "you": "Interview users, map the journey, then redesign and test the checkout in Figma.", "skills": ["Research", "User flows", "Usability testing"], "tone": "#1f4e8c", "sample": true}, {"brand": "Website redesign", "kind": "Case study 2", "brief": "A college website is hard to use on phones. Make it simple.", "you": "Restructure the information, wireframe it and design a responsive UI with a small design system.", "skills": ["Information architecture", "Responsive UI", "Design systems"], "tone": "#1f5c6b", "sample": true}, {"brand": "AI chat experience", "kind": "Case study 3", "brief": "Design an AI assistant that people actually trust.", "you": "Design conversation flows, error states and a clickable prototype for an AI chat product.", "skills": ["Conversation design", "Prototyping", "AI for UX"], "tone": "#4b2a7a", "sample": true}],
+    banner: [["Figma", "from basics to design systems"], ["3 case studies", "for your portfolio"], ["Research", "real users, real testing"], ["AI for UX", "tools teams use now"]],
+    eligibility: [["Problem-solvers from any background", "Graphic designers, engineering and design students, developers and career switchers."], ["No coding required", "We cover developer hand-off, but you won't need to write code."]],
     glance: [["Program", "UI/UX Graduate"], ["Format", "Classroom, studio-style"], ["Main tool", "Figma"], ["Outcome", "3 case studies"], ["Placement", "100% assistance"], ["Includes", "AI for UX"]],
     who: ["Graphic designers moving into product design", "Engineering and design students", "Developers who want to design better", "Career switchers with a problem-solving mindset"],
     modules: [
@@ -392,6 +416,12 @@ export const PROGRAM_PAGES = {
     metaDesc: "Data analytics, data science, machine learning and generative AI courses in Andheri, Vashi & Hyderabad. Python, SQL, Power BI, ML and LLM projects with placement assistance.",
     answer: "Digifine Academy offers Data Analytics, Data Science with AI, and Data Science, Machine Learning & AI programs in classroom batches at Andheri, Vashi and Hyderabad. Students learn Excel, SQL, Python, Power BI/Tableau, statistics, machine learning and generative AI through business projects, and receive placement assistance for analyst and data science roles.",
     flagshipCrm: "Data Science with Ai",
+    meta: [["mode", "Classroom + projects"], ["clock", "Python, SQL & Generative AI"], ["pin", "Andheri · Vashi · Hyderabad"]],
+    tags: ["Python & SQL", "Generative AI & LLMs", "Industry capstone"],
+    stages: [{"title": "Analytics foundations", "line": "Excel, SQL and dashboards — the skills every analyst uses every day.", "mods": [0, 1, 2], "tools": ["Excel", "SQL", "MySQL", "Power BI", "Tableau"], "outcome": "Business dashboards"}, {"title": "Python & statistics", "line": "Clean, analyse and visualise data in Python, and test ideas with statistics.", "mods": [3, 4], "tools": ["Python", "pandas", "NumPy", "Jupyter"], "outcome": "Analysis notebooks + an A/B test"}, {"title": "Machine learning & generative AI", "line": "Train and evaluate models, then build with LLMs, prompting and RAG.", "mods": [5, 6], "tools": ["scikit-learn", "TensorFlow", "LangChain", "ChatGPT"], "outcome": "An ML model + an AI app"}, {"title": "Capstone & career", "line": "An industry capstone, a GitHub portfolio and technical interview practice.", "mods": [7], "tools": ["Git", "Jupyter"], "outcome": "Capstone on GitHub"}],
+    cases: [{"brand": "Sales dashboard", "kind": "Analytics project", "brief": "A retailer can't see which stores and products are slowing down.", "you": "Clean the data in SQL and build an interactive Power BI dashboard with clear recommendations.", "skills": ["SQL", "Power BI", "Storytelling"], "tone": "#1f4e8c", "sample": true}, {"brand": "Customer churn", "kind": "ML project", "brief": "A subscription app is losing customers. Predict who will leave next.", "you": "Explore the data in Python, engineer features and train and evaluate a churn model.", "skills": ["pandas", "scikit-learn", "Model evaluation"], "tone": "#1f5c6b", "sample": true}, {"brand": "Document chatbot", "kind": "GenAI project", "brief": "Staff waste hours searching policy PDFs for answers.", "you": "Build a RAG chatbot that answers questions from the documents, with sources.", "skills": ["LLMs", "RAG", "LangChain"], "tone": "#4b2a7a", "sample": true}],
+    banner: [["Python & SQL", "the core languages"], ["Power BI · Tableau", "dashboards that decide"], ["ML & GenAI", "incl. LLMs and RAG"], ["Capstone", "an industry project"]],
+    eligibility: [["Any graduate", "From any stream — with an analytical mindset."], ["Professionals welcome", "Engineers, IT, finance, sales and operations people moving into data."]],
     glance: [["Programs", "Analytics · DS · ML & AI"], ["Format", "Classroom + projects"], ["Languages", "Python, SQL"], ["Includes", "Generative AI & LLMs"], ["Placement", "100% assistance"], ["Eligibility", "Any graduate"]],
     who: ["Graduates from any stream with an analytical mindset", "Engineers and IT professionals moving into data", "Finance, sales and operations professionals who work with numbers", "Freshers targeting analyst roles"],
     modules: [
@@ -421,6 +451,12 @@ export const PROGRAM_PAGES = {
     metaDesc: "Full stack development course in Andheri, Vashi & Hyderabad: HTML, CSS, JavaScript, React, Node.js, MongoDB or Python/Django, Git and deployment. Real projects + placement assistance.",
     answer: "Digifine Academy's Full Stack Development programs teach front-end (HTML, CSS, JavaScript, React) and back-end development (Node.js and MongoDB, or Python and Django) with Git, APIs and cloud deployment, in classroom batches at Andheri, Vashi and Hyderabad. Students build and deploy real applications and receive placement assistance for developer roles.",
     flagshipCrm: "Full Stack Development",
+    meta: [["mode", "Classroom + projects"], ["clock", "MERN or Python/Django"], ["pin", "Andheri · Vashi · Hyderabad"]],
+    tags: ["Deployed apps + GitHub", "AI coding tools", "Team capstone"],
+    stages: [{"title": "Web fundamentals & JavaScript", "line": "HTML, CSS and modern JavaScript — build responsive pages that work everywhere.", "mods": [0, 1], "tools": ["HTML", "CSS", "JavaScript", "VS Code"], "outcome": "Responsive websites"}, {"title": "React front end", "line": "Components, hooks, routing and state — build real interfaces in React.", "mods": [2], "tools": ["React", "Vercel"], "outcome": "A React app"}, {"title": "Back end & databases", "line": "APIs, authentication and payments with Node.js or Django, on MongoDB or SQL.", "mods": [3, 4], "tools": ["Node.js", "Express", "Django", "MongoDB", "MySQL", "Postman"], "outcome": "A full-stack app with login"}, {"title": "DevOps, AI & career", "line": "Git, deployment and AI coding tools — then a team capstone and mock interviews.", "mods": [5, 6, 7], "tools": ["Git", "GitHub", "Vercel"], "outcome": "Deployed capstone + GitHub profile"}],
+    cases: [{"brand": "Online store", "kind": "Full-stack project", "brief": "A small brand wants to sell online without a marketplace.", "you": "Build a store with product pages, cart, login and payments, then deploy it.", "skills": ["React", "Node.js", "Payments"], "tone": "#1f4e8c", "sample": true}, {"brand": "Booking app", "kind": "Team project", "brief": "A clinic takes appointments over the phone and double-books.", "you": "Build a booking app in sprints with your team — calendar, reminders and an admin panel.", "skills": ["APIs", "Databases", "Teamwork"], "tone": "#1f5c6b", "sample": true}, {"brand": "AI feature", "kind": "AI project", "brief": "Add a smart assistant to an existing app.", "you": "Call an LLM API to summarise, search or answer questions inside your app — and review the AI's code.", "skills": ["LLM APIs", "Prompting", "Code review"], "tone": "#4b2a7a", "sample": true}],
+    banner: [["MERN or Django", "choose your stack"], ["Deployed apps", "live on the web"], ["GitHub", "the portfolio employers check"], ["AI coding", "assistants & LLM APIs"]],
+    eligibility: [["Any graduate", "Engineering, BSc and BCA students and freshers targeting developer jobs."], ["Career switchers welcome", "Professionals moving into tech and founders building their own product."]],
     glance: [["Stacks", "MERN or Python/Django"], ["Format", "Classroom + projects"], ["Outcome", "Deployed apps + GitHub"], ["Includes", "AI coding tools"], ["Placement", "100% assistance"], ["Eligibility", "Any graduate"]],
     who: ["Freshers and graduates targeting developer jobs", "Engineering and BSc/BCA students", "Professionals switching into tech", "Founders who want to build their own product"],
     modules: [
@@ -514,12 +550,12 @@ export const VIDEOS = {
   resources: { title: "How to choose the right course", duration: "1:20", speaker: "Digifine career team", youtube: "", mp4: "", uploadDate: "",
     chapters: ["Your goal", "Your budget", "Your timeline"], reel: [["Honest guides", "on courses, careers and salaries"], ["Compare", "fees, duration and outcomes"], ["Ask us", "free one-to-one career advice"], ["Updated", "for 2026 hiring trends"]] },
   "digital-marketing": { hook: ["Marketing changed.", "Did your skills?"], title: "Inside the AI-Powered PG in Digital Marketing", duration: "1:50", speaker: "Lead trainer, School of Marketing", youtube: "", mp4: "", uploadDate: "", chapters: ["Curriculum", "Live projects", "Certificates"] },
-  "mba-digital-marketing": { title: "The MBA in Digital Marketing in 90 seconds", duration: "1:30", speaker: "Program director", youtube: "", mp4: "", uploadDate: "", chapters: ["Classroom", "Dubai visit", "Residency"] },
-  "multimedia-animation": { title: "Student showreel: Multimedia & Animation", duration: "1:10", speaker: "Student work", youtube: "", mp4: "", uploadDate: "", chapters: ["Software", "Showreel", "Behance portfolio"] },
-  "graphic-design-video": { title: "From first sketch to a pro portfolio", duration: "1:20", speaker: "Design faculty", youtube: "", mp4: "", uploadDate: "", chapters: ["Design", "Video editing", "Portfolio"] },
-  "ui-ux-design": { title: "How you'll design real apps in Figma", duration: "1:15", speaker: "UX mentor", youtube: "", mp4: "", uploadDate: "", chapters: ["Research", "Figma", "Case studies"] },
-  "data-science-ai": { title: "Data analytics with Gen AI — a class preview", duration: "1:40", speaker: "Data science trainer", youtube: "", mp4: "", uploadDate: "", chapters: ["Python & SQL", "Dashboards", "Gen AI"] },
-  "full-stack-development": { title: "Build and ship your first web app", duration: "1:25", speaker: "Full stack mentor", youtube: "", mp4: "", uploadDate: "", chapters: ["Frontend", "Backend", "Deploy"] },
+  "mba-digital-marketing": { hook: ["Classroom. Dubai.", "Then the agency floor."], title: "The MBA in Digital Marketing in 90 seconds", duration: "1:30", speaker: "Program director", youtube: "", mp4: "", uploadDate: "", chapters: ["Classroom", "Dubai visit", "Residency"] },
+  "multimedia-animation": { hook: ["10 software.", "One showreel."], title: "Student showreel: Multimedia & Animation", duration: "1:10", speaker: "Student work", youtube: "", mp4: "", uploadDate: "", chapters: ["Software", "Showreel", "Behance portfolio"] },
+  "graphic-design-video": { hook: ["Design it.", "Then make it move."], title: "From first sketch to a pro portfolio", duration: "1:20", speaker: "Design faculty", youtube: "", mp4: "", uploadDate: "", chapters: ["Design", "Video editing", "Portfolio"] },
+  "ui-ux-design": { hook: ["Great apps", "start with people."], title: "How you'll design real apps in Figma", duration: "1:15", speaker: "UX mentor", youtube: "", mp4: "", uploadDate: "", chapters: ["Research", "Figma", "Case studies"] },
+  "data-science-ai": { hook: ["Data in.", "Decisions out."], title: "Data analytics with Gen AI — a class preview", duration: "1:40", speaker: "Data science trainer", youtube: "", mp4: "", uploadDate: "", chapters: ["Python & SQL", "Dashboards", "Gen AI"] },
+  "full-stack-development": { hook: ["Build it.", "Ship it."], title: "Build and ship your first web app", duration: "1:25", speaker: "Full stack mentor", youtube: "", mp4: "", uploadDate: "", chapters: ["Frontend", "Backend", "Deploy"] },
 };
 
 /* ------------------------------------------------------------------
@@ -527,24 +563,64 @@ export const VIDEOS = {
    sample: true shows a small "Sample" tag on the page. Replace with real
    details (and set sample: false) before going live.
 ------------------------------------------------------------------- */
-export const TRAINERS = [
-  { name: "Trainer name", role: "Lead trainer · Performance marketing", photo: "stock/trainer-1.webp", creds: ["12+ years in agencies & brands", "Google & Meta ad specialist", "Trained 2,000+ students"], brands: ["Brand", "Brand"], sample: true },
-  { name: "Trainer name", role: "SEO, AEO & content", photo: "stock/trainer-2.webp", creds: ["10+ years in search", "Ran SEO for national brands", "Speaker at marketing events"], brands: ["Brand", "Brand"], sample: true },
-  { name: "Trainer name", role: "Programmatic & OTT (guest)", photo: "stock/trainer-3.webp", creds: ["Programmatic lead at a media agency", "Campaigns for FMCG & OTT brands", "Industry guest trainer"], brands: ["Brand", "Brand"], sample: true },
-  { name: "Trainer name", role: "Data analytics & strategy", photo: "stock/trainer-4.webp", creds: ["8+ years in marketing analytics", "Power BI & Tableau expert", "Ex-consulting"], brands: ["Brand", "Brand"], sample: true },
-];
+// Trainers per track (all SAMPLE — replace with real trainers before launch).
+export const TRAINERS = {
+  marketing: [
+    { name: "Trainer name", role: "Lead trainer · Performance marketing", photo: "stock/trainer-1.webp", creds: ["12+ years in agencies & brands", "Google & Meta ad specialist", "Trained 2,000+ students"], brands: ["Brand", "Brand"], sample: true },
+    { name: "Trainer name", role: "SEO, AEO & content", photo: "stock/trainer-2.webp", creds: ["10+ years in search", "Ran SEO for national brands", "Speaker at marketing events"], brands: ["Brand", "Brand"], sample: true },
+    { name: "Trainer name", role: "Programmatic & OTT (guest)", photo: "stock/trainer-3.webp", creds: ["Programmatic lead at a media agency", "Campaigns for FMCG & OTT brands", "Industry guest trainer"], brands: ["Brand", "Brand"], sample: true },
+    { name: "Trainer name", role: "Data analytics & strategy", photo: "stock/trainer-4.webp", creds: ["8+ years in marketing analytics", "Power BI & Tableau expert", "Ex-consulting"], brands: ["Brand", "Brand"], sample: true },
+  ],
+  design: [
+    { name: "Trainer name", role: "Lead trainer · Graphic design & branding", photo: "stock/trainer-d1.webp", creds: ["10+ years at design studios", "Brand identities for national brands", "Adobe-certified"], sample: true },
+    { name: "Trainer name", role: "Video editing & motion", photo: "stock/trainer-d2.webp", creds: ["Editor for ads, reels & YouTube", "Premiere Pro & After Effects expert", "Ex-production house"], sample: true },
+    { name: "Trainer name", role: "UI/UX & product design", photo: "stock/trainer-d3.webp", creds: ["8+ years designing apps", "Figma & design systems", "Ran user research for startups"], sample: true },
+    { name: "Trainer name", role: "3D, animation & AI tools (guest)", photo: "stock/trainer-d4.webp", creds: ["Blender & 2D animation artist", "Generative AI for creatives", "Industry guest trainer"], sample: true },
+  ],
+  tech: [
+    { name: "Trainer name", role: "Lead trainer · Full stack development", photo: "stock/trainer-t1.webp", creds: ["10+ years building web apps", "React, Node.js & Django", "Ex-product company engineer"], sample: true },
+    { name: "Trainer name", role: "Data analytics & BI", photo: "stock/trainer-t2.webp", creds: ["8+ years in analytics teams", "SQL, Power BI & Tableau", "Built dashboards for leadership"], sample: true },
+    { name: "Trainer name", role: "Machine learning & generative AI", photo: "stock/trainer-t3.webp", creds: ["Data scientist in industry", "ML models in production", "LLMs, RAG & LangChain"], sample: true },
+    { name: "Trainer name", role: "Interview & career mentor (guest)", photo: "stock/trainer-t4.webp", creds: ["Hiring manager at a tech firm", "Runs mock technical interviews", "Industry guest trainer"], sample: true },
+  ],
+};
 
 // "A day at Digifine" — VERIFY the timings and activities match a real batch day.
-export const DAY = [
-  ["10:00 am", "Concept class", "Short, sharp theory with real brand examples — why a campaign worked, not just how.", "stock/day-class.webp"],
-  ["11:30 am", "Tool lab", "Hands-on in Google Ads, Meta Ads Manager, GA4 or WordPress, with the trainer at your desk.", "stock/lab.webp"],
-  ["2:00 pm", "Live brand project", "Teams work on a real brief — a media plan, an SEO audit or an ad campaign — and present it.", "stock/team.webp"],
-  ["4:00 pm", "Mentor & career hour", "Portfolio reviews, mock interviews and placement prep with the placement team.", "stock/mentor.webp"],
-];
+export const DAY = {
+  marketing: [
+    ["10:00 am", "Concept class", "Short, sharp theory with real brand examples — why a campaign worked, not just how.", "stock/day-class.webp"],
+    ["11:30 am", "Tool lab", "Hands-on in Google Ads, Meta Ads Manager, GA4 or WordPress, with the trainer at your desk.", "stock/lab.webp"],
+    ["2:00 pm", "Live brand project", "Teams work on a real brief — a media plan, an SEO audit or an ad campaign — and present it.", "stock/team.webp"],
+    ["4:00 pm", "Mentor & career hour", "Portfolio reviews, mock interviews and placement prep with the placement team.", "stock/mentor.webp"],
+  ],
+  design: [
+    ["10:00 am", "Design class", "Colour, type, layout or storytelling — explained with real brand work, not slides of rules.", "stock/day-class.webp"],
+    ["11:30 am", "Software lab", "Hands-on in Photoshop, Illustrator, Premiere Pro or Figma, with the trainer at your desk.", "stock/lab.webp"],
+    ["2:00 pm", "Live brief", "Teams design a logo, a social campaign, a reel or an app screen for a real brief — and present it.", "stock/design.webp"],
+    ["4:00 pm", "Portfolio review", "Feedback on your Behance pieces, plus mock interviews and placement prep.", "stock/mentor.webp"],
+  ],
+  tech: [
+    ["10:00 am", "Concept class", "One idea at a time — SQL joins, React state or a model's accuracy — explained with real examples.", "stock/day-class.webp"],
+    ["11:30 am", "Coding lab", "Write code with the trainer beside you: notebooks, dashboards, APIs or app screens.", "stock/tech.webp"],
+    ["2:00 pm", "Team sprint", "Build a project in sprints with your team, the way tech companies work — then demo it.", "stock/sprint.webp"],
+    ["4:00 pm", "Mentor & interview hour", "GitHub reviews, mock technical interviews and placement prep.", "stock/mentor.webp"],
+  ],
+};
 
 export const ADMISSIONS = {
   required: [["12th pass, any stream", "Graduates, final-year students and working professionals are welcome too."], ["Basic computer skills", "If you can use email and a browser, you can start."]],
-  bonus: ["An Instagram page, blog or YouTube channel you've grown", "Any marketing, sales or freelancing experience", "Interest in brands, content or data", "Your own laptop (recommended)"],
+  bonus: {
+    marketing: ["An Instagram page, blog or YouTube channel you've grown", "Any marketing, sales or freelancing experience", "Interest in brands, content or data", "Your own laptop (recommended)"],
+    design: ["Sketches, edits or social posts you've made", "Any Canva, Photoshop or video-editing practice", "A good eye for brands, films or apps", "Your own laptop (recommended)"],
+    tech: ["Any coding, Excel or SQL you've tried", "Comfort with numbers and logic", "Curiosity about how apps and AI work", "Your own laptop (recommended)"],
+  },
+  // Reassurance line under "Who can apply" — per program page, falls back to the track
+  note: {
+    marketing: "No marketing background? <b>That's fine</b> — most students start from zero.",
+    design: "No design background? <b>That's fine</b> — we start with the fundamentals.",
+    "ui-ux-design": "No design degree needed — <b>curiosity about people matters more.</b>",
+    tech: "New to coding? <b>We start from the fundamentals</b> and build up step by step.",
+  },
   steps: [["Free counselling call", "Tell us your goals; we suggest the right program.", "15 minutes"], ["Demo class", "Sit in a live class at your nearest campus or online.", "1 hour"], ["Choose batch & fee plan", "Pick weekday or weekend, campus or online, and an EMI plan.", "Same day"], ["Enrol & onboard", "Get your timetable, tools access and welcome kit.", "Before day one"]],
   // VERIFY — SAMPLE batch schedule
   batches: [["Andheri (Mumbai)", "Weekday", "Mon–Fri", "Mumbai — Andheri"], ["Andheri (Mumbai)", "Weekend", "Sat–Sun", "Mumbai — Andheri"], ["Vashi (Navi Mumbai)", "Weekday", "Mon–Fri", "Navi Mumbai — Vashi"], ["Hyderabad", "Weekend", "Sat–Sun", "Hyderabad"], ["Online", "Weekend", "Sat–Sun", "Online / not sure"]],

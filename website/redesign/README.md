@@ -22,13 +22,13 @@ Home · All programs (filterable) · 7 program pages (Digital Marketing, MBA in 
 
 ## Program page layout (from the Mesa and Zenith references, adapted)
 
-Any program with `stages` in `PROGRAM_PAGES` uses the long-form layout. For now that is only Digital Marketing; add `meta`, `tags`, `stages` and `cases` to another program to switch it over. Sections, in order:
+All 7 program pages use the long-form layout. It is switched on by `stages` in `PROGRAM_PAGES`, and each program also sets `meta`, `tags`, `banner` (the 4 photo-banner tiles), `eligibility` and `cases` (MBA reuses the Digital Marketing cases). Trainers, "A day at Digifine", the bonus points and the banner photo follow the program's track (marketing, design or tech). Sections, in order:
 1. Hero facts (duration, mode, campus, next batch), promise tags and a "Certified & recognised by" strip.
 2. The reel, with a bold hook caption on its cover (`hook` in `VIDEOS`).
 3. Outcomes panel: a quote, the numbers and a gated "Download placement report" button.
 4. Photo banners with 4 fact tiles each.
 5. Scroll-stacking 4-stage curriculum. Each stage shows module, topic and tool counts and an outcome.
-6. Live brand project case cards, trainer cards and "A day at Digifine".
+6. Project case cards, trainer cards, placed students (marketing) or a demo-class block (design and tech), and "A day at Digifine".
 7. Admissions: who can apply, 4 steps, countdown, batch table (every row has a "Reserve a seat" form), and financing.
 
 A scrolling announcement ticker runs at the top of every page.
@@ -93,7 +93,9 @@ Every main page opens with the message on the left and a short **vertical 9:16 r
 - [ ] The current site says both "100% assured placement" and "100% placement assistance", and also "in-hand offer letter on day 1". This site uses *assistance* only. Keep it consistent.
 - [ ] Old blog posts (`/blog/<slug>`) and the careers/job board: either migrate them or add redirects. Only `/blog` → `/resources/` is mapped now.
 - [ ] **Sample content.** It shows a yellow "Sample" tag on the page; replace it, then set `sample: false`:
-  - trainer cards (`TRAINERS` in `src/data.mjs`): real names, photos, roles and credentials;
+  - trainer cards (`TRAINERS` in `src/data.mjs`, one list per track): real names, photos, roles and credentials;
+  - project case cards for Graphic Design, UI/UX, Data Science and Full Stack (`cases` in `PROGRAM_PAGES`): swap in real student projects;
+  - the stage outcomes and banner numbers for the non-marketing programs: check that they match the real syllabus;
   - the batch table (`ADMISSIONS.batches`);
   - the early-bird and merit scholarship cards (`ADMISSIONS.finance`).
 - [ ] **Next batch date:** `SITE.nextBatchDate` is a sample (2027-01-11). It drives the ticker, the hero "Next batch" chip, the countdown and the batch table. Set the real date, or `""` to hide them all.

@@ -111,26 +111,28 @@ const stageStack = (P, flagship) => P.stages ? `<section class="section dark sta
 
 // Brand project case cards
 const caseCards = (P) => P.cases ? `<section class="section"><div class="wrap">
-  <div class="section-head split"><div><span class="eyebrow">Live brand projects</span><h2>Real briefs. <span class="serif grad-text">Real brands.</span></h2></div><p class="lead" style="max-width:420px">You learn the way agencies work: a brief, a deadline and a presentation.</p></div>
-  <div class="cases">${P.cases.map((c) => `<article class="case reveal" style="--tone:${c.tone}"><div class="case-top"><span>${esc(c.kind)}</span><h3>${esc(c.brand)}</h3></div><div class="case-body"><small>The brief</small><p class="case-brief">${esc(c.brief)}</p><small>What you do</small><p>${esc(c.you)}</p><div class="chips">${c.skills.map((k) => `<span class="chip">${esc(k)}</span>`).join("")}</div></div></article>`).join("")}</div>
+  <div class="section-head split"><div><span class="eyebrow">${P.track === "marketing" ? "Live brand projects" : "Portfolio projects"}</span><h2>Real briefs. <span class="serif grad-text">${P.track === "marketing" ? "Real brands." : "Real work."}</span></h2></div><p class="lead" style="max-width:420px">${P.track === "tech" ? "You learn the way tech teams work: a problem, a sprint and a demo." : P.track === "design" ? "You learn the way studios work: a brief, a deadline and a client presentation." : "You learn the way agencies work: a brief, a deadline and a presentation."}</p></div>
+  <div class="cases">${P.cases.map((c) => `<article class="case reveal" style="--tone:${c.tone}">${sampleTag(c.sample)}<div class="case-top"><span>${esc(c.kind)}</span><h3>${esc(c.brand)}</h3></div><div class="case-body"><small>The brief</small><p class="case-brief">${esc(c.brief)}</p><small>What you do</small><p>${esc(c.you)}</p><div class="chips">${c.skills.map((k) => `<span class="chip">${esc(k)}</span>`).join("")}</div></div></article>`).join("")}</div>
 </div></section>` : "";
 
-const trainersBlock = () => `<section class="section cream"><div class="wrap">
+// Home shows a mix across tracks; program pages show their own track's trainers
+const trainerList = (track) => track ? TRAINERS[track] : [TRAINERS.marketing[0], TRAINERS.design[0], TRAINERS.tech[0], TRAINERS.marketing[3]];
+const trainersBlock = (track) => `<section class="section cream"><div class="wrap">
   <div class="section-head split"><div><span class="eyebrow">Your trainers</span><h2>Taught by people who <span class="serif grad-text">do the work.</span></h2></div><a class="link-arrow" href="#" data-open-modal="demo" data-title="Meet a trainer in a free demo class">Meet them in a demo class ${ICON.arrow}</a></div>
-  <div class="trainers">${TRAINERS.map((t) => `<article class="trainer reveal">${sampleTag(t.sample)}<img src="/assets/img/${t.photo}" alt="" loading="lazy" width="300" height="300"><div class="tr-body"><h3>${esc(t.name)}</h3><p class="tr-role">${esc(t.role)}</p><ul>${t.creds.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div></article>`).join("")}</div>
+  <div class="trainers">${trainerList(track).map((t) => `<article class="trainer reveal">${sampleTag(t.sample)}<img src="/assets/img/${t.photo}" alt="" loading="lazy" width="300" height="300"><div class="tr-body"><h3>${esc(t.name)}</h3><p class="tr-role">${esc(t.role)}</p><ul>${t.creds.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div></article>`).join("")}</div>
 </div></section>`;
 
-const dayBlock = () => `<section class="section"><div class="wrap">
+const dayBlock = (track = "marketing") => `<section class="section"><div class="wrap">
   <div class="section-head center"><span class="eyebrow">A glimpse inside</span><h2>A day at <span class="serif grad-text">Digifine.</span></h2><p class="lead">This isn't a lecture hall. Here's what a typical classroom day looks like.</p></div>
-  <div class="day">${DAY.map(([t, h, d, img], i) => `<article class="day-item reveal" style="--i:${i}"><div class="day-img" style="--img:url('/assets/img/${img}')"></div><div class="day-txt"><span class="day-t">${esc(t)}</span><h3>${esc(h)}</h3><p>${esc(d)}</p></div></article>`).join("")}</div>
+  <div class="day">${DAY[track].map(([t, h, d, img], i) => `<article class="day-item reveal" style="--i:${i}"><div class="day-img" style="--img:url('/assets/img/${img}')"></div><div class="day-txt"><span class="day-t">${esc(t)}</span><h3>${esc(h)}</h3><p>${esc(d)}</p></div></article>`).join("")}</div>
 </div></section>`;
 
 // Admissions: eligibility, steps, batches (each row is a lead), financing
-const admissionsBlock = (flagship) => `<section class="section dark" id="admissions"><div class="wrap">
+const admissionsBlock = (flagship, P) => `<section class="section dark" id="admissions"><div class="wrap">
   <div class="section-head split"><div><span class="eyebrow">Admissions</span><h2>How to join <span class="serif grad-text">the next batch.</span></h2></div>${countdown()}</div>
   <div class="adm-grid">
-    <div class="adm-card"><h3>Who can apply</h3><ul class="adm-req">${ADMISSIONS.required.map(([h, d]) => `<li><b>${esc(h)}</b><span>${esc(d)}</span></li>`).join("")}</ul><p class="adm-note">No marketing background? <b>That's fine</b> — most students start from zero.</p></div>
-    <div class="adm-card"><h3>Bonus points for</h3><ul class="adm-bonus">${ADMISSIONS.bonus.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>
+    <div class="adm-card"><h3>Who can apply</h3><ul class="adm-req">${(P.eligibility || ADMISSIONS.required).map(([h, d]) => `<li><b>${esc(h)}</b><span>${esc(d)}</span></li>`).join("")}</ul><p class="adm-note">${ADMISSIONS.note[P.slug] || ADMISSIONS.note[P.track]}</p></div>
+    <div class="adm-card"><h3>Bonus points for</h3><ul class="adm-bonus">${ADMISSIONS.bonus[P.track].map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>
   </div>
   <ol class="adm-steps">${ADMISSIONS.steps.map(([h, d, t], i) => `<li><span class="as-n">${i + 1}</span><h4>${esc(h)}</h4><p>${esc(d)}</p><small>${esc(t)}</small></li>`).join("")}</ol>
   <div class="batches">${sampleTag(true)}
@@ -388,15 +390,15 @@ ${quickBar({ course: flagship.crm, form: "program_bar", title: `Get ${name} fees
 
 ${P.stages ? `
 ${outcomesPanel()}
-${photoBanner({ img: "stock/class.webp", eyebrow: "Learn by doing", title: "80% practical. Every class <span class=\"serif\">ends with work you can show.</span>", tiles: [["300+ hours", "of classroom training"], ["35+ tools", "used hands-on"], ["50+ projects", "live & case-based"], ["10+ certificates", "incl. IBMI Berlin"]], cta: "Download the brochure", course: flagship.crm })}
+${photoBanner({ img: { marketing: "stock/class.webp", design: "stock/design.webp", tech: "stock/tech.webp" }[P.track], eyebrow: "Learn by doing", title: "80% practical. Every class <span class=\"serif\">ends with work you can show.</span>", tiles: P.banner, cta: "Download the brochure", course: flagship.crm })}
 ${stageStack(P, flagship)}
-${caseCards(P)}
-${trainersBlock()}
+${caseCards(P.cases ? P : { ...P, cases: PROGRAM_PAGES["digital-marketing"].cases })}
+${trainersBlock(P.track)}
 ${photoBanner({ img: "stock/hire.webp", eyebrow: "Career prep", title: "We don't stop at the certificate. <span class=\"serif\">We get you hired.</span>", tiles: [["Portfolio", "resume & LinkedIn makeover"], ["Mock interviews", "with industry panels"], ["Internship", "assistance before completion"], ["Placement drives", "96% placement rate"]], cta: "Talk to the placement team", modal: "placement", course: flagship.crm })}
-${placedWall("Our digital marketing graduates, <span class=\"serif grad-text\">placed.</span>", true)}
-${dayBlock()}
+${P.track === "marketing" ? placedWall("Our digital marketing graduates, <span class=\"serif grad-text\">placed.</span>", true) : testimonialsOrDemo()}
+${dayBlock(P.track)}
 ${compareBlock(P, name)}
-${admissionsBlock(flagship)}` : `
+${admissionsBlock(flagship, { ...P, slug })}` : `
 ${compareBlock(P, name)}
 ${P.track === "marketing" ? placedWall("Our digital marketing graduates, <span class=\"serif grad-text\">placed.</span>", true) : ""}`}
 ${partners()}
@@ -406,7 +408,7 @@ ${partners()}
   <div class="cards">${PROGRAMS.filter((p) => p.track === P.track).map(programCard).join("")}</div>
 </div></section>
 
-${P.track === "marketing" ? "" : testimonialsOrDemo()}
+${P.track === "marketing" || P.stages ? "" : testimonialsOrDemo()}
 ${faqBlock(P.faqs, `${name}: your questions answered`)}
 ${ctaBand(`Start your ${TRACKS[P.track].name === "Digital Marketing" ? "digital marketing" : TRACKS[P.track].name === "Design & Video" ? "creative" : "tech"} career.`, "Get the brochure, current fees, EMI options and the next batch date at your nearest campus.", flagship.crm)}
 `;
