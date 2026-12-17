@@ -1,5 +1,5 @@
-import { SITE, CAMPUSES, PROGRAMS, PROGRAM_PAGES, TRACKS, TESTIMONIALS, HIRING_PARTNERS, HOME_FAQS, TOOLS_MARQUEE, STATS, PLACED, ACCREDITATIONS } from "./data.mjs";
-import { page, esc, ICON, leadForm, faqBlock, ctaBand, marquee, crumbs, crumbSchema, faqSchema, courseSchema, campusSchema, WA_DEFAULT, wa, logoMarquee } from "./layout.mjs";
+import { SITE, CAMPUSES, PROGRAMS, PROGRAM_PAGES, TRACKS, TESTIMONIALS, HIRING_PARTNERS, HOME_FAQS, TOOLS_MARQUEE, STATS, PLACED, ACCREDITATIONS, VIDEOS } from "./data.mjs";
+import { page, esc, ICON, leadForm, faqBlock, ctaBand, marquee, crumbs, crumbSchema, faqSchema, courseSchema, campusSchema, WA_DEFAULT, wa, logoMarquee, heroVideo, videoSchema, quickBar } from "./layout.mjs";
 
 const ART = {
   marketing: `<svg class="art" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="ga" x1="0" x2="1"><stop offset="0" stop-color="#a8e6ee"/><stop offset="1" stop-color="#86c9d7"/></linearGradient></defs><path d="M20 160 L70 110 L105 135 L180 40" fill="none" stroke="url(#ga)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="180" cy="40" r="14" fill="#a8e6ee"/><circle cx="100" cy="100" r="90" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="2"/></svg>`,
@@ -84,12 +84,13 @@ export function home() {
           <a class="btn btn-ghost" href="#program-finder" style="color:#fff">Find my program in 60 sec</a>
         </div>
       </div>
-      <div class="reveal d1">${leadForm({ form: "hero", title: "Get fees, brochure & a free demo", sub: "A senior counsellor will call you back — usually within the hour in working hours.", compact: true })}</div>
+      ${heroVideo(VIDEOS.home, { cta: "Get fees & brochure" })}
     </div>
     ${statsRow()}
     ${assocStrip()}
   </div>
 </section>
+${quickBar({ form: "home_bar" })}
 ${partners()}
 
 <section class="section" id="tracks"><div class="wrap">
@@ -196,19 +197,23 @@ ${ctaBand()}
     title: "Digifine Academy | AI-Powered Digital Marketing, Design & Data Courses in Mumbai",
     description: "Classroom career programs in digital marketing, graphic design, UI/UX, data science and full stack at Andheri, Vashi & Hyderabad. AI in every program, live projects, 100% placement assistance. Book a free demo.",
     body,
-    schema: [faqSchema(HOME_FAQS), ...CAMPUSES.map(campusSchema), { "@type": "ItemList", name: "Digifine Academy programs", itemListElement: PROGRAMS.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE.url}/programs/${p.page}.html`, name: p.title })) }],
+    schema: [videoSchema(VIDEOS.home, "/"), faqSchema(HOME_FAQS), ...CAMPUSES.map(campusSchema), { "@type": "ItemList", name: "Digifine Academy programs", itemListElement: PROGRAMS.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE.url}/programs/${p.page}.html`, name: p.title })) }],
   });
 }
 
 /* ============================ PROGRAMS INDEX ============================ */
 export function programsIndex() {
   const body = `
-<section class="page-hero"><div class="wrap">
+<section class="page-hero"><div class="grain"></div><div class="wrap hero-grid">
+  <div>
   ${crumbs([["Home", "/"], ["Programs", "/programs/"]])}
   <span class="eyebrow">All programs</span>
   <h1>${PROGRAMS.length} career programs. <br><span class="serif grad-text">Pick your future.</span></h1>
   <p class="lead">Classroom programs in digital marketing, design & video, and data & tech — at Andheri, Vashi and Hyderabad. Every program includes AI tools, live projects and placement assistance.</p>
+  </div>
+  ${heroVideo(VIDEOS.programs, { cta: "Help me choose a program" })}
 </div></section>
+${quickBar({ form: "programs_bar", title: "Not sure which program? Get free advice" })}
 <section class="section"><div class="wrap">
   <div class="answer"><span class="label">Quick answer</span><p>Digifine Academy offers ${PROGRAMS.filter((p) => p.track === "marketing").length} digital marketing programs, ${PROGRAMS.filter((p) => p.track === "design").length} design & video programs (including UI/UX) and ${PROGRAMS.filter((p) => p.track === "tech").length} data & tech programs. The flagship is the AI-Powered PG Program in Digital Marketing (about 12 months, 40+ modules). Corporate Simulation versions let you train as if you're already on the job.</p></div>
   <div class="filters" data-filter-group="program-list" role="group" aria-label="Filter programs">
@@ -245,8 +250,9 @@ export function programPage(slug) {
     <div class="hero-ctas" style="margin-top:28px"><a class="btn btn-primary" href="#" data-open-modal="brochure" data-course="${esc(flagship.crm)}" data-title="Download the ${esc(name)} brochure">Download brochure ${ICON.arrow}</a><a class="btn btn-wa" href="${wa(`Hi Digifine! I'm interested in ${flagship.title}. Please share fees and next batch dates.`)}" target="_blank" rel="noopener" data-loc="program-hero">${ICON.wa.replace("<svg", '<svg width="18" height="18"')} WhatsApp for fees</a></div>
     <p class="updated">Updated ${new Date(SITE.updated).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</p>
   </div>
-  <div>${leadForm({ course: flagship.crm, form: "program_hero", title: "Get fees & batch dates", sub: "Free counselling + demo class at your nearest campus.", compact: true })}</div>
+  ${heroVideo(VIDEOS[slug], { reel: P.glance.slice(0, 4).map(([k, v]) => [v, k]), course: flagship.crm, cta: "Get the brochure & fees", waText: `Hi Digifine! I watched the ${name} video. Please share fees and next batch dates.` })}
 </div></section>
+${quickBar({ course: flagship.crm, form: "program_bar", title: `Get ${name} fees & batch dates` })}
 
 <section class="section"><div class="wrap two">
   <div>
@@ -298,7 +304,7 @@ ${ctaBand(`Start your ${TRACKS[P.track].name === "Digital Marketing" ? "digital 
 `;
   return page({
     path, active: "programs", title: P.metaTitle, description: P.metaDesc, body,
-    schema: [crumbSchema(trail), faqSchema(P.faqs), ...list.map((p) => courseSchema(p, path)), { "@type": "WebPage", "@id": `${SITE.url}${path}#page`, url: `${SITE.url}${path}`, name: P.title, dateModified: SITE.updated, about: { "@id": `${SITE.url}${path}#${flagship.crm.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` }, speakable: { "@type": "SpeakableSpecification", cssSelector: [".answer p"] } }],
+    schema: [videoSchema(VIDEOS[slug], path), crumbSchema(trail), faqSchema(P.faqs), ...list.map((p) => courseSchema(p, path)), { "@type": "WebPage", "@id": `${SITE.url}${path}#page`, url: `${SITE.url}${path}`, name: P.title, dateModified: SITE.updated, about: { "@id": `${SITE.url}${path}#${flagship.crm.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` }, speakable: { "@type": "SpeakableSpecification", cssSelector: [".answer p"] } }],
   });
 }
 
@@ -312,12 +318,15 @@ export function placements() {
   ];
   const trail = [["Home", "/"], ["Placements", "/placements.html"]];
   const body = `
-<section class="page-hero"><div class="wrap">
+<section class="page-hero"><div class="grain"></div><div class="wrap hero-grid">
+  <div>
   ${crumbs(trail)}
   <span class="eyebrow">Placements & careers</span>
   <h1>A course ends. <br><span class="serif grad-text">Your career doesn't.</span></h1>
   <p class="lead">100% placement assistance from a dedicated placement cell — and support that continues after your last class.</p>
   <div class="hero-ctas" style="margin-top:28px"><a class="btn btn-primary" href="#" data-open-modal="placement" data-title="Talk to our placement team">Talk to the placement team ${ICON.arrow}</a></div>
+  </div>
+  ${heroVideo(VIDEOS.placements, { cta: "Talk to the placement team" })}
 </div></section>
 <section class="section tight dark" style="padding-top:0"><div class="wrap">${statsRow()}</div></section>
 ${placedWall()}
@@ -344,12 +353,16 @@ ${ctaBand("Ready to get hired?", "Tell us your background and target role — we
 export function about() {
   const trail = [["Home", "/"], ["Why Digifine", "/about.html"]];
   const body = `
-<section class="page-hero"><div class="wrap">
+<section class="page-hero"><div class="grain"></div><div class="wrap hero-grid">
+  <div>
   ${crumbs(trail)}
   <span class="eyebrow">Why Digifine</span>
   <h1>Built for the job, <br><span class="serif grad-text">not the exam.</span></h1>
   <p class="lead">${esc(SITE.legalName)} trains students and professionals for careers in digital marketing, design, data and technology — in classrooms in Mumbai, Navi Mumbai and Hyderabad.</p>
+  </div>
+  ${heroVideo(VIDEOS.about, { cta: "Book a campus visit" })}
 </div></section>
+${quickBar({ form: "about_bar", title: "Visit a campus & sit in a free demo class", cta: "Book my visit" })}
 <section class="section"><div class="wrap two">
   <div class="prose">
     <div class="answer"><span class="label">About Digifine Academy</span><p>Digifine Academy is a career-training institute with campuses in Andheri (Mumbai), Vashi (Navi Mumbai) and Hyderabad. It has trained 10,000+ students across its School of Marketing, School of Design and School of Tech, reports a 96% placement rate, and is known for its AI-powered curriculum, simulation-based learning and 100% placement assistance.</p></div>
@@ -392,12 +405,16 @@ ${ctaBand()}
 export function campusesIndex() {
   const trail = [["Home", "/"], ["Campuses", "/campuses/"]];
   const body = `
-<section class="page-hero"><div class="wrap">
+<section class="page-hero"><div class="grain"></div><div class="wrap hero-grid">
+  <div>
   ${crumbs(trail)}
   <span class="eyebrow">Campuses</span>
   <h1>Find your <span class="serif grad-text">nearest campus.</span></h1>
   <p class="lead">Classroom training in Andheri, Vashi and Hyderabad. Open ${esc(SITE.hours)}.</p>
+  </div>
+  ${heroVideo(VIDEOS.campuses, { cta: "Book a campus visit" })}
 </div></section>
+${quickBar({ form: "campuses_bar", title: "Book a free campus visit", cta: "Book my visit" })}
 <section class="section"><div class="wrap">${campusCards(true)}</div></section>
 ${ctaBand("Book a campus visit", "We'll have a counsellor ready, show you around and let you sit in a demo class.")}`;
   return page({ path: "/campuses/index.html", active: "campuses", title: "Digifine Academy Campuses: Andheri (Mumbai), Vashi (Navi Mumbai) & Hyderabad", description: "Addresses, timings and directions for Digifine Academy's classroom campuses in Andheri East, Vashi and Hyderabad. Book a visit and a free demo class.", body, schema: [crumbSchema(trail), ...CAMPUSES.map(campusSchema)] });
@@ -422,8 +439,9 @@ export function campusPage(c) {
     <p class="lead">Classroom career programs with AI tools, live projects and 100% placement assistance — ${c.near ? esc(c.near.charAt(0).toLowerCase() + c.near.slice(1)) : "in " + esc(c.city)}.</p>
     <div class="hero-ctas" style="margin-top:28px"><a class="btn btn-primary" href="tel:${c.phone}" data-loc="campus-hero">${ICON.phone} Call ${esc(c.phoneDisplay)}</a><a class="btn btn-ghost" style="color:#fff" href="${c.map}" target="_blank" rel="noopener">${ICON.pin.replace("<svg", '<svg width="18" height="18"')} Get directions</a></div>
   </div>
-  <div>${leadForm({ form: "campus_" + c.slug, campus: c.city + (c.area !== c.city ? " — " + c.area : ""), title: `Visit our ${c.area} campus`, sub: "Book a free counselling session and demo class.", cta: "Book my visit", compact: true })}</div>
+  ${heroVideo({ ...VIDEOS.campuses, title: `Tour our ${c.area} campus`, ...(c.video || {}) }, { reel: [[c.area, c.street ? c.street.split(",").slice(0, 2).join(",") : "call us for directions"], ["Open", SITE.hours], ["All 3 schools", "marketing, design and tech programs"], ["Free demo class", "walk in or book a visit"]], cta: "Book a campus visit", waText: `Hi Digifine! I'd like to visit your ${c.area} campus.` })}
 </div></section>
+${quickBar({ campus: c.city + (c.area !== c.city ? " — " + c.area : ""), form: "campus_bar_" + c.slug, title: `Book a free visit to our ${c.area} campus`, cta: "Book my visit" })}
 <section class="section"><div class="wrap two">
   <div class="prose">
     <div class="answer"><span class="label">Campus details</span><p><b>${esc(c.name)}</b><br>${c.street ? esc(c.street) + ", " + esc(c.locality) + ", " + esc(c.city) + (c.postal ? " " + esc(c.postal) : "") : "Call for the full address."}<br>Phone: <a href="tel:${c.phone}">${esc(c.phoneDisplay)}</a> · ${esc(SITE.hours)}</p></div>
@@ -443,11 +461,14 @@ ${ctaBand()}`;
 export function contact() {
   const trail = [["Home", "/"], ["Contact", "/contact.html"]];
   const body = `
-<section class="page-hero"><div class="wrap">
+<section class="page-hero"><div class="grain"></div><div class="wrap hero-grid">
+  <div>
   ${crumbs(trail)}
   <span class="eyebrow">Contact</span>
   <h1>Let's talk about <span class="serif grad-text">your career.</span></h1>
   <p class="lead">Call, WhatsApp, or leave your number — a counsellor will get back to you within working hours.</p>
+  </div>
+  ${heroVideo(VIDEOS.contact, { cta: "Request a call back" })}
 </div></section>
 <section class="section"><div class="wrap two">
   <div>
@@ -581,7 +602,8 @@ export const GUIDES = [
 export function resourcesIndex() {
   const trail = [["Home", "/"], ["Guides", "/resources/"]];
   const body = `
-<section class="page-hero"><div class="wrap">${crumbs(trail)}<span class="eyebrow">Career guides</span><h1>Make a smarter <span class="serif grad-text">career decision.</span></h1><p class="lead">Honest, practical guides on courses, skills and careers in marketing, design, data and tech.</p></div></section>
+<section class="page-hero"><div class="grain"></div><div class="wrap hero-grid"><div>${crumbs(trail)}<span class="eyebrow">Career guides</span><h1>Make a smarter <span class="serif grad-text">career decision.</span></h1><p class="lead">Honest, practical guides on courses, skills and careers in marketing, design, data and tech.</p></div>${heroVideo(VIDEOS.resources, { cta: "Get free career advice" })}</div></section>
+${quickBar({ form: "guides_bar", title: "Get free one-to-one career advice" })}
 <section class="section"><div class="wrap"><div class="cards">${GUIDES.map((g) => `<a class="card reveal" href="/resources/${g.slug}.html"><span class="tag marketing">Guide</span><h3>${esc(g.title)}</h3><p>${esc(g.short)}</p><span class="link-arrow" style="margin-top:auto;align-self:flex-start">Read guide ${ICON.arrow}</span></a>`).join("")}</div></div></section>
 ${ctaBand()}`;
   return page({ path: "/resources/index.html", active: "resources", title: "Career Guides: Digital Marketing, Design, Data & Tech | Digifine Academy", description: "Practical guides on choosing a course and building a career in digital marketing, design, data analytics, data science and AI.", body, schema: [crumbSchema(trail)] });

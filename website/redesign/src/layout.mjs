@@ -72,7 +72,7 @@ export const courseSchema = (p, pageUrl) => ({
   hasCourseInstance: CAMPUSES.map((c) => ({ "@type": "CourseInstance", courseMode: "Onsite", location: { "@id": `${SITE.url}/campuses/${c.slug}.html#place` } })),
   offers: { "@type": "Offer", category: "Paid", availability: "https://schema.org/InStock", url: abs(pageUrl) },
 });
-export const ldjson = (graph) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": [orgSchema(), { "@type": "WebSite", "@id": SITE.url + "/#site", url: SITE.url + "/", name: SITE.name, publisher: { "@id": SITE.url + "/#org" }, inLanguage: "en-IN" }, ...graph] }).replace(/</g, "\\u003c")}</script>`;
+export const ldjson = (graph) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": [orgSchema(), { "@type": "WebSite", "@id": SITE.url + "/#site", url: SITE.url + "/", name: SITE.name, publisher: { "@id": SITE.url + "/#org" }, inLanguage: "en-IN" }, ...graph.filter(Boolean)] }).replace(/</g, "\\u003c")}</script>`;
 
 /* ------------------------------ Partials ------------------------------ */
 export const courseOptions = (selected = "") => {
@@ -251,3 +251,59 @@ export const marquee = (items, label = "") => `<div class="marquee" aria-label="
 
 /* Hiring-partner logos, greyscale until hovered */
 export const logoMarquee = (items, label = "") => `<div class="marquee logos" aria-label="${esc(label)}">${label ? `<div class="marquee-label">${esc(label)}</div>` : ""}<div class="marquee-track">${[...items, ...items].map(([name, file], i) => `<span class="logo-item"${i >= items.length ? ' aria-hidden="true"' : ""}><img src="/assets/img/logos/${file}.png" alt="${i >= items.length ? "" : esc(name)}" loading="lazy" height="44"></span>`).join("")}</div></div>`;
+
+/* ---------- Hero video (right side of every page hero) ----------
+   A click-to-play "facade": nothing heavy loads until the visitor presses play.
+   With a YouTube ID or mp4 it plays the real video; without one it plays a
+   short animated highlights reel built from the page's own facts, ending in a CTA. */
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>';
+export function heroVideo(v, { reel = v.reel || [], course = "", cta = "Get the brochure & fees", waText = "" } = {}) {
+  if (!v) return "";
+  const img = v.poster || (v.photo ? `/assets/img/${v.photo}` : "");
+  const slides = reel.slice(0, 4).map(([big, small], i) => `<div class="reel-slide" style="--i:${i}"><b>${esc(big)}</b><span>${esc(small)}</span></div>`).join("");
+  return `<figure class="hvid reveal d1" data-video data-yt="${esc(v.youtube || "")}" data-mp4="${esc(v.mp4 || "")}" data-title="${esc(v.title)}">
+  <div class="hvid-frame">
+    <div class="hvid-poster${img ? " has-img" : ""}"${img ? ` style="--img:url('${img}')"` : ""}>
+      <span class="hvid-chip"><i></i> Watch · ${esc(v.duration)}</span>
+      <button class="hvid-play" type="button" aria-label="Play video: ${esc(v.title)} (${esc(v.duration)})">${PLAY}</button>
+      <div class="hvid-cap"><b>${esc(v.title)}</b><span>${esc(v.speaker || "")}</span></div>
+    </div>
+    <div class="hvid-reel" aria-live="polite">
+      ${slides}
+      <div class="reel-end"><b>Want the full picture?</b><span>Fees, syllabus and batch dates — free.</span><div class="reel-btns"><a class="btn btn-lime btn-sm" href="#" data-open-modal="video_end" data-course="${esc(course)}" data-title="${esc(cta)}">${esc(cta)}</a><button class="btn btn-ghost btn-sm" type="button" data-replay>↺ Replay</button></div></div>
+      <div class="reel-bar"><i></i></div>
+    </div>
+  </div>
+  <figcaption class="hvid-meta">
+    ${(v.chapters || []).length ? `<div class="hvid-chapters"><span>In this video</span>${v.chapters.map((c) => `<em>${esc(c)}</em>`).join("")}</div>` : ""}
+    <div class="hvid-actions"><a class="btn btn-light btn-sm" href="#" data-open-modal="video" data-course="${esc(course)}" data-title="${esc(cta)}">${esc(cta)} ${ICON.arrow}</a><a class="btn btn-wa btn-sm" href="${wa(waText || `Hi Digifine! I just watched "${v.title}" on your website. Please share details.`)}" target="_blank" rel="noopener" data-loc="hero-video">${ICON.wa.replace("<svg", '<svg width="16" height="16"')} Ask on WhatsApp</a></div>
+  </figcaption>
+</figure>`;
+}
+
+/* VideoObject schema — only once a real video exists (Google ignores it otherwise). */
+export function videoSchema(v, path) {
+  if (!v || !(v.youtube || v.mp4) || !v.uploadDate) return null;
+  const [m, s] = String(v.duration).split(":").map(Number);
+  return { "@type": "VideoObject", name: v.title, description: `${v.title} — ${SITE.name}`, uploadDate: v.uploadDate, duration: `PT${m || 0}M${s || 0}S`,
+    thumbnailUrl: v.youtube ? `https://i.ytimg.com/vi/${v.youtube}/hqdefault.jpg` : SITE.url + (v.poster || "/assets/img/og.png"),
+    ...(v.youtube ? { embedUrl: `https://www.youtube-nocookie.com/embed/${v.youtube}` } : { contentUrl: SITE.url + v.mp4 }), publisher: { "@id": SITE.url + "/#org" }, url: SITE.url + path };
+}
+
+/* ---------- Quick enquiry bar (sits under every hero) ---------- */
+export function quickBar({ course = "", campus = "", form = "quick_bar", title = "Get fees, brochure & batch dates", sub = "Free counselling · we usually call back within the hour", cta = "Get a call back" } = {}) {
+  const n = ++formN;
+  return `<div class="qbar-wrap"><div class="wrap"><form class="enquiry qbar" data-form="${esc(form)}" novalidate>
+  <div class="qbar-title"><b>${esc(title)}</b><span>${esc(sub)}</span></div>
+  <div class="qbar-fields">
+    <label class="sr-only" for="qn${n}">Full name</label><input id="qn${n}" name="name" autocomplete="name" placeholder="Your name" required>
+    <label class="sr-only" for="qp${n}">Mobile number</label><div class="phone-in"><span>+91</span><input id="qp${n}" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder="10-digit mobile" required></div>
+    <label class="sr-only" for="qc${n}">Program</label><select id="qc${n}" name="course">${courseOptions(course)}</select>
+    <label class="sr-only" for="qk${n}">Campus</label><select id="qk${n}" name="campus">${campusOptions(campus)}</select>
+    <button class="btn btn-primary" type="submit">${esc(cta)} ${ICON.arrow}</button>
+  </div>
+  <input type="hidden" name="form_type" value="${esc(form)}">
+  <label class="consent"><input type="checkbox" name="consent" value="true" checked required> <span>I agree to be contacted by call, SMS, email and WhatsApp. <a href="/privacy.html" style="text-decoration:underline">Privacy</a></span></label>
+  <div class="form-msg" role="alert"></div>
+</form></div></div>`;
+}

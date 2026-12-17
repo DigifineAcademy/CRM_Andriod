@@ -20,6 +20,21 @@ cd dist && python3 -m http.server 8765   # preview at http://localhost:8765
 
 Home · All programs (filterable) · 7 program pages (Digital Marketing, MBA in Digital Marketing, Graphic Design & Video, Multimedia & Animation, UI/UX, Data Science & AI, Full Stack) · Placements · Why Digifine · Campuses + Andheri, Vashi and Hyderabad pages · Contact · Guides + 3 articles · Thank-you · Privacy · Terms · 404.
 
+## Hero videos (top of every main page)
+
+Every main page opens with the message on the left and a short video on the right. Under the video are its chapters, a "Get the brochure" button and an "Ask on WhatsApp" button. A quick enquiry bar (name, mobile, program, campus) sits right under the hero.
+
+- **Add a video:** in `src/data.mjs` → `VIDEOS`, paste the YouTube ID into `youtube`, or a file path into `mp4`. Also set `uploadDate` (for example `"2026-12-20"`). Then rebuild. Nothing else changes.
+- **Speed:** the video loads only when someone presses play (YouTube's privacy-friendly player), so it doesn't slow the page down.
+- **Before a video exists:** pressing play shows a 15-second animated highlights reel built from that page's facts. It ends with a "Get the brochure" button and a Replay button, so the slot is never empty or broken.
+- **SEO:** once a video has `youtube` (or `mp4`) and `uploadDate`, the page also tells Google about the video (VideoObject schema), which can earn video results.
+- **What to film:** keep each video 60–120 seconds, vertical-safe framing, burned-in captions, and one face (a trainer or a student). Home: the CEO on why Digifine. Program pages: the lead trainer covering curriculum, projects and certificates. Placements: 3 placed students. Campuses: a walk-through.
+- **Analytics:** each play is tracked as a `video_play` event.
+
+## One-file preview
+
+`node build.mjs && node preview.mjs` writes `Digifine-Website-Preview.html`: the whole site (all pages, images, styles, scripts) in a single file. Open it by double-clicking, switch pages from the menu at the top, and switch between Desktop and Mobile. Forms run in demo mode in this file and send nothing.
+
 ## Lead capture
 
 - **Forms everywhere:** hero form, a popup on every "Free counselling / Brochure / Demo / Syllabus" button, a call-back band on every page, sticky side forms on program/campus/guide pages, and the 60-second **program finder quiz**, which ends in a form.

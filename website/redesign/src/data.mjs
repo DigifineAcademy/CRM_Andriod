@@ -463,3 +463,41 @@ export const QUIZ = {
   code: { title: "Full Stack Development (MERN)", course: "Full Stack Development", url: "/programs/full-stack-development.html",
     why: "You like building things. Learn React, Node.js and databases and ship real apps to your GitHub." },
 };
+
+/* ------------------------------------------------------------------
+   Hero videos — one short video per page, shown on the right of the hero.
+   VERIFY: paste each video's YouTube ID (the part after "v=") into `youtube`,
+   or a self-hosted file path into `mp4` (with a `poster` image).
+   Until a video is added, the play button shows an animated 15-second
+   "highlights reel" made from the facts on that page, so nothing looks broken.
+   `uploadDate` is needed for Google video results once a real video is added.
+------------------------------------------------------------------- */
+export const VIDEOS = {
+  home: { title: "Why 10,000+ students chose Digifine", duration: "1:30", speaker: "Siddharth Mehta · CEO", photo: "ceo-siddharth-mehta.webp", youtube: "", mp4: "", uploadDate: "",
+    chapters: ["Our 3 schools", "How classes work", "Placements"],
+    reel: [["10,000+", "students trained across Mumbai, Navi Mumbai & Hyderabad"], ["3 schools", "Marketing · Design · Tech — every program powered by AI"], ["80% practical", "live projects, corporate simulation and real brand briefs"], ["96%", "of eligible students placed — highest package 12 LPA"]] },
+  programs: { title: "Which Digifine program fits you?", duration: "2:00", speaker: "Senior career counsellor", youtube: "", mp4: "", uploadDate: "",
+    chapters: ["Marketing", "Design", "Tech"],
+    reel: [["22 programs", "across 3 schools — from 3-month certificates to an MBA"], ["School of Marketing", "AI-powered PG, MBA & graduate programs"], ["School of Design", "graphic design, video, UI/UX and multimedia"], ["School of Tech", "data analytics, data science, AI and full stack"]] },
+  placements: { title: "Hear it from our placed students", duration: "1:45", speaker: "Digifine alumni", photo: "placed/heer-shah-viacom18.webp", youtube: "", mp4: "", uploadDate: "",
+    chapters: ["Interview prep", "Job drives", "First day"],
+    reel: [["96%", "of eligible students placed"], ["12 LPA", "highest package · 4.9 LPA average"], ["Viacom18 · Kinnect · Mob Avenue", "and many more hiring partners"], ["Lifetime support", "placement help continues after your last class"]] },
+  about: { title: "A message from our CEO", duration: "1:15", speaker: "Siddharth Mehta · CEO", photo: "ceo-siddharth-mehta.webp", youtube: "", mp4: "", uploadDate: "",
+    chapters: ["Our vision", "20/80 method", "Recognition"],
+    reel: [["Our vision", "empower millions with AI-powered digital skills"], ["20% theory", "80% practical — simulation-based learning"], ["Recognised", "NSDC · Skill India · ISO certified · IBMI Berlin"], ["10,000+", "careers launched so far"]] },
+  campuses: { title: "Take a 60-second campus tour", duration: "1:00", speaker: "Campus walkthrough", photo: "campus.webp", youtube: "", mp4: "", uploadDate: "",
+    chapters: ["Classrooms", "Labs", "Student lounge"],
+    reel: [["3 campuses", "Andheri · Vashi · Hyderabad"], ["Small batches", "so every student gets trainer time"], ["Walk in", "Mon–Sat, 10 am – 7 pm"], ["Free demo class", "sit in before you decide"]] },
+  contact: { title: "What happens when you call us", duration: "0:45", speaker: "Admissions team", youtube: "", mp4: "", uploadDate: "",
+    chapters: ["Counselling", "Demo class", "Enrolment"],
+    reel: [["1 call", "a senior counsellor understands your goals"], ["Free demo", "sit in a live class at your nearest campus"], ["Clear fees", "EMI options and batch dates — no surprises"], ["Same day", "we usually call back within the hour"]] },
+  resources: { title: "How to choose the right course", duration: "1:20", speaker: "Digifine career team", youtube: "", mp4: "", uploadDate: "",
+    chapters: ["Your goal", "Your budget", "Your timeline"], reel: [["Honest guides", "on courses, careers and salaries"], ["Compare", "fees, duration and outcomes"], ["Ask us", "free one-to-one career advice"], ["Updated", "for 2026 hiring trends"]] },
+  "digital-marketing": { title: "Inside the AI-Powered PG in Digital Marketing", duration: "1:50", speaker: "Lead trainer, School of Marketing", youtube: "", mp4: "", uploadDate: "", chapters: ["Curriculum", "Live projects", "Certificates"] },
+  "mba-digital-marketing": { title: "The MBA in Digital Marketing in 90 seconds", duration: "1:30", speaker: "Program director", youtube: "", mp4: "", uploadDate: "", chapters: ["Classroom", "Dubai visit", "Residency"] },
+  "multimedia-animation": { title: "Student showreel: Multimedia & Animation", duration: "1:10", speaker: "Student work", youtube: "", mp4: "", uploadDate: "", chapters: ["Software", "Showreel", "Behance portfolio"] },
+  "graphic-design-video": { title: "From first sketch to a pro portfolio", duration: "1:20", speaker: "Design faculty", youtube: "", mp4: "", uploadDate: "", chapters: ["Design", "Video editing", "Portfolio"] },
+  "ui-ux-design": { title: "How you'll design real apps in Figma", duration: "1:15", speaker: "UX mentor", youtube: "", mp4: "", uploadDate: "", chapters: ["Research", "Figma", "Case studies"] },
+  "data-science-ai": { title: "Data analytics with Gen AI — a class preview", duration: "1:40", speaker: "Data science trainer", youtube: "", mp4: "", uploadDate: "", chapters: ["Python & SQL", "Dashboards", "Gen AI"] },
+  "full-stack-development": { title: "Build and ship your first web app", duration: "1:25", speaker: "Full stack mentor", youtube: "", mp4: "", uploadDate: "", chapters: ["Frontend", "Backend", "Deploy"] },
+};

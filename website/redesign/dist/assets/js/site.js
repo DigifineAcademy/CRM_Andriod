@@ -211,3 +211,27 @@
   var tip = $(".fab-tip");
   if (tip) { setTimeout(function () { tip.classList.add("show"); }, 6000); setTimeout(function () { tip.classList.remove("show"); }, 14000); }
 })();
+
+/* ---------- Hero videos: click-to-play, loads nothing until pressed ---------- */
+(function () {
+  function track(name, p) { try { (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: name }, p || {})); } catch (e) {} }
+  document.querySelectorAll("[data-video]").forEach(function (box) {
+    var frame = box.querySelector(".hvid-frame"), play = box.querySelector(".hvid-play");
+    function startReel() { box.classList.remove("reel"); void box.offsetWidth; box.classList.add("reel", "playing"); }
+    play.addEventListener("click", function () {
+      var yt = box.dataset.yt, mp4 = box.dataset.mp4;
+      track("video_play", { video: box.dataset.title, kind: yt ? "youtube" : mp4 ? "mp4" : "highlights" });
+      if (yt) {
+        var f = document.createElement("iframe");
+        f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(yt) + "?autoplay=1&rel=0&modestbranding=1";
+        f.title = box.dataset.title; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true;
+        frame.appendChild(f); box.classList.add("playing");
+      } else if (mp4) {
+        var v = document.createElement("video");
+        v.src = mp4; v.controls = true; v.autoplay = true; v.playsInline = true;
+        frame.appendChild(v); box.classList.add("playing");
+      } else startReel();
+    });
+    var r = box.querySelector("[data-replay]"); if (r) r.addEventListener("click", startReel);
+  });
+})();
