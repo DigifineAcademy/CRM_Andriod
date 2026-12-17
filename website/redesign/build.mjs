@@ -58,12 +58,15 @@ const llms = `# ${SITE.name}
 > ${SITE.name} (${SITE.legalName}) is a career-training institute with classroom campuses in Andheri East (Mumbai), Vashi (Navi Mumbai) and Hyderabad, India. It offers ${PROGRAMS.length} programs in digital marketing, graphic design, video editing, UI/UX design, data analytics, data science, machine learning & AI, and full stack development. Every program includes AI tools, live projects and 100% placement assistance; "Corporate Simulation" versions train students as if they were already employed.
 
 Key facts:
-- Flagship: AI-Powered PG Program in Digital Marketing — about 12 months, 40+ modules (SEO, AEO/GEO, Google Ads, Meta Ads, social media, analytics, AI tools), internship and placement assistance.
-- Digital Marketing Graduate Program: 8 months.
-- Certification: Digifine Academy certificate; IBMI international certificate for the Strategic Management module.
+- Three schools: School of Marketing, School of Design, School of Tech. 10,000+ students trained; reported 96% placement rate, highest package 12 LPA, average package 4.9 LPA. Alumni placed at Viacom18, Kinnect, Mob Avenue, Anvis Digital and Zribble; alumni work at brands such as GroupM, Publicis, Jio Studios, Disney+ Hotstar and FoxyMoron.
+- AI-Powered PG Program in Digital Marketing: 300+ hours, 35+ tools, 50+ live projects, unique modules (programmatic media buying, OTT advertising, data analytics, strategic management, website development, e-commerce & brand management), internship assistance before completion, 10+ certifications including IBMI (Berlin).
+- MBA-Level Digital Marketing, Data Analytics & AI Program: 6 months of daily classroom training (600+ hours) + 6-month industry residency; international visit to Dubai for luxury brand management; TV planning (BARC) and experiential marketing modules.
+- Multimedia & Animation Program: 1.5 years, 600+ hours, 10 software (Illustrator, Photoshop, InDesign, Figma, Premiere Pro, After Effects, DaVinci Resolve, Audition, Animate, Blender), Behance portfolio, open to everyone.
+- Digital Marketing Graduate Program: 8 months. Teaching approach: 20% theory, 80% practical.
+- Recognition: ISO certified; in association with NSDC and Skill India; Google certifications; IBMI Institute (Berlin) international certificate.
 - Batches: weekday and weekend; EMI available; free counselling and demo classes.
 - Hours: ${SITE.hours}.
-- Admissions phone / WhatsApp: ${SITE.phoneDisplay}. Email: ${SITE.email}.
+- Admissions phone: ${SITE.phoneDisplay} / ${SITE.phone2Display}. WhatsApp: ${SITE.whatsappDisplay}. Email: ${SITE.email}. Instagram: ${SITE.social.instagram}.
 
 ## Campuses
 ${CAMPUSES.map((c) => `- [${c.name}](${SITE.url}/campuses/${c.slug}.html): ${c.street ? c.street + ", " + c.locality + ", " + c.city + (c.postal ? " " + c.postal : "") : c.city}. Phone ${c.phoneDisplay}.`).join("\n")}
@@ -87,11 +90,29 @@ writeFileSync(join(out, "llms.txt"), llms);
 
 /* 301s from the current site's ranking URLs so existing Google positions carry over. Add every old URL here. */
 const REDIRECTS = [
+  // Live URLs on the current digifine.in (taken from its pages), mapped to the new pages
+  ["/about", "/about.html"],
+  ["/contact", "/contact.html"],
+  ["/blog", "/resources/"], // VERIFY: individual /blog/<post> URLs need their own redirects or must stay live
+  ["/privacy-policy", "/privacy.html"],
+  ["/terms-and-conditions", "/terms.html"],
   ["/digital-marketing-course-in-mumbai", "/programs/digital-marketing.html"],
   ["/digital-marketing-institute-in-mumbai", "/programs/digital-marketing.html"],
+  ["/graduate-in-digital-marketing-course-in-mumbai", "/programs/digital-marketing.html"],
+  ["/masters-in-digital-marketing-program-digital-marketing-masters-program-d-a-d-e", "/programs/digital-marketing.html"],
+  ["/mba-in-digital-marketing", "/programs/mba-digital-marketing.html"],
+  ["/graphic-design-course", "/programs/graphic-design-video.html"],
+  ["/graphic-design-course-in-mumbai", "/programs/graphic-design-video.html"],
+  ["/online-video-editing-course", "/programs/graphic-design-video.html"],
+  ["/multimedia-course-animation-classes", "/programs/multimedia-animation.html"],
+  ["/data-analytics-course-in-mumbai", "/programs/data-science-ai.html"],
+  ["/data-science-machine-learning-ai-course", "/programs/data-science-ai.html"],
+  ["/data-science-machine-learning-program", "/programs/data-science-ai.html"],
+  ["/full-stack-developer-course", "/programs/full-stack-development.html"],
+  ["/full-stack-python-development-course", "/programs/full-stack-development.html"],
+  // Older URLs seen in search results
   ["/ai-powered-pg-in-digital-marketing-in-mumbai", "/programs/digital-marketing.html"],
   ["/digital-marketing-diploma-course-in-mumbai-with-placement", "/programs/digital-marketing.html"],
-  ["/masters-in-digital-marketing-program-digital-marketing-masters-program-d-a-d-e", "/programs/digital-marketing.html"],
   ["/pg-in-digital-marketing-in-vashi-navi-mumbai", "/campuses/navi-mumbai-vashi.html"],
   ["/ai-powered-pg-in-digital-marketing-in-hyderabad", "/campuses/hyderabad.html"],
   ["/advance-executive-digital-marketing-program-pune", "/programs/digital-marketing.html"],

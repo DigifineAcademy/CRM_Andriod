@@ -11,8 +11,10 @@ export const SITE = {
   founded: null, // VERIFY: year, e.g. 2016 — shown in schema and the About page when set
   phone: "+918879025425",              // primary admissions line (Andheri)
   phoneDisplay: "+91 88790 25425",
-  whatsapp: "918879025425",            // VERIFY: number that has WhatsApp Business
-  email: "info@digifine.in",           // VERIFY: public enquiry inbox
+  whatsapp: "917977808489",            // the WhatsApp number on the current digifine.in
+  whatsappDisplay: "+91 79778 08489",
+  phone2: "+918169004863", phone2Display: "+91 81690 04863",
+  email: "info@adbizit.com",           // as shown in the current digifine.in footer
   hours: "Mon–Sat 10:00 am – 8:00 pm · Sun 10:00 am – 7:00 pm",
   hoursSpec: [
     { days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], opens: "10:00", closes: "20:00" },
@@ -20,7 +22,7 @@ export const SITE = {
   ],
   // Fill in to add sameAs links (big signal for AI engines & Knowledge Panel). Empty ones are skipped.
   social: {
-    instagram: "", // VERIFY e.g. https://www.instagram.com/digifineacademy/
+    instagram: "https://www.instagram.com/digifine/",
     linkedin: "",
     youtube: "",
     facebook: "",
@@ -38,7 +40,7 @@ export const CAMPUSES = [
     street: "A Wing, 303, 3rd Floor, Vertex Vikas Building, Court Lane, above A2Z Xerox, opposite Andheri Railway Station",
     locality: "Andheri East", region: "Maharashtra", postal: "400069",
     phone: "+918879025425", phoneDisplay: "+91 88790 25425",
-    geo: null, // VERIFY: { lat: 19.1197, lng: 72.8468 }
+    geo: { lat: 19.1199119, lng: 72.8490324 }, // from the current site's map
     map: "https://www.google.com/maps/search/?api=1&query=Digifine+Academy+Vertex+Vikas+Andheri+East",
     org: "MUM-NM", branch: "Mumbai",
     near: "2 minutes' walk from Andheri station (Western line & Metro Line 1)",
@@ -60,8 +62,8 @@ export const CAMPUSES = [
     street: "", // VERIFY: full street address — page shows "call for directions" until set
     locality: "Hyderabad", region: "Telangana", postal: "",
     phone: "+918879025425", phoneDisplay: "+91 88790 25425", // VERIFY: Hyderabad number
-    geo: null,
-    map: "https://www.google.com/maps/search/?api=1&query=Digifine+Academy+Hyderabad",
+    geo: { lat: 17.4894082, lng: 78.3926605 }, // from the current site's map embed
+    map: "https://www.google.com/maps/search/?api=1&query=Digifine+Academy+Digital+Marketing+I.T.+Graphic+Design+Video+Editing+Institute+in+Hyderabad",
     org: "HYD", branch: "Hyderabad",
     near: "",
     serves: ["Ameerpet", "Hitech City", "Madhapur", "Kukatpally", "Gachibowli", "Secunderabad", "Begumpet"],
@@ -70,23 +72,49 @@ export const CAMPUSES = [
 
 /* Course names below match the CRM exactly, so leads land on the right course. */
 export const TRACKS = {
-  marketing: { name: "Digital Marketing", color: "marketing" },
-  design: { name: "Design & Video", color: "design" },
-  tech: { name: "Data & Tech", color: "tech" },
+  marketing: { name: "Digital Marketing", school: "School of Marketing", color: "marketing" },
+  design: { name: "Design & Video", school: "School of Design", color: "design" },
+  tech: { name: "Data & Tech", school: "School of Tech", color: "tech" },
 };
+
+/* Headline numbers, as published on the current digifine.in. VERIFY: keep records that substantiate them (ASCI). */
+export const STATS = [
+  { n: 10000, suffix: "+", label: "students trained" },
+  { n: 96, suffix: "%", label: "placement rate" },
+  { n: 12, suffix: " LPA", label: "highest package" },
+  { n: 4.9, suffix: " LPA", label: "average package" },
+];
+
+/* Real "Placed at" cards from the current site (all Digifine Digital Marketing graduates). */
+export const PLACED = [
+  { name: "Dhruv Narwani", company: "Kinnect", img: "dhruv-narwani-kinnect" },
+  { name: "Mohit Bhagnani", company: "Viacom18", img: "mohit-bhagnani-viacom18" },
+  { name: "Heer Shah", company: "Viacom18", img: "heer-shah-viacom18" },
+  { name: "Ayushi Mehta", company: "Mob Avenue", img: "ayushi-mehta-mob-avenue" },
+  { name: "Sahil Darji", company: "Viacom18", img: "sahil-darji-viacom18" },
+  { name: "Piyush Gurav", company: "Anvis Digital", img: "piyush-gurav-anvis-digital" },
+  { name: "Danish Sharif", company: "Zribble", img: "danish-sharif-zribble" },
+  { name: "Santhana Pandian", company: "Mob Avenue", img: "santhana-pandian-mob-avenue" },
+];
+
+/* Accreditations & associations shown on the current site. */
+export const ACCREDITATIONS = [
+  { name: "NSDC", logo: "nsdc", note: "In association with the National Skill Development Corporation" },
+  { name: "Skill India", logo: "skill-india", note: "In association with Skill India" },
+];
 
 export const PROGRAMS = [
   // ---- Digital marketing
   { crm: "Ai Powered Digital Marketing Post Graduate Program", title: "AI-Powered PG Program in Digital Marketing", track: "marketing", page: "digital-marketing", flagship: true,
-    duration: "≈ 12 months", level: "Freshers & graduates", blurb: "Our most complete program: 40+ modules of digital marketing and AI, live campaigns, internship and placement assistance." },
+    duration: "≈ 12 months", level: "Freshers & graduates", blurb: "300+ hours, 35+ tools, 50+ live projects and 10+ certifications — including IBMI (Berlin). Internship assistance before you finish." },
   { crm: "Ai Powered Digital Marketing Master Program", title: "AI-Powered Master Program in Digital Marketing", track: "marketing", page: "digital-marketing",
     duration: null, level: "Graduates & career switchers", blurb: "Deep specialisation in performance marketing, SEO and AI automation for people who want to lead campaigns." },
   { crm: "Digital Marketing Graduate Program", title: "Digital Marketing Graduate Program", track: "marketing", page: "digital-marketing",
     duration: "8 months", level: "Students & freshers", blurb: "Job-ready foundation in SEO, social, Google & Meta Ads, content and analytics." },
   { crm: "Digital Marketing Advance Executive Program", title: "Advanced Executive Program in Digital Marketing", track: "marketing", page: "digital-marketing",
     duration: null, level: "Working professionals & founders", blurb: "Weekend-friendly track for professionals and business owners who need results fast." },
-  { crm: "MBA Level Ai Powered Marketing & Analytics Program", title: "MBA-Level AI Marketing & Analytics Program", track: "marketing", page: "digital-marketing",
-    duration: null, level: "Managers & aspiring leaders", blurb: "Strategy, brand, analytics and AI for marketing leadership — includes the IBMI-certified Strategic Management module." },
+  { crm: "MBA Level Ai Powered Marketing & Analytics Program", title: "MBA-Level Digital Marketing, Data Analytics & AI Program", track: "marketing", page: "mba-digital-marketing", flagship: true,
+    duration: "6 months + 6-month residency", level: "Graduates aiming for leadership", blurb: "600+ hours of daily classroom training, a 6-month industry residency and an international visit to Dubai for luxury brand management." },
   { crm: "Digifine Digital Marketing Corporate Simulation Program", title: "Digital Marketing Corporate Simulation Program", track: "marketing", page: "digital-marketing",
     duration: null, level: "Anyone who wants agency experience", blurb: "Work like you're inside an agency: real briefs, client calls, deadlines and reviews." },
   // ---- Design & video
@@ -94,12 +122,12 @@ export const PROGRAMS = [
     duration: null, level: "Beginners to intermediates", blurb: "Branding, typography, layout, social creatives and AI-assisted design — with a portfolio that gets interviews." },
   { crm: "Graphic Design Graduate Program", title: "Graphic Design Graduate Program", track: "design", page: "graphic-design-video",
     duration: null, level: "Students & freshers", blurb: "Core design principles plus Photoshop, Illustrator, InDesign and Canva, built project by project." },
-  { crm: "Video Editing Master's Program", title: "Video Editing Master's Program", track: "design", page: "graphic-design-video",
+  { crm: "Video Editing Master's Program", title: "Master Program in AI-Powered Video Editing & Animation Direction", track: "design", page: "graphic-design-video",
     duration: null, level: "Creators & aspiring editors", blurb: "Premiere Pro, After Effects and DaVinci Resolve for reels, ads, YouTube and motion graphics." },
   { crm: "Graphic Design with Ai Animation Program", title: "Graphic Design with AI Animation", track: "design", page: "graphic-design-video",
     duration: null, level: "Designers who want motion", blurb: "Design plus AI-powered animation and motion for social-first brands." },
-  { crm: "Multi-Media Program in Graphic Design", title: "Multimedia Program in Graphic Design", track: "design", page: "graphic-design-video",
-    duration: null, level: "All-rounders", blurb: "Graphic design, video and motion in one program — the profile studios and in-house teams want." },
+  { crm: "Multi-Media Program in Graphic Design", title: "Multimedia & Animation Program", track: "design", page: "multimedia-animation", flagship: true,
+    duration: "1.5 years", level: "Open to everyone", blurb: "Graphic design, UI/UX, video editing, motion graphics, VFX, 2D and 3D animation — 10 software, 600+ hours, one portfolio." },
   { crm: "Digifine Graphic Design Corporate Simulation Program", title: "Graphic Design Corporate Simulation Program", track: "design", page: "graphic-design-video",
     duration: null, level: "Portfolio builders", blurb: "Studio-style simulation with real briefs, art-director reviews and client feedback loops." },
   { crm: "UI/UX Designing Graduate Program", title: "UI/UX Design Graduate Program", track: "design", page: "ui-ux-design", flagship: true,
@@ -107,19 +135,19 @@ export const PROGRAMS = [
   // ---- Data & tech
   { crm: "Data Science with Ai", title: "Data Science with AI", track: "tech", page: "data-science-ai", flagship: true,
     duration: null, level: "Graduates (any stream)", blurb: "Python, statistics, machine learning and generative AI applied to real business datasets." },
-  { crm: "Data Analytics", title: "Data Analytics", track: "tech", page: "data-science-ai",
+  { crm: "Data Analytics", title: "Master Program in Data Analytics with Gen AI", track: "tech", page: "data-science-ai",
     duration: null, level: "Beginners", blurb: "Excel, SQL, Power BI, Tableau and Python for analyst roles in every industry." },
-  { crm: "Data Science, Machine Learning Program & Ai", title: "Data Science, Machine Learning & AI", track: "tech", page: "data-science-ai",
+  { crm: "Data Science, Machine Learning Program & Ai", title: "Master Program in Data Science, Machine Learning & AI", track: "tech", page: "data-science-ai",
     duration: null, level: "Graduates & engineers", blurb: "End-to-end: analytics, ML, deep learning and LLM apps, with deployment." },
-  { crm: "Data Science & Machine Learning Program", title: "Data Science & Machine Learning", track: "tech", page: "data-science-ai",
+  { crm: "Data Science & Machine Learning Program", title: "Master Program in Data Science & Machine Learning", track: "tech", page: "data-science-ai",
     duration: null, level: "Graduates", blurb: "Statistics, Python and core machine learning with portfolio projects." },
   { crm: "Digifine Data Analytics with Gen Ai Corporate Simulation Program", title: "Data Analytics with GenAI — Corporate Simulation", track: "tech", page: "data-science-ai",
     duration: null, level: "Job-seekers", blurb: "Analyst work simulated end-to-end: stakeholder briefs, dashboards and GenAI copilots." },
   { crm: "Digifine Data Science, Machine Learning & Ai Corporate Simulation Program", title: "Data Science, ML & AI — Corporate Simulation", track: "tech", page: "data-science-ai",
     duration: null, level: "Job-seekers", blurb: "Ship ML projects the way data teams do: sprints, code reviews and demos." },
-  { crm: "Full Stack Development", title: "Full Stack Development (MERN)", track: "tech", page: "full-stack-development", flagship: true,
+  { crm: "Full Stack Development", title: "Master Certification in Full Stack Developer Program", track: "tech", page: "full-stack-development", flagship: true,
     duration: null, level: "Beginners & graduates", blurb: "HTML, CSS, JavaScript, React, Node.js, MongoDB and deployment — build and ship real apps." },
-  { crm: "Full Stack Development with Python", title: "Full Stack Development with Python", track: "tech", page: "full-stack-development",
+  { crm: "Full Stack Development with Python", title: "Master Certification in Full Stack Developer Program with Python", track: "tech", page: "full-stack-development",
     duration: null, level: "Beginners & graduates", blurb: "Python, Django, REST APIs, React and SQL for full-stack roles." },
   { crm: "Digifine Full Stack Development Corporate Simulation Program", title: "Full Stack Development — Corporate Simulation", track: "tech", page: "full-stack-development",
     duration: null, level: "Job-seekers", blurb: "Agile sprints, Git workflows and code reviews on a product built as a team." },
@@ -128,44 +156,157 @@ export const PROGRAMS = [
 /* Long-form content for each program page. */
 export const PROGRAM_PAGES = {
   "digital-marketing": {
-    track: "marketing",
-    title: "AI-Powered Digital Marketing Courses in Mumbai, Navi Mumbai & Hyderabad",
+    track: "marketing", nav: "AI-Powered PG in Digital Marketing",
+    title: "AI-Powered PG in Digital Marketing in Mumbai, Navi Mumbai & Hyderabad",
     h1: ["Digital marketing,", "rebuilt for the", "AI era."],
-    metaTitle: "Digital Marketing Course in Mumbai with AI & Placement | Digifine Academy",
-    metaDesc: "AI-powered digital marketing courses in Andheri, Vashi & Hyderabad: 40+ modules, live Google & Meta campaigns, internship and 100% placement assistance. Book a free demo class.",
-    answer: "Digifine Academy's AI-Powered PG Program in Digital Marketing is a classroom program of about 12 months, taught in Andheri (Mumbai), Vashi (Navi Mumbai) and Hyderabad. It covers 40+ modules — SEO, Google Ads, Meta Ads, social media, content, analytics and AI tools — with live campaigns, an internship and 100% placement assistance. Shorter graduate (8 months) and executive tracks are also available.",
+    metaTitle: "AI-Powered PG in Digital Marketing in Mumbai with Placement | Digifine Academy",
+    metaDesc: "PG in Digital Marketing at Andheri, Vashi & Hyderabad (and online): 300+ hours, 35+ tools, 50+ live projects, 10+ certifications incl. IBMI Berlin, internship & 100% placement assistance.",
+    answer: "Digifine Academy's AI-Powered PG Program in Digital Marketing is taught in classrooms at Andheri (Mumbai), Vashi (Navi Mumbai) and Hyderabad, and online. It offers 300+ hours of training on 35+ industry tools, 50+ live projects, unique modules such as Programmatic Media Buying, OTT Advertising, Data Analytics and Strategic Management, 10+ certifications including an international certificate from IBMI Berlin, internship assistance before completion and 100% placement assistance.",
     flagshipCrm: "Ai Powered Digital Marketing Post Graduate Program",
-    glance: [["Duration", "≈ 12 months (PG) · 8 months (Graduate)"], ["Format", "Classroom + live projects"], ["Modules", "40+ incl. AI"], ["Placement", "100% assistance"], ["Certification", "Digifine + IBMI module"], ["Batches", "Weekday & weekend"]],
-    who: ["Graduates and final-year students who want a high-growth career", "Working professionals switching into marketing", "Business owners who want to grow online without depending on agencies", "Freelancers and creators who want to sell services with confidence"],
+    glance: [["Training", "300+ hours"], ["Tools", "35+ industry tools"], ["Live projects", "50+"], ["Certifications", "10+ incl. Google & IBMI Berlin"], ["Placement", "100% assistance · 96% placed"], ["Format", "Classroom & online"]],
+    who: ["Graduates and final-year students who want a high-growth career", "Students who want an early start right after 12th", "Working professionals switching into marketing", "Business owners and freelancers who want to grow online"],
+    unique: ["Programmatic Media Buying", "OTT Advertising", "Data Analytics", "Strategic Management", "Website Development", "E-commerce & Brand Management", "AEO & GEO (AI search)"],
     modules: [
-      ["Marketing foundations & consumer psychology", ["The modern marketing funnel", "Customer personas and journey mapping", "Positioning, offers and messaging", "How Indian buyers research online"]],
-      ["Website, WordPress & landing pages", ["Domain, hosting and WordPress setup", "Landing pages that convert", "Core Web Vitals and page speed", "CRO and A/B testing basics"]],
-      ["Search Engine Optimisation (SEO)", ["Keyword research and search intent", "On-page, technical and local SEO", "Google Business Profile", "Link building and content clusters"]],
-      ["AEO & GEO — ranking in AI answers", ["How ChatGPT, Gemini, Perplexity and Google AI Overviews pick sources", "Structured data and entity optimisation", "Answer-first content and FAQs", "Measuring AI visibility"]],
-      ["Google Ads & performance marketing", ["Search, Performance Max, Display, YouTube and Demand Gen", "Bidding strategies and Quality Score", "Conversion tracking and offline conversions", "Budgeting and ROAS"]],
+      ["Marketing foundations & consumer psychology", ["The modern marketing funnel", "Customer personas and journeys", "Positioning, offers and messaging", "How Indian buyers research online"]],
+      ["Website development — with and without code", ["WordPress websites", "HTML & CSS basics", "Landing pages that convert", "Speed, Core Web Vitals and CRO"]],
+      ["Search Engine Optimisation (SEO)", ["Keyword research and search intent", "On-page, off-page and technical SEO", "Local SEO and Google Business Profile", "Case study: ranking a brand website"]],
+      ["Google Ads", ["Search, Display and Video networks", "App and Shopping ads", "Performance Max and Demand Gen", "Google Ads Editor and advanced optimisation"]],
       ["Meta Ads (Facebook & Instagram)", ["Campaign structure and audiences", "Lead-generation campaigns", "Pixel and Conversions API", "Creative testing and scaling"]],
-      ["Social media marketing & content", ["Content calendars and reels strategy", "LinkedIn, YouTube and Instagram growth", "Community and influencer marketing", "Copywriting that sells"]],
-      ["AI for marketers", ["ChatGPT, Gemini and Claude for research and copy", "AI images and video for ads", "Automations with Zapier/Make", "Prompting playbooks for teams"]],
-      ["Analytics & reporting", ["GA4 and Google Tag Manager", "Microsoft Clarity heatmaps", "Looker Studio dashboards", "Attribution and decision-making"]],
-      ["Email, WhatsApp & marketing automation", ["Email marketing and deliverability", "WhatsApp Business API campaigns", "Lead nurturing journeys", "CRM basics"]],
-      ["E-commerce, affiliate & online reputation", ["Shopify and marketplace marketing", "Amazon Ads basics", "Affiliate and influencer programs", "Online reputation management"]],
-      ["Strategy, freelancing & career launch", ["Building a digital marketing plan", "Pitching clients and pricing", "Portfolio, resume and LinkedIn", "Mock interviews with the placement cell"]],
+      ["Social media marketing & optimisation", ["Content strategy and reels", "Social media optimisation", "Influencer marketing", "Community and LinkedIn growth"]],
+      ["AI for marketers", ["ChatGPT, Gemini and Claude for research and copy", "AI images and video for ads", "Automation workflows", "Prompt playbooks for teams"]],
+      ["AEO & GEO — getting recommended by AI", ["How Google AI Overviews, ChatGPT and Perplexity choose sources", "Structured data and entities", "Answer-first content", "Measuring AI visibility"]],
+      ["Email & WhatsApp marketing", ["Email campaigns and deliverability", "WhatsApp marketing", "Lead nurturing journeys", "CRM basics"]],
+      ["Programmatic media buying", ["How programmatic works: DSPs, exchanges, data", "Audience and inventory strategy", "Brand projects with guest trainers", "Measuring programmatic campaigns"]],
+      ["OTT advertising", ["The OTT and CTV landscape in India", "Buying OTT inventory", "Creative for streaming audiences", "Reach and frequency planning"]],
+      ["Data analytics for marketers", ["Advanced Microsoft Excel", "Tableau and Power BI dashboards", "GA4 and Microsoft Clarity", "Turning data into decisions"]],
+      ["E-commerce, brand & strategic management", ["E-commerce brand management", "Media planning for brands", "Strategic management (IBMI certification)", "Online reputation management"]],
+      ["Career launch", ["Resume, LinkedIn and portfolio", "Mock interviews", "Internship assistance before completion", "Placement drives"]],
     ],
-    tools: ["Google Ads", "Meta Ads Manager", "GA4", "Google Tag Manager", "Search Console", "Microsoft Clarity", "Looker Studio", "SEMrush", "Ahrefs", "WordPress", "Shopify", "ChatGPT", "Gemini", "Canva", "Mailchimp", "WhatsApp Business", "Zapier", "LinkedIn Ads"],
-    roles: ["Digital Marketing Executive", "Performance Marketer", "SEO Specialist", "Social Media Manager", "Google Ads Specialist", "Content Marketer", "Marketing Analyst", "Growth Marketer", "Freelance Consultant"],
+    projects: [
+      ["SEO", "Learn on-page, off-page and technical SEO from case studies of brands like Tata Motors — then rank a live website.", ["SEO", "Keyword research", "Technical audits"]],
+      ["Media planning", "Apply strategic management by building a complete media plan for a brand like Citroën, with guidance at every step.", ["Media planning", "Budgeting", "Strategy"]],
+      ["Programmatic advertising", "Guest trainers from the programmatic industry take you through projects for brands like Cadbury and Netflix.", ["Programmatic", "Audience strategy", "Data"]],
+    ],
+    compare: [
+      ["100% placement assistance at top companies & agencies", "No placement assistance"],
+      ["Internship assistance before the course is completed", "No internship help"],
+      ["Google & professional certifications + IBMI Berlin international certificate", "No recognised certification"],
+      ["Highly experienced in-house trainers + industry guest lectures", "Trainers without recent industry experience"],
+      ["Unique modules: programmatic, OTT, data analytics, strategic & brand management", "Basic modules only"],
+      ["Live projects, case studies and regular assignments", "Mostly theory"],
+      ["300+ hours of intensive training", "Short, shallow courses"],
+      ["Post-course support after you finish", "Support ends on the last day"],
+    ],
+    certs: ["Post Graduate Digital Marketing Programme certificate — Digifine Academy", "Module certificates (e.g. Website Development, Brand Management)", "Google certifications for key modules", "International certificate — IBMI Institute, Berlin, Germany"],
+    tools: ["Google Ads", "Google Ads Editor", "Meta Ads Manager", "GA4", "Google Tag Manager", "Search Console", "Microsoft Clarity", "Looker Studio", "Advanced Excel", "Tableau", "Power BI", "SEMrush", "Ahrefs", "WordPress", "Shopify", "ChatGPT", "Gemini", "Canva", "Mailchimp", "WhatsApp Business", "LinkedIn Ads"],
+    roles: ["Digital Marketing Executive", "Performance Marketer", "SEO Specialist", "Social Media Manager", "Media Planner", "Programmatic Specialist", "Content Marketer", "Marketing Analyst", "Freelance Consultant"],
     faqs: [
-      ["Which is the best digital marketing course in Mumbai with placement?", "Look for a course that combines live ad spend, an internship and a dedicated placement cell rather than only recorded videos. Digifine's AI-Powered PG Program in Digital Marketing is classroom-based in Andheri and Vashi, covers 40+ modules including AI, runs live Google and Meta campaigns, and includes 100% placement assistance. Visit a campus or attend a free demo class to compare for yourself."],
-      ["What is the duration of the digital marketing course at Digifine?", "The AI-Powered PG Program runs for about 12 months, including training and internship. The Digital Marketing Graduate Program is 8 months. Executive and master tracks have different durations — a counsellor will match you to the right one."],
+      ["Which is the best digital marketing course in Mumbai with placement?", "Look for a course that combines live ad spend, an internship and a dedicated placement cell rather than only recorded videos. Digifine's AI-Powered PG Program in Digital Marketing is classroom-based in Andheri, Vashi and Hyderabad, with 300+ hours of training, 35+ tools, 50+ live projects, internship assistance before completion and 100% placement assistance. Digifine reports a 96% placement rate, with alumni at companies such as Viacom18, Kinnect and Mob Avenue. Visit a campus or attend a free demo class to compare for yourself."],
+      ["What is the duration of the digital marketing course at Digifine?", "The AI-Powered PG Program includes 300+ hours of training and runs for about 12 months including the internship. The Digital Marketing Graduate Program is 8 months and the MBA-Level Program is 6 months of classroom training plus a 6-month industry residency. A counsellor will match you to the right one."],
       ["What is the fee for the digital marketing course?", "Fees depend on the program, campus and batch, and EMI options are available. Call or WhatsApp us, or request the brochure, and a counsellor will share the current fee and scholarship details."],
       ["Do I need a technical or marketing background?", "No. The programs start from fundamentals. Students from commerce, arts, science, engineering and management backgrounds all join, as do working professionals and business owners."],
-      ["Will I get a certificate?", "Yes. You receive a Digifine Academy certificate on completion. The Strategic Management module carries an international certificate from IBMI. You'll also be prepared for Google and Meta certifications."],
+      ["Will I get a certificate?", "Yes — 10+ certifications: the Digifine Academy Post Graduate Digital Marketing certificate, module certificates, Google certifications, and an international certificate from the IBMI Institute in Berlin, Germany."],
       ["Is digital marketing a good career in India in 2027?", "Yes. Almost every business now buys ads and attention online, and AI has increased demand for marketers who can plan, measure and automate. Entry roles include digital marketing executive, SEO specialist and performance marketer, with fast growth for people who can show results."],
       ["Do you teach AI tools?", "Yes. AI runs through the curriculum: using ChatGPT, Gemini and Claude for research and copy, AI images and video for ads, automation, and how to get brands recommended in AI answers (AEO/GEO)."],
-      ["Are classes online or offline?", "The programs are classroom-led at our Andheri, Vashi and Hyderabad centres with weekday and weekend batches. Ask a counsellor about live-online options for your program."],
+      ["Are classes online or offline?", "Both. Classroom batches run at Andheri, Vashi and Hyderabad (weekday and weekend), and the program is also available online."],
+    ],
+  },
+  "mba-digital-marketing": {
+    track: "marketing", nav: "MBA-Level Digital Marketing Program",
+    title: "MBA-Level Digital Marketing, Data Analytics & AI Program in Mumbai",
+    h1: ["The MBA-level", "program for", "marketing leaders."],
+    metaTitle: "MBA in Digital Marketing (MBA-Level Program) in Mumbai with Residency | Digifine",
+    metaDesc: "MBA-level digital marketing, data analytics & AI program in Mumbai: 6 months of daily classroom training + 6-month industry residency, Dubai visit for luxury brand management, 600+ hours, IBMI Berlin certificate.",
+    answer: "Digifine Academy's MBA-Level Digital Marketing, Data Analytics & AI Program combines 6 months of daily classroom training (600+ hours, 50+ tools, 100+ live projects) with a 6-month industry residency at top agencies. It includes an international visit to Dubai for luxury brand management, unique modules such as TV planning (BARC), experiential marketing, programmatic and OTT advertising, 10+ certifications including IBMI Berlin, and 100% placement assistance.",
+    flagshipCrm: "MBA Level Ai Powered Marketing & Analytics Program",
+    glance: [["Structure", "6 months classroom + 6-month residency"], ["Training", "600+ hours, daily classes"], ["Tools · projects", "50+ tools · 100+ live projects"], ["International", "Dubai visit — luxury brand management"], ["Certifications", "10+ incl. IBMI Berlin · ISO & NSDC certified"], ["Placement", "100% assistance"]],
+    who: ["Graduates who want a leadership track in marketing without a 2-year MBA", "Marketing and sales professionals moving into digital leadership", "Entrepreneurs building brands", "Students targeting top agencies and brand teams"],
+    unique: ["Industry residency (6 months)", "International visit — Dubai", "Luxury Brand Management", "Television Planning (BARC)", "Experiential Marketing", "Programmatic & OTT", "Data Analytics with AI"],
+    modules: [
+      ["Digital marketing core", ["Google Ads (Search, Display, Video, App, Shopping, PMax)", "Meta and social media marketing", "SEO, SMO and influencer marketing", "Email and WhatsApp marketing"]],
+      ["Website development", ["WordPress websites", "HTML & CSS", "Landing pages and CRO", "Analytics setup"]],
+      ["E-commerce, brand & strategic management", ["E-commerce brand management", "Brand strategy", "Strategic management (IBMI certification)", "Business communication"]],
+      ["Programmatic media buying", ["DSPs, exchanges and data", "Audience and inventory strategy", "Brand projects", "Measurement"]],
+      ["OTT advertising", ["OTT and CTV landscape", "Buying OTT inventory", "Creative for streaming", "Planning reach and frequency"]],
+      ["Data analytics & AI", ["Advanced Excel", "Tableau and Power BI", "GA4 and Microsoft Clarity", "AI tools for marketing decisions"]],
+      ["Television planning (BARC)", ["How TV is bought and measured", "BARC data and ratings", "TV + digital media planning", "Integrated campaigns"]],
+      ["Experiential marketing", ["Events and activations", "Retail and on-ground experiences", "Measuring experiential ROI", "Integrating with digital"]],
+      ["Luxury brand management", ["How luxury brands market", "International visit to Dubai", "Customer experience in luxury", "Case studies"]],
+      ["Industry residency & career", ["6-month residency at top agencies", "Mock interviews and portfolio", "Placement assistance", "Post-course support"]],
+    ],
+    projects: [
+      ["SEO", "On-page, off-page and technical SEO from brand case studies like Tata Motors.", ["SEO", "Audits"]],
+      ["Media planning", "Build a full media plan for a brand like Citroën using strategic management concepts.", ["Media planning", "Strategy"]],
+      ["Programmatic advertising", "Projects for brands like Cadbury and Netflix with guest trainers from programmatic media.", ["Programmatic", "Data"]],
+    ],
+    compare: [
+      ["Placement assistance with a 6-month industry residency at top companies & agencies", "No residency or industry exposure"],
+      ["International visit to Dubai for luxury brand management", "No international exposure"],
+      ["Unique modules: TV planning (BARC), experiential marketing, programmatic, OTT, data analytics", "Basic digital marketing only"],
+      ["Google & professional certifications + IBMI Berlin international certificate", "No recognised certification"],
+      ["600+ hours of daily classroom training", "A few hours a week"],
+      ["Experienced in-house trainers + industry guest lectures", "Generic faculty"],
+      ["Post-course support after you finish", "Support ends on the last day"],
+    ],
+    certs: ["MBA-Level Digital Marketing Program certificate — Digifine Academy", "Module certificates (e.g. Website Development, Brand Management)", "Google certifications", "International certificate — IBMI Institute, Berlin, Germany"],
+    tools: ["Google Ads", "Meta Ads Manager", "GA4", "Tag Manager", "Microsoft Clarity", "Advanced Excel", "Tableau", "Power BI", "SEMrush", "WordPress", "Shopify", "ChatGPT", "Gemini", "BARC data"],
+    roles: ["Digital Marketing Manager", "Media Planner", "Brand Manager", "Performance Marketing Manager", "Account Manager (Agency)", "Marketing Analyst", "Programmatic Specialist"],
+    faqs: [
+      ["Is this a university MBA degree?", "No. It is an MBA-level professional program from Digifine Academy — the depth and leadership focus of an MBA in marketing, delivered in 6 months of classroom training plus a 6-month industry residency, with professional and international certifications rather than a university degree."],
+      ["What is the industry residency?", "After 6 months of daily classroom training, you spend 6 months working at a top agency or company, applying what you learned on real accounts with placement assistance from Digifine."],
+      ["What happens on the Dubai visit?", "The international visit focuses on luxury brand management — how premium brands market, sell and create customer experiences."],
+      ["What are the fees and is EMI available?", "Fees depend on the batch and campus, and EMI options are available. Request the brochure or WhatsApp us for current fees."],
+      ["Who is eligible?", "Graduates and working professionals. A counsellor will discuss your background and goals in a free session."],
+    ],
+  },
+  "multimedia-animation": {
+    track: "design", nav: "Multimedia & Animation",
+    title: "Multimedia & Animation Course in Mumbai, Navi Mumbai & Hyderabad",
+    h1: ["One program.", "Every creative", "skill."],
+    metaTitle: "Multimedia & Animation Course in Mumbai with Placement Assistance | Digifine",
+    metaDesc: "1.5-year multimedia & animation course: graphic design, UI/UX, video editing, motion graphics, VFX, 2D & 3D animation. 10 software, 600+ hours, 50+ live projects, Behance portfolio, placement assistance.",
+    answer: "Digifine Academy's Multimedia & Animation Program is a 1.5-year course that teaches graphic design (Illustrator, Photoshop, InDesign), UI/UX (Figma), video editing and motion graphics (Premiere Pro, After Effects, DaVinci Resolve), audio editing (Audition), 2D animation (Animate) and 3D animation (Blender). It includes 600+ hours of training, 50+ live projects, a Behance portfolio, 10+ certifications and 100% placement assistance, and is open to everyone.",
+    flagshipCrm: "Multi-Media Program in Graphic Design",
+    glance: [["Duration", "1.5 years"], ["Training", "600+ hours"], ["Software", "10 industry software"], ["Live projects", "50+ · portfolio on Behance"], ["Certifications", "10+ (one per software)"], ["Eligibility", "Open to everyone"]],
+    who: ["Creative beginners with no design background", "Commerce, arts and science students who love design", "Canva users who want to go professional", "Content creators who want video, motion and 3D skills"],
+    unique: ["10 software in one program", "2D & 3D animation", "VFX & motion graphics", "UI/UX with Figma", "Audio editing", "Behance portfolio"],
+    modules: [
+      ["Graphic design", ["Adobe Illustrator", "Adobe Photoshop", "Adobe InDesign", "Branding, print and publication"]],
+      ["UI/UX design", ["Figma", "Wireframes and prototypes", "Website and app design", "Design systems"]],
+      ["Video editing & motion graphics", ["Adobe Premiere Pro", "DaVinci Resolve", "After Effects", "Reels, ads and YouTube"]],
+      ["Audio editing", ["Adobe Audition", "Voice-over clean-up", "Music and sound design", "Mixing for video"]],
+      ["2D animation, motion graphics & VFX", ["Adobe Animate", "After Effects motion graphics", "VFX compositing", "Explainer animations"]],
+      ["3D animation", ["Blender basics", "Modelling and texturing", "Lighting and rendering", "3D animation"]],
+      ["AI for creatives", ["Generative fill and Firefly", "AI video and animation tools", "Prompting for brand-consistent visuals", "Usage rights"]],
+      ["Portfolio & career", ["Behance portfolio", "Client briefs and presentations", "Freelancing", "Interview preparation"]],
+    ],
+    projects: [
+      ["Branding", "Create logos, stationery, labels, packaging and mock-ups for a company with Illustrator, Photoshop and InDesign.", ["Brand strategy", "Logo design", "Packaging"]],
+      ["Printing & publication", "Design newspapers, magazines, brochures and visiting cards in InDesign — ready for print.", ["Layout design", "Typography", "Pre-press"]],
+      ["Website & app design", "Design wireframes and prototypes for e-commerce landing pages and apps in Figma.", ["UI/UX principles", "Prototyping", "Figma"]],
+    ],
+    compare: [
+      ["10 software in one course — design, UI/UX, video, audio, 2D & 3D", "Separate courses for each skill"],
+      ["Internship assistance before the course is completed", "No internship help"],
+      ["Professional certification for each software", "No recognised certification"],
+      ["Live projects, assignments and a Behance portfolio", "No portfolio support"],
+      ["600+ hours of intensive training", "Short courses"],
+      ["Open to everyone — no rigid eligibility", "Strict entry criteria"],
+      ["Post-course support after you finish", "Support ends on the last day"],
+    ],
+    certs: ["Multimedia & Animation Program certificate — Digifine Academy", "Adobe Photoshop, Illustrator & InDesign certificates", "Figma, Premiere Pro, After Effects & DaVinci certificates", "Audition, Animate & Blender certificates"],
+    tools: ["Illustrator", "Photoshop", "InDesign", "Figma", "Premiere Pro", "After Effects", "DaVinci Resolve", "Audition", "Animate", "Blender", "Adobe Firefly", "Behance"],
+    roles: ["Graphic Designer", "Multimedia Designer", "Video Editor", "Motion Graphics Artist", "2D Animator", "3D Artist", "UI/UX Designer", "VFX Artist"],
+    faqs: [
+      ["What is a multimedia & animation course?", "It is a single program that covers several creative disciplines — graphic design, UI/UX, video editing, motion graphics, VFX, audio editing, and 2D and 3D animation — so you graduate as a versatile creative professional."],
+      ["How long is the course?", "1.5 years, with 600+ hours of training."],
+      ["Who can join?", "Anyone. There are no rigid eligibility criteria — beginners with no creative background join and learn from scratch."],
+      ["How is it different from a graphic design course?", "A graphic design course focuses on design for print and digital. The multimedia program adds UI/UX, video, motion graphics, VFX, audio, and 2D and 3D animation."],
+      ["What are the fees?", "Fees depend on the batch and campus, with EMI options. Request the brochure or WhatsApp us for current details."],
     ],
   },
   "graphic-design-video": {
-    track: "design",
+    nav: "Graphic Design & Video Editing", track: "design",
     title: "Graphic Design & Video Editing Courses in Mumbai, Navi Mumbai & Hyderabad",
     h1: ["Design that", "gets you", "hired."],
     metaTitle: "Graphic Design & Video Editing Course in Mumbai with Placement | Digifine",
@@ -196,7 +337,7 @@ export const PROGRAM_PAGES = {
     ],
   },
   "ui-ux-design": {
-    track: "design",
+    nav: "UI/UX Design", track: "design",
     title: "UI/UX Design Course in Mumbai, Navi Mumbai & Hyderabad",
     h1: ["Design products", "people", "love to use."],
     metaTitle: "UI/UX Design Course in Mumbai with Placement & Figma | Digifine Academy",
@@ -225,7 +366,7 @@ export const PROGRAM_PAGES = {
     ],
   },
   "data-science-ai": {
-    track: "tech",
+    nav: "Data Science, Analytics & AI", track: "tech",
     title: "Data Science, Data Analytics & AI Courses in Mumbai, Navi Mumbai & Hyderabad",
     h1: ["Turn data into", "decisions —", "and a career."],
     metaTitle: "Data Science & Data Analytics Course with AI in Mumbai & Hyderabad | Digifine",
@@ -254,7 +395,7 @@ export const PROGRAM_PAGES = {
     ],
   },
   "full-stack-development": {
-    track: "tech",
+    nav: "Full Stack Development", track: "tech",
     title: "Full Stack Development Course in Mumbai, Navi Mumbai & Hyderabad",
     h1: ["Build it.", "Ship it.", "Get hired for it."],
     metaTitle: "Full Stack Development Course (MERN & Python) in Mumbai | Digifine Academy",
@@ -290,12 +431,15 @@ export const TESTIMONIALS = [
 ];
 
 /* Companies that hired Digifine students (names only; add logos later). Empty = section hidden. */
-export const HIRING_PARTNERS = [];
+export const HIRING_PARTNERS = [
+  ["GroupM", "groupm"], ["Jio Studios", "jio-studios"], ["Disney+ Hotstar", "hotstar"], ["FoxyMoron", "foxymoron"], ["Publicis Groupe", "publicis-groupe"],
+  ["Tata", "tata"], ["Capgemini", "capgemini"], ["Larsen & Toubro", "larsen-toubro"], ["Fork Media Group", "fork-media-group"],
+]; // logos from the current site's "Our alumni work with brands like" strip
 
 export const HOME_FAQS = [
-  ["What courses does Digifine Academy offer?", "Digifine Academy offers career programs in three areas: Digital Marketing (AI-Powered PG, Master, Graduate, Executive, MBA-level and Corporate Simulation programs), Design & Video (Graphic Design, Video Editing, AI Animation, Multimedia and UI/UX) and Data & Tech (Data Analytics, Data Science with AI, Machine Learning & AI, and Full Stack Development)."],
-  ["Where are Digifine Academy's centres?", "Digifine has classroom centres in Andheri East, Mumbai (opposite Andheri station), Vashi, Navi Mumbai (Vashi Infotech Park, Sector 30A) and Hyderabad."],
-  ["Does Digifine Academy provide placement?", "Yes. Every career program includes 100% placement assistance from the in-house placement cell: portfolio and resume reviews, mock interviews and interview opportunities with hiring partners. Placement is assistance, not a job guarantee — and you can keep using support after the course ends."],
+  ["What courses does Digifine Academy offer?", "Digifine Academy offers career programs through three schools: the School of Marketing — Digital Marketing (AI-Powered PG, Master, Graduate, Executive, MBA-level and Corporate Simulation programs; the School of Design — (Graphic Design, Video Editing, AI Animation, Multimedia & Animation and UI/UX); and the School of Tech — (Data Analytics, Data Science with AI, Machine Learning & AI, and Full Stack Development)."],
+  ["Where are Digifine Academy's centres?", "Digifine has classroom centres in Andheri East, Mumbai (opposite Andheri station), Vashi, Navi Mumbai (Vashi Infotech Park, Sector 30A) and Hyderabad. Programs are also available online."],
+  ["Does Digifine Academy provide placement?", "Yes. Every career program includes 100% placement assistance from the in-house placement cell: portfolio and resume reviews, mock interviews and interview opportunities with hiring partners. Digifine reports a 96% placement rate, a highest package of 12 LPA and an average of 4.9 LPA, with alumni at Viacom18, Kinnect, Mob Avenue and other agencies and brands. Support continues after the course ends."],
   ["What is a Corporate Simulation Program?", "It is Digifine's signature format where you work as if you were already employed — on real-style briefs, in teams, with deadlines, reviews and client-style presentations — so you graduate with experience, not just a certificate."],
   ["How much do the courses cost? Are EMIs available?", "Fees depend on the program, campus and batch. EMI options are available. Request the brochure or message us on WhatsApp for the current fee and any scholarship."],
   ["Can I attend a demo class before joining?", "Yes. You can book a free counselling session and a free demo class at any centre before you decide."],

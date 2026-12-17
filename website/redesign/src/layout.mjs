@@ -103,7 +103,7 @@ export function leadForm({ title = "Book a free career counselling session", sub
 }
 
 const megaMenu = () => {
-  const col = (k) => `<div><h4>${esc(TRACKS[k].name)}</h4>${Object.entries(PROGRAM_PAGES).filter(([, v]) => v.track === k).map(([slug, v]) => `<a href="/programs/${slug}.html">${esc(v.title.split(" Course")[0].replace(/ in Mumbai.*$/, ""))}</a>`).join("")}</div>`;
+  const col = (k) => `<div><h4>${esc(TRACKS[k].school)}</h4>${Object.entries(PROGRAM_PAGES).filter(([, v]) => v.track === k).map(([slug, v]) => `<a href="/programs/${slug}.html">${esc(v.nav)}</a>`).join("")}</div>`;
   return `<div class="mega" role="region" aria-label="Programs">
     ${col("marketing")}${col("design")}${col("tech")}
     <div class="mega-card"><b>Not sure which program?</b><p>Answer 3 quick questions and we'll recommend a program for you.</p><a class="btn btn-lime btn-sm" href="/#program-finder">Take the 60-sec quiz</a><a href="/programs/" style="color:#fff;font-size:.88rem">See all ${PROGRAMS.length} programs →</a></div>
@@ -136,7 +136,7 @@ export function header(active) {
 }
 
 export function footer() {
-  const progLinks = Object.entries(PROGRAM_PAGES).map(([slug, v]) => `<li><a href="/programs/${slug}.html">${esc(v.title.replace(/ Courses?.*$/, "").replace(/ in Mumbai.*$/, ""))}</a></li>`).join("");
+  const progLinks = Object.entries(PROGRAM_PAGES).map(([slug, v]) => `<li><a href="/programs/${slug}.html">${esc(v.nav)}</a></li>`).join("");
   return `<footer class="footer">
   <div class="wrap">
     <div class="footer-top">
@@ -150,7 +150,7 @@ export function footer() {
       </div>
       <div><h4>Programs</h4><ul>${progLinks}<li><a href="/programs/">All programs</a></li></ul></div>
       <div><h4>Academy</h4><ul><li><a href="/about.html">Why Digifine</a></li><li><a href="/placements.html">Placements & careers</a></li><li><a href="/campuses/">Campuses</a></li><li><a href="/resources/">Career guides</a></li><li><a href="/contact.html">Contact</a></li></ul></div>
-      <div><h4>Talk to us</h4><ul><li><a href="tel:${SITE.phone}">${esc(SITE.phoneDisplay)}</a></li><li><a href="mailto:${SITE.email}">${esc(SITE.email)}</a></li><li style="color:var(--muted-on-dark);font-size:.9rem">${esc(SITE.hours)}</li>${Object.entries(SITE.social).filter(([, v]) => v).map(([k, v]) => `<li><a href="${esc(v)}" rel="noopener" target="_blank">${k[0].toUpperCase() + k.slice(1)}</a></li>`).join("")}</ul></div>
+      <div><h4>Talk to us</h4><ul><li><a href="tel:${SITE.phone}">${esc(SITE.phoneDisplay)}</a></li><li><a href="tel:${SITE.phone2}">${esc(SITE.phone2Display)}</a></li><li><a href="${WA_DEFAULT}" target="_blank" rel="noopener">WhatsApp ${esc(SITE.whatsappDisplay)}</a></li><li><a href="mailto:${SITE.email}">${esc(SITE.email)}</a></li><li style="color:var(--muted-on-dark);font-size:.9rem">${esc(SITE.hours)}</li>${Object.entries(SITE.social).filter(([, v]) => v).map(([k, v]) => `<li><a href="${esc(v)}" rel="noopener" target="_blank">${k[0].toUpperCase() + k.slice(1)}</a></li>`).join("")}</ul></div>
     </div>
     <div class="footer-nap">
       ${CAMPUSES.map((c) => `<address><b><a href="/campuses/${c.slug}.html">${esc(c.name)}</a></b>${c.street ? esc(c.street) + ", " : ""}${esc(c.locality === c.city ? c.city : c.locality + ", " + c.city)}${c.postal ? " " + esc(c.postal) : ""}<br><a href="tel:${c.phone}">${esc(c.phoneDisplay)}</a></address>`).join("")}
@@ -248,3 +248,6 @@ export const ctaBand = (title = "Your next career move starts with one conversat
 </div></div></section>`;
 
 export const marquee = (items, label = "") => `<div class="marquee" aria-label="${esc(label || "Tools")}">${label ? `<div class="marquee-label">${esc(label)}</div>` : ""}<div class="marquee-track">${[...items, ...items].map((t, i) => `<span class="marquee-item"${i >= items.length ? ' aria-hidden="true"' : ""}>${esc(t)}</span>`).join("")}</div></div>`;
+
+/* Hiring-partner logos, greyscale until hovered */
+export const logoMarquee = (items, label = "") => `<div class="marquee logos" aria-label="${esc(label)}">${label ? `<div class="marquee-label">${esc(label)}</div>` : ""}<div class="marquee-track">${[...items, ...items].map(([name, file], i) => `<span class="logo-item"${i >= items.length ? ' aria-hidden="true"' : ""}><img src="/assets/img/logos/${file}.png" alt="${i >= items.length ? "" : esc(name)}" loading="lazy" height="44"></span>`).join("")}</div></div>`;

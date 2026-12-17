@@ -16,9 +16,9 @@ cd dist && python3 -m http.server 8765   # preview at http://localhost:8765
 | `src/assets/css/site.css`, `src/assets/js/site.js` | Design and behaviour |
 | `functions/api/enquiry.js` | Website → CRM lead forwarding (keeps the API key secret) |
 
-## Pages (22)
+## Pages (24)
 
-Home · All programs (filterable) · 5 program pages (Digital Marketing, Graphic Design & Video, UI/UX, Data Science & AI, Full Stack) · Placements · Why Digifine · Campuses + Andheri, Vashi and Hyderabad pages · Contact · Guides + 3 articles · Thank-you · Privacy · Terms · 404.
+Home · All programs (filterable) · 7 program pages (Digital Marketing, MBA in Digital Marketing, Graphic Design & Video, Multimedia & Animation, UI/UX, Data Science & AI, Full Stack) · Placements · Why Digifine · Campuses + Andheri, Vashi and Hyderabad pages · Contact · Guides + 3 articles · Thank-you · Privacy · Terms · 404.
 
 ## Lead capture
 
@@ -56,14 +56,19 @@ Home · All programs (filterable) · 5 program pages (Digital Marketing, Graphic
 
 ## Before going live: confirm these (marked `VERIFY` in `src/data.mjs`)
 
-- [ ] WhatsApp number (currently +91 88790 25425) and public email (currently info@digifine.in)
 - [ ] Hyderabad street address and phone. The page says "call for directions" until these are set.
-- [ ] Is Pune still running? It isn't on the site.
-- [ ] Program durations other than the PG (≈12 months) and the Graduate program (8 months)
-- [ ] Curriculum modules and tool lists for each program (these are drafted to industry standard; align them with your syllabus)
-- [ ] Legal name and founding year
-- [ ] **Real student testimonials** (`TESTIMONIALS`) and **hiring companies** (`HIRING_PARTNERS`). None were invented. While they're empty, the site shows a "sit in a free demo class" block instead.
-- [ ] Real placement numbers, if you have audited figures. Only verifiable claims are used now: 40+ modules, 100% placement *assistance*, IBMI certificate.
-- [ ] Logo: replace the placeholder "d" mark with your real logo (`.logo-mark` in the header and footer; favicon and logo are generated in `build.mjs`).
+- [ ] Public email: the site uses info@adbizit.com (from the current site). Switch to an @digifine.in address if you have one.
+- [ ] Program durations other than the PG, MBA (6 months + 6-month residency) and Multimedia (1.5 years)
+- [ ] Curriculum modules for programs other than Digital Marketing (drafted to industry standard; align them with your syllabus)
+- [ ] **Real student testimonials** (`TESTIMONIALS`). The quotes on the current design page (Riya Sharma/Ogilvy etc.) look like placeholders and were not used.
+- [ ] **Proof for every number** (10,000+ trained, 96% placed, 12 LPA highest, 4.9 LPA average). ASCI expects advertisers to hold records that support claims like these.
+- [ ] The current site says both "100% assured placement" and "100% placement assistance", and also "in-hand offer letter on day 1". This site uses *assistance* only. Keep it consistent.
+- [ ] Old blog posts (`/blog/<slug>`) and the careers/job board: either migrate them or add redirects. Only `/blog` → `/resources/` is mapped now.
 - [ ] Privacy and Terms text: review with your legal adviser.
 - [ ] Add campus/classroom photos and trainer profiles when available. Real photos raise trust and conversion.
+
+## Security notes on the old site's backend (from the zip that was shared)
+
+- `GET /api/enquiries` returns every enquiry (names, phones, emails) **without any login**. Put authentication on it, or remove it, now. It does not depend on the redesign.
+- The zip included a `.env` file and a `.git` folder. These were not opened, but anyone who has had the zip could read them. Rotate the database, Zoho and Gmail credentials, and avoid sharing the zip.
+- Notification emails are built from form input without escaping. Escape the values before inserting them into the HTML.

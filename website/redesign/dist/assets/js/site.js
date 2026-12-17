@@ -62,10 +62,18 @@
   } else $$(".reveal").forEach(function (el) { el.classList.add("in"); });
   function countUp(el) {
     el.dataset.done = 1;
-    var end = parseFloat(el.dataset.count), suf = el.dataset.suffix || "", t0 = null, dur = 1400;
-    function f(t) { t0 = t0 || t; var p = Math.min(1, (t - t0) / dur), v = Math.round(end * (1 - Math.pow(1 - p, 3))); el.textContent = v + suf; if (p < 1) requestAnimationFrame(f); }
+    var end = parseFloat(el.dataset.count), suf = el.dataset.suffix || "", t0 = null, dur = 1400, dec = end % 1 ? 1 : 0;
+    function f(t) { t0 = t0 || t; var p = Math.min(1, (t - t0) / dur), v = end * (1 - Math.pow(1 - p, 3)); el.textContent = (dec ? v.toFixed(1) : Math.round(v).toLocaleString("en-IN")) + suf; if (p < 1) requestAnimationFrame(f); }
     requestAnimationFrame(f);
   }
+
+  /* ---------- Horizontal scrollers (placed students) ---------- */
+  $$("[data-scroll]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var sc = b.closest("section").querySelector("[data-scroller]");
+      if (sc) sc.scrollBy({ left: parseInt(b.dataset.scroll, 10) * sc.clientWidth * 0.8, behavior: "smooth" });
+    });
+  });
 
   /* ---------- Program filters ---------- */
   $$("[data-filter-group]").forEach(function (g) {

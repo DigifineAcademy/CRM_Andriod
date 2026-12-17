@@ -1,5 +1,5 @@
-import { SITE, CAMPUSES, PROGRAMS, PROGRAM_PAGES, TRACKS, TESTIMONIALS, HIRING_PARTNERS, HOME_FAQS, TOOLS_MARQUEE } from "./data.mjs";
-import { page, esc, ICON, leadForm, faqBlock, ctaBand, marquee, crumbs, crumbSchema, faqSchema, courseSchema, campusSchema, WA_DEFAULT, wa } from "./layout.mjs";
+import { SITE, CAMPUSES, PROGRAMS, PROGRAM_PAGES, TRACKS, TESTIMONIALS, HIRING_PARTNERS, HOME_FAQS, TOOLS_MARQUEE, STATS, PLACED, ACCREDITATIONS } from "./data.mjs";
+import { page, esc, ICON, leadForm, faqBlock, ctaBand, marquee, crumbs, crumbSchema, faqSchema, courseSchema, campusSchema, WA_DEFAULT, wa, logoMarquee } from "./layout.mjs";
 
 const ART = {
   marketing: `<svg class="art" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="ga" x1="0" x2="1"><stop offset="0" stop-color="#a8e6ee"/><stop offset="1" stop-color="#86c9d7"/></linearGradient></defs><path d="M20 160 L70 110 L105 135 L180 40" fill="none" stroke="url(#ga)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="180" cy="40" r="14" fill="#a8e6ee"/><circle cx="100" cy="100" r="90" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="2"/></svg>`,
@@ -7,7 +7,26 @@ const ART = {
   tech: `<svg class="art" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#a8e6ee" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".9"><path d="M70 60 L30 100 L70 140"/><path d="M130 60 L170 100 L130 140"/><path d="M115 45 L85 155" stroke="#fff"/></g></svg>`,
 };
 
-const stat = (n, suf, label) => `<div><strong data-count="${n}" data-suffix="${suf}">${n}${suf}</strong><span>${label}</span></div>`;
+const fmt = (n) => n % 1 ? String(n) : n.toLocaleString("en-IN");
+const stat = (n, suf, label) => `<div><strong data-count="${n}" data-suffix="${suf}">${fmt(n)}${suf}</strong><span>${label}</span></div>`;
+const statsRow = (cls = "") => `<div class="trust-row reveal ${cls}">${STATS.map((x) => stat(x.n, x.suffix, x.label)).join("")}</div>`;
+
+/* Real proof blocks */
+const assocStrip = () => `<div class="assoc reveal"><span class="assoc-label">In association with</span>${ACCREDITATIONS.map((a) => `<img src="/assets/img/logos/${a.logo}.png" alt="${esc(a.note)}" height="46" loading="lazy">`).join("")}<span class="assoc-pill">ISO certified</span><span class="assoc-pill">IBMI Berlin certification</span><span class="assoc-pill">Google certifications</span></div>`;
+const placedWall = (title = "Real students. <span class=\"serif grad-text\">Real offers.</span>", dark = false) => `<section class="section ${dark ? "dark" : ""}" id="placed"><div class="wrap">
+  <div class="section-head split"><div><span class="eyebrow">Placed at</span><h2>${title}</h2><p class="lead">Digifine graduates now work at agencies, media houses and brands across India. Here are a few of them.</p></div><div style="display:flex;gap:10px"><button class="scroller-btn" data-scroll="-1" aria-label="Previous">←</button><button class="scroller-btn" data-scroll="1" aria-label="Next">→</button></div></div>
+  <div class="placed" data-scroller tabindex="0" aria-label="Students placed by Digifine">${PLACED.map((x) => `<figure class="placed-card"><img src="/assets/img/placed/${x.img}.webp" alt="${esc(x.name)}, Digifine Digital Marketing graduate, placed at ${esc(x.company)}" width="432" height="768" loading="lazy"><figcaption class="sr-only">${esc(x.name)} — placed at ${esc(x.company)}</figcaption></figure>`).join("")}</div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:30px"><a class="btn btn-primary" href="#" data-open-modal="placed" data-title="Talk to a counsellor about placements">Start your success story ${ICON.arrow}</a><a class="btn btn-ghost" href="/placements.html">How placement works</a></div>
+</div></section>`;
+const projectsBlock = (P) => P.projects ? `<h2 style="margin-top:56px">Learn by doing: projects</h2><div class="projects">${P.projects.map(([h, d, sk], i) => `<article class="project"><span class="pn">${String(i + 1).padStart(2, "0")}</span><h3>${esc(h)}</h3><p>${esc(d)}</p><div class="chips">${sk.map((k) => `<span class="chip">${esc(k)}</span>`).join("")}</div></article>`).join("")}</div>` : "";
+const compareBlock = (P, name) => P.compare ? `<section class="section cream"><div class="wrap">
+  <div class="section-head"><span class="eyebrow">How we compare</span><h2>Why Digifine's ${esc(name)} <span class="serif">stands apart</span></h2></div>
+  <div class="compare reveal"><div class="compare-head"><span>Digifine</span><span>Typical courses</span></div>${P.compare.map(([a, b]) => `<div class="compare-row"><span class="yes">${esc(a)}</span><span class="no">${esc(b)}</span></div>`).join("")}</div>
+  <div class="certs reveal">
+    <img src="/assets/img/certificate.webp" alt="Sample Digifine Academy (D.A.D.E) certificate" width="596" height="842" loading="lazy">
+    <div><span class="eyebrow">Certifications</span><h3>Graduate with credentials that count</h3><ul class="checks">${(P.certs || []).map((c) => `<li>${esc(c)}</li>`).join("")}</ul><button class="btn btn-dark" type="button" data-open-modal="syllabus" data-title="Get the syllabus & certification details">Get syllabus & certification details ${ICON.arrow}</button></div>
+  </div>
+</div></section>` : "";
 const programCard = (p) => `<article class="card${p.flagship ? " flag" : ""}" data-track="${p.track}">
   <span class="tag ${p.track}">${esc(TRACKS[p.track].name)}</span>
   <h3>${esc(p.title)}</h3>
@@ -16,6 +35,7 @@ const programCard = (p) => `<article class="card${p.flagship ? " flag" : ""}" da
   <div class="actions"><a class="btn btn-dark" href="/programs/${p.page}.html">Details</a><button class="btn btn-ghost" type="button" data-open-modal="brochure" data-course="${esc(p.crm)}" data-title="Brochure: ${esc(p.title)}">Brochure</button></div>
 </article>`;
 
+const assocBand = () => `<section class="section tight cream"><div class="wrap">${assocStrip()}</div></section>`;
 const testimonialsOrDemo = () => TESTIMONIALS.length
   ? `<section class="section cream"><div class="wrap"><div class="section-head"><span class="eyebrow">Student stories</span><h2>Don't take our word for it.</h2></div><div class="quotes">${TESTIMONIALS.map((t) => `<figure class="quote reveal"><blockquote>“${esc(t.quote)}”</blockquote><figcaption class="who"><span class="av">${esc(t.name[0])}</span><span><b>${esc(t.name)}</b><br><span class="muted">${esc(t.role)}${t.program ? " · " + esc(t.program) : ""}</span></span></figcaption></figure>`).join("")}</div></div></section>`
   : `<section class="section cream"><div class="wrap"><div class="spotlight">
@@ -31,7 +51,7 @@ const testimonialsOrDemo = () => TESTIMONIALS.length
       </div>
     </div></div></section>`;
 
-const partners = () => HIRING_PARTNERS.length ? marquee(HIRING_PARTNERS, "Where our students work") : "";
+const partners = () => HIRING_PARTNERS.length ? logoMarquee(HIRING_PARTNERS, "Our alumni work with brands like") : "";
 
 const campusCards = (light = false) => `<div class="campuses${light ? " light" : ""}">${CAMPUSES.map((c, i) => `<article class="campus reveal d${i}">
   <span class="city">${esc(c.city)}</span><h3>${esc(c.area)}</h3>
@@ -47,7 +67,7 @@ export function home() {
     const pages = [...new Set(ps.map((p) => p.page))];
     const desc = { marketing: "SEO, Google & Meta Ads, social, content, analytics and the new frontier — getting brands recommended by AI.", design: "Graphic design, video editing, motion, AI animation and UI/UX — finish with a portfolio that opens doors.", tech: "Data analytics, data science, machine learning, generative AI and full stack development." }[k];
     const tags = { marketing: ["Google Ads", "SEO & GEO", "Meta Ads", "AI tools"], design: ["Photoshop", "Premiere Pro", "Figma", "AI design"], tech: ["Python", "SQL", "Power BI", "React"] }[k];
-    return `<a class="track t-${k} reveal" href="/programs/${pages[0]}.html">${ART[k]}<span class="count">${ps.length} programs</span><h3>${esc(t.name)}</h3><p>${desc}</p><ul>${tags.map((x) => `<li>${x}</li>`).join("")}</ul><span class="go">Explore ${esc(t.name.toLowerCase())} <i>→</i></span></a>`;
+    return `<a class="track t-${k} reveal" href="/programs/${pages[0]}.html">${ART[k]}<span class="count">${ps.length} programs · ${esc(t.name)}</span><h3>${esc(t.school)}</h3><p>${desc}</p><ul>${tags.map((x) => `<li>${x}</li>`).join("")}</ul><span class="go">Explore the ${esc(t.school.replace("School of ", "school of "))} <i>→</i></span></a>`;
   }).join("");
 
   const body = `
@@ -66,15 +86,11 @@ export function home() {
       </div>
       <div class="reveal d1">${leadForm({ form: "hero", title: "Get fees, brochure & a free demo", sub: "A senior counsellor will call you back — usually within the hour in working hours.", compact: true })}</div>
     </div>
-    <div class="trust-row reveal">
-      ${stat(PROGRAMS.length, "", "career programs across 3 tracks")}
-      ${stat(40, "+", "modules in the AI-powered PG")}
-      ${stat(100, "%", "placement assistance")}
-      ${stat(CAMPUSES.length, "", "classroom campuses")}
-    </div>
+    ${statsRow()}
+    ${assocStrip()}
   </div>
 </section>
-${marquee(TOOLS_MARQUEE, "Tools you'll master")}
+${partners()}
 
 <section class="section" id="tracks"><div class="wrap">
   <div class="section-head split"><div><span class="eyebrow">Choose your path</span><h2>Three tracks. <span class="serif">One goal:</span> your career.</h2></div><a class="link-arrow" href="/programs/">Compare all ${PROGRAMS.length} programs ${ICON.arrow}</a></div>
@@ -93,6 +109,8 @@ ${marquee(TOOLS_MARQUEE, "Tools you'll master")}
     <div class="tile span-3 reveal d1"><div class="ico">${ICON.award}</div><h3>Recognised certification</h3><p>Digifine certificate on completion, an IBMI international certificate for the Strategic Management module, and preparation for Google & Meta certifications.</p></div>
   </div>
 </div></section>
+
+${placedWall()}
 
 <section class="section dark" style="overflow:hidden"><div class="wrap">
   <div class="section-head"><span class="eyebrow">How it works</span><h2>From first call to <span class="serif">first offer.</span></h2></div>
@@ -157,7 +175,7 @@ ${marquee(TOOLS_MARQUEE, "Tools you'll master")}
 </div></section>
 
 ${testimonialsOrDemo()}
-${partners()}
+${marquee(TOOLS_MARQUEE, "Tools you'll master")}
 
 <section class="section"><div class="wrap">
   <div class="section-head"><span class="eyebrow">Careers</span><h2>Roles our programs <span class="serif">prepare you for.</span></h2><p class="lead">Every program ends with portfolio reviews, mock interviews and interview opportunities through our placement cell.</p></div>
@@ -237,11 +255,14 @@ export function programPage(slug) {
     <dl class="glance">${P.glance.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
     <h2 style="margin-top:56px">Who it's for</h2>
     <ul class="checks">${P.who.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>
+    ${P.unique ? `<h2 style="margin-top:56px">What makes it different</h2><div class="chips unique">${P.unique.map((u) => `<span class="chip">✦ ${esc(u)}</span>`).join("")}</div>` : ""}
 
     <h2 style="margin-top:56px" id="curriculum">Curriculum</h2>
     <p class="muted">The full module list for the ${esc(flagship.title)}. Other programs on this page cover a focused subset — ask a counsellor for the exact syllabus of each.</p>
     <div class="acc">${P.modules.map(([m, items], i) => `<details${i === 0 ? " open" : ""}><summary><span class="n">${String(i + 1).padStart(2, "0")}</span>${esc(m)}</summary><div class="body"><ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div></details>`).join("")}</div>
     <p style="margin-top:22px"><button class="btn btn-dark" type="button" data-open-modal="syllabus" data-course="${esc(flagship.crm)}" data-title="Get the detailed syllabus PDF">Get the detailed syllabus ${ICON.arrow}</button></p>
+
+    ${projectsBlock(P)}
 
     <h2 style="margin-top:56px">Tools you'll learn</h2>
     <div class="chips">${P.tools.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>
@@ -251,7 +272,7 @@ export function programPage(slug) {
   </div>
   <aside class="sticky">
     <div class="tile ink" style="padding:28px">
-      <h3 style="color:#fff">Talk to a ${esc(TRACKS[P.track].name.toLowerCase())} counsellor</h3>
+      <h3 style="color:#fff">Talk to a ${esc(TRACKS[P.track].school)} counsellor</h3>
       <p>Fees, EMI, batch dates and which program suits you — answered in one call.</p>
       <div class="cta-quick" style="margin-top:18px">
         <a class="contact-tile" href="tel:${SITE.phone}" data-loc="program-aside"><span class="i" style="background:var(--grad)">${ICON.phone}</span><span><b>${esc(SITE.phoneDisplay)}</b><small>Tap to call</small></span></a>
@@ -262,14 +283,18 @@ export function programPage(slug) {
   </aside>
 </div></section>
 
-<section class="section cream"><div class="wrap">
-  <div class="section-head"><span class="eyebrow">Choose your format</span><h2>${list.length} programs in this track</h2><p class="lead">Same quality of training — different depth, duration and pace. A counsellor will help you pick.</p></div>
-  <div class="cards">${list.map(programCard).join("")}</div>
+${compareBlock(P, name)}
+${P.track === "marketing" ? placedWall("Our digital marketing graduates, <span class=\"serif grad-text\">placed.</span>", true) : ""}
+${partners()}
+
+<section class="section"><div class="wrap">
+  <div class="section-head"><span class="eyebrow">${esc(TRACKS[P.track].school)}</span><h2>All programs in the ${esc(TRACKS[P.track].school)}</h2><p class="lead">Different depth, duration and pace — a counsellor will help you pick the right one.</p></div>
+  <div class="cards">${PROGRAMS.filter((p) => p.track === P.track).map(programCard).join("")}</div>
 </div></section>
 
-${testimonialsOrDemo()}
+${P.track === "marketing" ? "" : testimonialsOrDemo()}
 ${faqBlock(P.faqs, `${name}: your questions answered`)}
-${ctaBand(`Start your ${TRACKS[P.track].name.toLowerCase()} career.`, "Get the brochure, current fees, EMI options and the next batch date at your nearest campus.", flagship.crm)}
+${ctaBand(`Start your ${TRACKS[P.track].name === "Digital Marketing" ? "digital marketing" : TRACKS[P.track].name === "Design & Video" ? "creative" : "tech"} career.`, "Get the brochure, current fees, EMI options and the next batch date at your nearest campus.", flagship.crm)}
 `;
   return page({
     path, active: "programs", title: P.metaTitle, description: P.metaDesc, body,
@@ -294,17 +319,19 @@ export function placements() {
   <p class="lead">100% placement assistance from a dedicated placement cell — and support that continues after your last class.</p>
   <div class="hero-ctas" style="margin-top:28px"><a class="btn btn-primary" href="#" data-open-modal="placement" data-title="Talk to our placement team">Talk to the placement team ${ICON.arrow}</a></div>
 </div></section>
+<section class="section tight dark" style="padding-top:0"><div class="wrap">${statsRow()}</div></section>
+${placedWall()}
+${partners()}
 <section class="section"><div class="wrap">
-  <div class="answer"><span class="label">Quick answer</span><p>Digifine Academy offers 100% placement assistance on its career programs: resume and LinkedIn building, portfolio reviews, mock interviews, interview opportunities with hiring companies, and internships on longer programs. Support continues after the course ends.</p></div>
+  <div class="answer"><span class="label">Quick answer</span><p>Digifine Academy reports a 96% placement rate, a highest package of 12 LPA and an average package of 4.9 LPA, with alumni at companies such as Viacom18, Kinnect, Mob Avenue, GroupM and Publicis. It offers 100% placement assistance on its career programs: resume and LinkedIn building, portfolio reviews, mock interviews, interview opportunities with hiring companies, and internships on longer programs. Support continues after the course ends.</p></div>
   <div class="section-head"><span class="eyebrow">How it works</span><h2>Your placement journey</h2></div>
   <div class="bento">
     ${[["01", "Career mapping", "In your first weeks, we map your strengths to target roles and companies.", ""], ["02", "Portfolio from day one", "Every live project and simulation goes into a portfolio employers can see.", "lime"], ["03", "Resume & LinkedIn makeover", "ATS-friendly resume, a LinkedIn profile that recruiters find, and a personal pitch.", ""], ["04", "Mock interviews", "Technical and HR rounds with feedback until you're confident.", "ink"], ["05", "Interview opportunities", "The placement cell shares openings and schedules interviews with hiring companies.", "grad"], ["06", "Support after the course", "Not placed yet, or want to switch later? Keep using the placement cell.", ""]].map(([n, h, p, c], i) => `<div class="tile span-2 ${c} reveal d${i % 3}"><div class="big" style="font-size:2.4rem">${n}</div><h3>${h}</h3><p>${p}</p></div>`).join("")}
   </div>
 </div></section>
-${partners()}
 <section class="section dark"><div class="wrap">
   <div class="section-head"><span class="eyebrow">Career outcomes</span><h2>Roles you can target</h2></div>
-  ${Object.entries(PROGRAM_PAGES).map(([slug, p]) => `<div style="margin-bottom:34px"><h3 style="margin-bottom:14px"><a href="/programs/${slug}.html">${esc(p.title.replace(/ Courses?.*$/, "").replace(/ in Mumbai.*$/, ""))} →</a></h3><div class="chips">${p.roles.map((r) => `<span class="chip">${esc(r)}</span>`).join("")}</div></div>`).join("")}
+  ${Object.entries(PROGRAM_PAGES).map(([slug, p]) => `<div style="margin-bottom:34px"><h3 style="margin-bottom:14px"><a href="/programs/${slug}.html">${esc(p.nav)} →</a></h3><div class="chips">${p.roles.map((r) => `<span class="chip">${esc(r)}</span>`).join("")}</div></div>`).join("")}
 </div></section>
 ${testimonialsOrDemo()}
 ${faqBlock(faqs, "Placement FAQs")}
@@ -325,7 +352,7 @@ export function about() {
 </div></section>
 <section class="section"><div class="wrap two">
   <div class="prose">
-    <div class="answer"><span class="label">About Digifine Academy</span><p>Digifine Academy is a career-training institute with campuses in Andheri (Mumbai), Vashi (Navi Mumbai) and Hyderabad. It offers ${PROGRAMS.length} classroom programs across digital marketing, design & video, and data & tech, known for its AI-powered curriculum, Corporate Simulation Programs and 100% placement assistance.</p></div>
+    <div class="answer"><span class="label">About Digifine Academy</span><p>Digifine Academy is a career-training institute with campuses in Andheri (Mumbai), Vashi (Navi Mumbai) and Hyderabad. It has trained 10,000+ students across its School of Marketing, School of Design and School of Tech, reports a 96% placement rate, and is known for its AI-powered curriculum, simulation-based learning and 100% placement assistance.</p></div>
     <h2>What we believe</h2>
     <p>Most courses stop at teaching tools. Employers hire people who can take a brief, make decisions, work in a team and show results. So our programs are designed backwards from the job: what will you be asked to do in your first 90 days, and how do we make sure you've already done it?</p>
     <h2>How we teach</h2>
@@ -336,12 +363,25 @@ export function about() {
       <li><b>Portfolio over paper.</b> Every project counts toward work you can show an employer.</li>
       <li><b>Support after the course.</b> Placement assistance continues after your last class.</li>
     </ul>
-    <h2>Certification</h2>
-    <p>Students receive a Digifine Academy certificate on completion. The Strategic Management module carries an international certificate from IBMI, and marketing students are prepared for Google and Meta certifications.</p>
+    <h2>Recognition & certification</h2>
+    <p>Digifine Academy is ISO certified and works in association with NSDC and Skill India. Students earn a Digifine Academy certificate plus module certificates, Google certifications on marketing programs, and an international certificate from the IBMI Institute in Berlin, Germany.</p>
   </div>
   <aside class="sticky">${leadForm({ form: "about", title: "Visit a campus", sub: "Meet the team, see the classrooms and sit in a free demo class.", cta: "Book my visit", heading: "h3", compact: true })}</aside>
 </div></section>
-${testimonialsOrDemo()}
+<section class="section dark"><div class="wrap founder">
+  <img class="reveal" src="/assets/img/ceo-siddharth-mehta.webp" alt="Siddharth Mehta, Chief Executive Officer, Digifine Academy" width="720" height="720" loading="lazy">
+  <div class="reveal d1"><span class="eyebrow">Our vision</span>
+    <blockquote>“To ignite a digital revolution that empowers millions with cutting-edge skills in AI-powered digital marketing, creative design and technology — transforming them into industry leaders who drive growth and innovation across India and beyond.”</blockquote>
+    <p>We bridge the academia–industry divide through simulation-based learning: real-world projects instead of rote theory, placement assistance and global certifications — so every student secures a thriving career and contributes to a digitally inclusive society.</p>
+    <p class="who"><b>Siddharth Mehta</b><br>Chief Executive Officer, Digifine Academy</p>
+  </div>
+</div></section>
+<section class="section tight"><div class="wrap">${statsRow("light")}</div></section>
+<section class="section" style="padding-top:0"><div class="wrap spotlight">
+  <div><span class="eyebrow">Our classrooms</span><h2>20% theory. <span class="serif grad-text">80% practical.</span></h2><p class="lead">Every program follows the same principle: learn the concept, then do the work — with industry tools, live projects and trainers who work in the field.</p><a class="btn btn-primary" href="/campuses/">Visit a campus ${ICON.arrow}</a></div>
+  <img class="campus-photo reveal" src="/assets/img/campus.webp" alt="Digifine Academy classroom" width="700" height="400" loading="lazy">
+</div></section>
+${assocBand()}
 <section class="section dark"><div class="wrap"><div class="section-head"><span class="eyebrow">Campuses</span><h2>Where we teach</h2></div>${campusCards()}</div></section>
 ${ctaBand()}
 `;
