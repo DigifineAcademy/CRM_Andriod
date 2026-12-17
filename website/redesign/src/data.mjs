@@ -6,7 +6,7 @@
  */
 export const SITE = {
   name: "Digifine Academy",
-  legalName: "Digifine Academy of Digital Education", // VERIFY: legal entity name (also seen as "DADE")
+  legalName: "Digifine Academy of Digital Education", // brand name on the logo: D.A.D.E
   url: "https://digifine.in",
   founded: null, // VERIFY: year, e.g. 2016 — shown in schema and the About page when set
   phone: "+918879025425",              // primary admissions line (Andheri)

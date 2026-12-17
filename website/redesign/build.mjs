@@ -34,12 +34,17 @@ write("404.html", P.notFound(), { sitemap: false });
 
 cpSync(join(root, "src/assets"), join(out, "assets"), { recursive: true });
 
-/* Brand marks (SVG; og.png is rendered from og.svg by `node build.mjs --og` when Playwright is available). */
-const mark = (s) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${s}" height="${s}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a5cff"/><stop offset=".5" stop-color="#c04dff"/><stop offset="1" stop-color="#ff6a45"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#g)"/><text x="32" y="46" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="42" fill="#fff">d</text></svg>`;
-mkdirSync(join(out, "assets/img"), { recursive: true });
-writeFileSync(join(out, "assets/img/favicon.svg"), mark(64));
-writeFileSync(join(out, "assets/img/logo.svg"), mark(256));
-writeFileSync(join(out, "assets/img/og.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630"><defs><radialGradient id="a" cx=".85" cy=".1" r=".7"><stop offset="0" stop-color="#7a5cff" stop-opacity=".8"/><stop offset="1" stop-color="#0b0a14" stop-opacity="0"/></radialGradient><radialGradient id="b" cx=".1" cy="1" r=".6"><stop offset="0" stop-color="#ff6a45" stop-opacity=".6"/><stop offset="1" stop-color="#0b0a14" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="630" fill="#0b0a14"/><rect width="1200" height="630" fill="url(#a)"/><rect width="1200" height="630" fill="url(#b)"/><g transform="translate(80 80)">${mark(72).replace(/^<svg[^>]*>|<\/svg>$/g, "").replace('<rect width="64" height="64" rx="18"', '<rect width="64" height="64" rx="18" transform="scale(1.1)"')}</g><text x="175" y="132" font-family="Arial,sans-serif" font-weight="800" font-size="40" fill="#fff">digifine academy</text><text x="80" y="330" font-family="Arial,sans-serif" font-weight="800" font-size="78" fill="#fff" letter-spacing="-2">Learn the skills companies</text><text x="80" y="420" font-family="Georgia,serif" font-style="italic" font-size="84" fill="#d9ff5b">are hiring for.</text><text x="80" y="540" font-family="Arial,sans-serif" font-weight="700" font-size="30" fill="#b3aed0">Digital Marketing · Design · Data &amp; Tech — Mumbai · Navi Mumbai · Hyderabad</text></svg>`);
+/* Social share card (og.png), rendered with the real logo by `node build.mjs --og` (needs Playwright). */
+const OG_HTML = `<!DOCTYPE html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Manrope:wght@700;800&display=swap"><style>
+body{margin:0;width:1200px;height:630px;background:#3a3859;font-family:Manrope,sans-serif;color:#fff;position:relative;overflow:hidden}
+body:before{content:"";position:absolute;right:-200px;top:-300px;width:900px;height:900px;background:radial-gradient(closest-side,rgba(63,130,194,.75),transparent 70%)}
+body:after{content:"";position:absolute;left:-250px;bottom:-400px;width:800px;height:800px;background:radial-gradient(closest-side,rgba(134,201,215,.45),transparent 70%)}
+.c{position:relative;padding:70px 80px}img{height:86px}
+h1{font-size:76px;line-height:1.02;letter-spacing:-3px;margin:70px 0 0;font-weight:800}
+i{font-family:"Instrument Serif",serif;font-weight:400;background:linear-gradient(120deg,#9cc9f5,#a8e6ee);-webkit-background-clip:text;color:transparent}
+p{font-size:28px;color:#d2d0e6;font-weight:700;margin-top:34px}</style></head><body><div class="c">
+<img src="logo-light.png"><h1>Learn the skills companies<br><i>are hiring for.</i></h1>
+<p>Digital Marketing · Design · Data &amp; Tech — Mumbai · Navi Mumbai · Hyderabad</p></div></body></html>`;
 
 /* robots.txt — explicitly welcome search and AI crawlers (GEO) */
 const aiBots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended", "Bingbot", "CCBot", "Meta-ExternalAgent", "Amazonbot", "DuckAssistBot"];
@@ -98,7 +103,8 @@ writeFileSync(join(out, ".htaccess"), `ErrorDocument 404 /404.html\nRewriteEngin
 if (process.argv.includes("--og")) {
   const { chromium } = (await import("node:module")).createRequire(import.meta.url)("playwright");
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1200, height: 630 } });
-  await pg.goto("file://" + join(out, "assets/img/og.svg")); await pg.screenshot({ path: join(root, "src/assets/img/og.png") }); await b.close();
+  const tmp = join(root, "src/assets/img/_og.html"); writeFileSync(tmp, OG_HTML);
+  await pg.goto("file://" + tmp, { waitUntil: "networkidle" }); await pg.screenshot({ path: join(root, "src/assets/img/og.png") }); await b.close(); rmSync(tmp);
   cpSync(join(root, "src/assets/img/og.png"), join(out, "assets/img/og.png"));
 }
 console.log(`Built ${pages.length + 2} pages into dist/`);

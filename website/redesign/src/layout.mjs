@@ -30,7 +30,7 @@ export const orgSchema = () => ({
   name: SITE.name,
   alternateName: [SITE.legalName, "Digifine", "DADE"],
   url: SITE.url + "/",
-  logo: SITE.url + "/assets/img/logo.svg",
+  logo: SITE.url + "/assets/img/icon-512.png",
   image: SITE.url + "/assets/img/og.png",
   description: "Digifine Academy is a career-training institute in Mumbai, Navi Mumbai and Hyderabad offering AI-powered programs in digital marketing, graphic design, video editing, UI/UX, data science, data analytics and full stack development, with live projects, corporate simulation and 100% placement assistance.",
   telephone: SITE.phone,
@@ -116,7 +116,7 @@ export function header(active) {
 <div class="announce"><span class="dot"></span>${SITE.nextBatch ? `New batches start ${esc(SITE.nextBatch)} — seats are limited.` : "Admissions open for new batches in Mumbai, Navi Mumbai & Hyderabad."}<a href="#" data-open-modal="announce" data-title="Reserve your seat in the next batch">Reserve a seat →</a></div>
 <header class="header">
   <div class="wrap">
-    <a class="logo" href="/" aria-label="${esc(SITE.name)} home"><span class="logo-mark">d</span><span>digifine<small>Academy</small></span></a>
+    <a class="logo" href="/" aria-label="${esc(SITE.name)} — home"><img src="/assets/img/logo-dark.png" alt="D.A.D.E — Digifine Academy of Digital Education" width="196" height="54"></a>
     <nav class="nav" aria-label="Main">
       <div class="has-mega"><button type="button" aria-expanded="false">Programs <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>${megaMenu()}</div>
       ${a("/placements.html", "Placements", "placements")}
@@ -141,7 +141,7 @@ export function footer() {
   <div class="wrap">
     <div class="footer-top">
       <div class="about">
-        <a class="logo" href="/"><span class="logo-mark">d</span><span>digifine<small>Academy</small></span></a>
+        <a class="logo" href="/"><img src="/assets/img/logo-light.png" alt="D.A.D.E — Digifine Academy of Digital Education" width="210" height="58" loading="lazy"></a>
         <p>Career programs in digital marketing, design, data and tech — taught in classrooms in Mumbai, Navi Mumbai and Hyderabad, powered by AI and backed by placement assistance.</p>
         <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap">
           <a class="btn btn-wa btn-sm" href="${WA_DEFAULT}" target="_blank" rel="noopener" data-loc="footer">${ICON.wa.replace("<svg", '<svg width="18" height="18"')} WhatsApp us</a>
@@ -198,7 +198,7 @@ export function page({ path, title, description, active = "", body, schema = [],
 <meta name="robots" content="${robots},max-image-preview:large,max-snippet:-1">
 <link rel="canonical" href="${url}">
 <link rel="alternate" hreflang="en-IN" href="${url}">
-<meta name="theme-color" content="#0b0a14">
+<meta name="theme-color" content="#3a3859">
 <meta property="og:type" content="${ogType}">
 <meta property="og:site_name" content="${esc(SITE.name)}">
 <meta property="og:title" content="${esc(title)}">
@@ -209,7 +209,8 @@ export function page({ path, title, description, active = "", body, schema = [],
 <meta name="twitter:card" content="summary_large_image">
 <meta name="geo.region" content="IN-MH">
 <meta name="geo.placename" content="Mumbai">
-<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@500;700;800&display=swap">
