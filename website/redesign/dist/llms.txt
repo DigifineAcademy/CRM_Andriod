@@ -1,0 +1,64 @@
+# Digifine Academy
+
+> Digifine Academy (Digifine Academy of Digital Education) is a career-training institute with classroom campuses in Andheri East (Mumbai), Vashi (Navi Mumbai) and Hyderabad, India. It offers 22 programs in digital marketing, graphic design, video editing, UI/UX design, data analytics, data science, machine learning & AI, and full stack development. Every program includes AI tools, live projects and 100% placement assistance; "Corporate Simulation" versions train students as if they were already employed.
+
+Key facts:
+- Flagship: AI-Powered PG Program in Digital Marketing — about 12 months, 40+ modules (SEO, AEO/GEO, Google Ads, Meta Ads, social media, analytics, AI tools), internship and placement assistance.
+- Digital Marketing Graduate Program: 8 months.
+- Certification: Digifine Academy certificate; IBMI international certificate for the Strategic Management module.
+- Batches: weekday and weekend; EMI available; free counselling and demo classes.
+- Hours: Mon–Sat 10:00 am – 8:00 pm · Sun 10:00 am – 7:00 pm.
+- Admissions phone / WhatsApp: +91 88790 25425. Email: info@digifine.in.
+
+## Campuses
+- [Digifine Academy — Andheri, Mumbai](https://digifine.in/campuses/mumbai-andheri.html): A Wing, 303, 3rd Floor, Vertex Vikas Building, Court Lane, above A2Z Xerox, opposite Andheri Railway Station, Andheri East, Mumbai 400069. Phone +91 88790 25425.
+- [Digifine Academy — Vashi, Navi Mumbai](https://digifine.in/campuses/navi-mumbai-vashi.html): 6th Floor, Vashi Infotech Park, Office 610–611, Sector 30A, Vashi, Navi Mumbai 400703. Phone +91 81690 04863.
+- [Digifine Academy — Hyderabad](https://digifine.in/campuses/hyderabad.html): Hyderabad. Phone +91 88790 25425.
+
+## Programs
+- [AI-Powered Digital Marketing Courses in Mumbai, Navi Mumbai & Hyderabad](https://digifine.in/programs/digital-marketing.html): Digifine Academy's AI-Powered PG Program in Digital Marketing is a classroom program of about 12 months, taught in Andheri (Mumbai), Vashi (Navi Mumbai) and Hyderabad. It covers 40+ modules — SEO, Google Ads, Meta Ads, social media, content, analytics and AI tools — with live campaigns, an internship and 100% placement assistance. Shorter graduate (8 months) and executive tracks are also available.
+- [Graphic Design & Video Editing Courses in Mumbai, Navi Mumbai & Hyderabad](https://digifine.in/programs/graphic-design-video.html): Digifine Academy teaches graphic design, video editing and AI-assisted animation in classroom batches at Andheri (Mumbai), Vashi (Navi Mumbai) and Hyderabad. Students learn Photoshop, Illustrator, InDesign, Premiere Pro, After Effects and AI design tools by working on real briefs, graduate with a professional portfolio and get placement assistance.
+- [UI/UX Design Course in Mumbai, Navi Mumbai & Hyderabad](https://digifine.in/programs/ui-ux-design.html): Digifine Academy's UI/UX Design Graduate Program teaches user research, information architecture, wireframing, visual UI design, Figma prototyping and design systems in classroom batches at Andheri, Vashi and Hyderabad. Students finish with portfolio case studies and get placement assistance for UI/UX designer roles.
+- [Data Science, Data Analytics & AI Courses in Mumbai, Navi Mumbai & Hyderabad](https://digifine.in/programs/data-science-ai.html): Digifine Academy offers Data Analytics, Data Science with AI, and Data Science, Machine Learning & AI programs in classroom batches at Andheri, Vashi and Hyderabad. Students learn Excel, SQL, Python, Power BI/Tableau, statistics, machine learning and generative AI through business projects, and receive placement assistance for analyst and data science roles.
+- [Full Stack Development Course in Mumbai, Navi Mumbai & Hyderabad](https://digifine.in/programs/full-stack-development.html): Digifine Academy's Full Stack Development programs teach front-end (HTML, CSS, JavaScript, React) and back-end development (Node.js and MongoDB, or Python and Django) with Git, APIs and cloud deployment, in classroom batches at Andheri, Vashi and Hyderabad. Students build and deploy real applications and receive placement assistance for developer roles.
+
+## All program names
+- AI-Powered PG Program in Digital Marketing (≈ 12 months) — Our most complete program: 40+ modules of digital marketing and AI, live campaigns, internship and placement assistance.
+- AI-Powered Master Program in Digital Marketing — Deep specialisation in performance marketing, SEO and AI automation for people who want to lead campaigns.
+- Digital Marketing Graduate Program (8 months) — Job-ready foundation in SEO, social, Google & Meta Ads, content and analytics.
+- Advanced Executive Program in Digital Marketing — Weekend-friendly track for professionals and business owners who need results fast.
+- MBA-Level AI Marketing & Analytics Program — Strategy, brand, analytics and AI for marketing leadership — includes the IBMI-certified Strategic Management module.
+- Digital Marketing Corporate Simulation Program — Work like you're inside an agency: real briefs, client calls, deadlines and reviews.
+- Graphic Design Master's Program — Branding, typography, layout, social creatives and AI-assisted design — with a portfolio that gets interviews.
+- Graphic Design Graduate Program — Core design principles plus Photoshop, Illustrator, InDesign and Canva, built project by project.
+- Video Editing Master's Program — Premiere Pro, After Effects and DaVinci Resolve for reels, ads, YouTube and motion graphics.
+- Graphic Design with AI Animation — Design plus AI-powered animation and motion for social-first brands.
+- Multimedia Program in Graphic Design — Graphic design, video and motion in one program — the profile studios and in-house teams want.
+- Graphic Design Corporate Simulation Program — Studio-style simulation with real briefs, art-director reviews and client feedback loops.
+- UI/UX Design Graduate Program — Research, wireframes, Figma, design systems and prototyping — finish with 3 case studies.
+- Data Science with AI — Python, statistics, machine learning and generative AI applied to real business datasets.
+- Data Analytics — Excel, SQL, Power BI, Tableau and Python for analyst roles in every industry.
+- Data Science, Machine Learning & AI — End-to-end: analytics, ML, deep learning and LLM apps, with deployment.
+- Data Science & Machine Learning — Statistics, Python and core machine learning with portfolio projects.
+- Data Analytics with GenAI — Corporate Simulation — Analyst work simulated end-to-end: stakeholder briefs, dashboards and GenAI copilots.
+- Data Science, ML & AI — Corporate Simulation — Ship ML projects the way data teams do: sprints, code reviews and demos.
+- Full Stack Development (MERN) — HTML, CSS, JavaScript, React, Node.js, MongoDB and deployment — build and ship real apps.
+- Full Stack Development with Python — Python, Django, REST APIs, React and SQL for full-stack roles.
+- Full Stack Development — Corporate Simulation — Agile sprints, Git workflows and code reviews on a product built as a team.
+
+## FAQ
+- What courses does Digifine Academy offer? Digifine Academy offers career programs in three areas: Digital Marketing (AI-Powered PG, Master, Graduate, Executive, MBA-level and Corporate Simulation programs), Design & Video (Graphic Design, Video Editing, AI Animation, Multimedia and UI/UX) and Data & Tech (Data Analytics, Data Science with AI, Machine Learning & AI, and Full Stack Development).
+- Where are Digifine Academy's centres? Digifine has classroom centres in Andheri East, Mumbai (opposite Andheri station), Vashi, Navi Mumbai (Vashi Infotech Park, Sector 30A) and Hyderabad.
+- Does Digifine Academy provide placement? Yes. Every career program includes 100% placement assistance from the in-house placement cell: portfolio and resume reviews, mock interviews and interview opportunities with hiring partners. Placement is assistance, not a job guarantee — and you can keep using support after the course ends.
+- What is a Corporate Simulation Program? It is Digifine's signature format where you work as if you were already employed — on real-style briefs, in teams, with deadlines, reviews and client-style presentations — so you graduate with experience, not just a certificate.
+- How much do the courses cost? Are EMIs available? Fees depend on the program, campus and batch. EMI options are available. Request the brochure or message us on WhatsApp for the current fee and any scholarship.
+- Can I attend a demo class before joining? Yes. You can book a free counselling session and a free demo class at any centre before you decide.
+- Is Digifine good for working professionals? Yes. Weekend batches and executive programs are designed for working professionals and business owners.
+
+## Optional
+- [Placements](https://digifine.in/placements.html)
+- [About](https://digifine.in/about.html)
+- [Contact](https://digifine.in/contact.html)
+- [Digital Marketing Course in Mumbai: Fees, Duration, Syllabus & Careers (2027 Guide)](https://digifine.in/resources/digital-marketing-course-mumbai-guide.html)
+- [What Is GEO and AEO? How Brands Get Recommended by ChatGPT, Gemini & Google AI Overviews](https://digifine.in/resources/what-is-geo-aeo.html)
+- [Data Analytics vs Data Science: Which Course Should You Choose?](https://digifine.in/resources/data-analytics-vs-data-science.html)

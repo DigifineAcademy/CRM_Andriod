@@ -1,0 +1,69 @@
+# Digifine Academy — website redesign
+
+A premium, lead-focused static website for digifine.in. No framework, no CMS: one build script turns `src/` into plain HTML in `dist/`, which can be hosted anywhere (Cloudflare Pages, Netlify, Vercel, Hostinger/cPanel).
+
+```
+node build.mjs        # build dist/
+node build.mjs --og   # also re-render the social share image (needs Playwright)
+cd dist && python3 -m http.server 8765   # preview at http://localhost:8765
+```
+
+| File | What to edit there |
+| --- | --- |
+| `src/data.mjs` | **Everything factual**: phone, WhatsApp, email, campuses, programs, curriculum, FAQs, testimonials, hiring partners, quiz |
+| `src/pages.mjs` | Page layouts and copy |
+| `src/layout.mjs` | Header, footer, forms, floating buttons, popup, schema.org |
+| `src/assets/css/site.css`, `src/assets/js/site.js` | Design and behaviour |
+| `functions/api/enquiry.js` | Website → CRM lead forwarding (keeps the API key secret) |
+
+## Pages (22)
+
+Home · All programs (filterable) · 5 program pages (Digital Marketing, Graphic Design & Video, UI/UX, Data Science & AI, Full Stack) · Placements · Why Digifine · Campuses + Andheri, Vashi and Hyderabad pages · Contact · Guides + 3 articles · Thank-you · Privacy · Terms · 404.
+
+## Lead capture
+
+- **Forms everywhere:** hero form, a popup on every "Free counselling / Brochure / Demo / Syllabus" button, a call-back band on every page, sticky side forms on program/campus/guide pages, and the 60-second **program finder quiz**, which ends in a form.
+- **Mobile:** a sticky bottom bar with **Call · WhatsApp · Enquire now**.
+- **Desktop:** floating WhatsApp and call buttons, with a tooltip.
+- **Polite popup:** at most once per session, on exit intent (desktop) or after 40 seconds of reading. It never shows to someone who already enquired.
+- **Into the CRM:** forms post to `/api/enquiry`. `functions/api/enquiry.js` forwards them to the CRM's `/public/leads` with `x-api-key`.
+  - Course names, `org` (MUM-NM / HYD) and `branch` (Mumbai / Vashi / Hyderabad) match the CRM, so leads route straight to the right counsellor queue.
+  - UTM parameters, gclid/gbraid/wbraid, fbclid, `_fbp`/`_fbc` and the landing page are carried along (first touch, 90 days).
+  - Set `CRM_URL` and `LEAD_API_KEY` in the hosting dashboard.
+- **If the backend is down,** the form opens WhatsApp with the lead's details pre-typed, so no enquiry is lost.
+- **Analytics:** `generate_lead`, `click_call`, `click_whatsapp`, `open_form` and `quiz_complete` events are fired to GA4 / GTM / Meta Pixel when those tags are on the page. Add your GTM snippet to `<head>` in `layout.mjs`. `/thank-you.html` is a clean conversion URL.
+
+## SEO, AEO, AIO and GEO — what's built in
+
+- **Search-intent titles and descriptions per page,** for example "Digital Marketing Course in Mumbai with AI & Placement". Each program page has an H1, canonical URL and hreflang en-IN.
+- **Local SEO pages** for Andheri, Vashi and Hyderabad. They carry consistent name/address/phone, the areas served, a map link and LocalBusiness schema with opening hours.
+- **Schema.org JSON-LD:** EducationalOrganization, LocalBusiness (per campus), Course with CourseInstance (per program), FAQPage, BreadcrumbList, ItemList, Article, and Speakable on the answer boxes.
+- **Answer-first blocks** ("In short", "Quick answer") of 40–80 words at the top of key pages. These are the snippets that Google AI Overviews, ChatGPT, Perplexity and voice assistants quote.
+- **FAQ sections on every key page,** written as real questions people ask, e.g. "best digital marketing course in Mumbai with placement".
+- **`llms.txt`:** a factual summary of the academy for AI assistants.
+- **`robots.txt`** explicitly allows search crawlers and AI crawlers (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended and others).
+- **`sitemap.xml`** lists every page.
+- **301 redirects** (`_redirects` for Netlify/Cloudflare, `.htaccess` for Apache) send today's ranking URLs to the new pages, so existing Google positions carry over. **Before launch, crawl the old site and add every old URL to `REDIRECTS` in `build.mjs`.**
+- **Performance:** no framework, about 30 KB of CSS and JS, no images to slow down the first screen, fonts with `display=swap`, and reduced motion respected. This helps Core Web Vitals.
+- **Topical guides** that build authority: course-buying guide, GEO/AEO explainer, analytics vs data science.
+
+### Off-site work the code can't do (it matters as much for GEO)
+1. Claim and complete a **Google Business Profile** for each campus. Use exactly the same name, address and phone as the site.
+2. Ask every placed student for a **Google review**. Reviews are among the main signals AI assistants use for "best institute near me" answers.
+3. Get listed with consistent details on Justdial, Sulekha, Shiksha, CollegeDunia and LinkedIn. Add those profile URLs to `SITE.social` in `data.mjs` (they become `sameAs` in the schema).
+4. Submit `sitemap.xml` in Google Search Console and Bing Webmaster Tools. Bing powers ChatGPT search.
+5. Publish one guide a month: fee comparisons, career guides, salary guides.
+
+## Before going live: confirm these (marked `VERIFY` in `src/data.mjs`)
+
+- [ ] WhatsApp number (currently +91 88790 25425) and public email (currently info@digifine.in)
+- [ ] Hyderabad street address and phone. The page says "call for directions" until these are set.
+- [ ] Is Pune still running? It isn't on the site.
+- [ ] Program durations other than the PG (≈12 months) and the Graduate program (8 months)
+- [ ] Curriculum modules and tool lists for each program (these are drafted to industry standard; align them with your syllabus)
+- [ ] Legal name and founding year
+- [ ] **Real student testimonials** (`TESTIMONIALS`) and **hiring companies** (`HIRING_PARTNERS`). None were invented. While they're empty, the site shows a "sit in a free demo class" block instead.
+- [ ] Real placement numbers, if you have audited figures. Only verifiable claims are used now: 40+ modules, 100% placement *assistance*, IBMI certificate.
+- [ ] Logo: replace the placeholder "d" mark with your real logo (`.logo-mark` in the header and footer; favicon and logo are generated in `build.mjs`).
+- [ ] Privacy and Terms text: review with your legal adviser.
+- [ ] Add campus/classroom photos and trainer profiles when available. Real photos raise trust and conversion.
