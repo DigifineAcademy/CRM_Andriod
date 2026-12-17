@@ -44,7 +44,7 @@ Home · All programs (filterable) · 5 program pages (Digital Marketing, Graphic
 - **`robots.txt`** explicitly allows search crawlers and AI crawlers (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended and others).
 - **`sitemap.xml`** lists every page.
 - **301 redirects** (`_redirects` for Netlify/Cloudflare, `.htaccess` for Apache) send today's ranking URLs to the new pages, so existing Google positions carry over. **Before launch, crawl the old site and add every old URL to `REDIRECTS` in `build.mjs`.**
-- **Performance:** no framework, about 30 KB of CSS and JS, no images to slow down the first screen, fonts with `display=swap`, and reduced motion respected. This helps Core Web Vitals.
+- **Performance:** no framework, about 50 KB of CSS and JS in total, no images to slow down the first screen, fonts with `display=swap`, and reduced motion respected. This helps Core Web Vitals.
 - **Topical guides** that build authority: course-buying guide, GEO/AEO explainer, analytics vs data science.
 
 ### Off-site work the code can't do (it matters as much for GEO)
