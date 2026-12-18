@@ -181,6 +181,7 @@ export interface IntakeInput {
  * create the first-call task, score it and queue the "lead" ad event.
  */
 export async function intakeEnquiry(orgId: string, input: IntakeInput, actorId: string | null) {
+  input = { ...input };
   const phone = normalisePhone(input.phone);
   if (!phone) throw badRequest("INVALID_PHONE", "Enter a valid 10-digit mobile number");
   const now = new Date();
@@ -200,6 +201,12 @@ export async function intakeEnquiry(orgId: string, input: IntakeInput, actorId: 
       },
     });
   } else {
+    // a known number: keep the person, and note what they typed this time when it differs
+    const typed = [
+      input.name.trim() && input.name.trim().toLowerCase() !== contact.name.trim().toLowerCase() ? `name "${input.name.trim()}"` : null,
+      input.email && contact.email && input.email.toLowerCase() !== contact.email.toLowerCase() ? `email ${input.email}` : null,
+    ].filter(Boolean);
+    if (typed.length) input = { ...input, note: [`This number is already in the CRM as ${contact.name}; this time they gave ${typed.join(" and ")}.`, input.note].filter(Boolean).join("\n") };
     contact = await prisma.contact.update({
       where: { id: contact.id },
       data: { email: contact.email ?? (input.email || null), city: contact.city ?? (input.city || null) },

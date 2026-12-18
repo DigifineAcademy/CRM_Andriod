@@ -37,7 +37,8 @@ export const PERMISSION_OPTIONS = [
   { key: "canInactivityReport", label: "Download inactivity report", help: "Download the report of time without using the app." },
   { key: "canViewHistory", label: "View user history", help: "See what people did in the app: sign-ins, leads opened, calls, changes." },
 ] as const;
-const defaultPermissions = (role: string) => Object.fromEntries(PERMISSION_OPTIONS.map((p) => [p.key, p.key === "canAssignCalls" && ["SUPER_ADMIN", "ADMIN", "SALES_MANAGER", "SALES_LEAD"].includes(role)]));
+const defaultPermissions = (role: string) => Object.fromEntries(PERMISSION_OPTIONS.map((p) => [p.key,
+  (p.key === "canAssignCalls" && ["SUPER_ADMIN", "ADMIN", "SALES_MANAGER", "SALES_LEAD"].includes(role)) || (p.key === "canAssignLeads" && ["SUPER_ADMIN", "ADMIN"].includes(role))]));
 const label = (opts: { value: string; label: string }[], v: string) => opts.find((o) => o.value === v)?.label ?? v;
 
 export default function UsersScreen() {

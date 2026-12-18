@@ -21,6 +21,8 @@ export type Permissions = Record<Permission, boolean>;
 export function defaultPermissions(role: Role): Permissions {
   const p = Object.fromEntries(PERMISSIONS.map((k) => [k, false])) as Permissions;
   p.canAssignCalls = ["SUPER_ADMIN", "ADMIN", "SALES_MANAGER", "SALES_LEAD"].includes(role);
+  // the CSO and CFO (Admin role) see fresh, unassigned leads and assign them
+  p.canAssignLeads = role === "SUPER_ADMIN" || role === "ADMIN";
   return p;
 }
 

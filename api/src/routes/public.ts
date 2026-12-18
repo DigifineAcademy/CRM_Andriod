@@ -6,6 +6,7 @@ import { prisma } from "../db.js";
 import { config } from "../config.js";
 import { HttpError } from "../lib/errors.js";
 import { intakeEnquiry, SALES_SOURCES } from "../lib/enquiry-service.js";
+import { matchCourse } from "../lib/course-match.js";
 
 function keyOk(given: unknown) {
   if (typeof given !== "string") return false;
@@ -121,36 +122,19 @@ export async function publicRoutes(app: FastifyInstance) {
   "/full-stack-developer-course-java-mumbai": "Full Stack Development",
 };
 
-    // Submitted course-name aliases used when no landing-page match exists.
+    // Website wording that differs from the CRM's course names.
     const courseAliases: Record<string, string> = {
-      "Post Graduate Program Ai Powered Digital Marketing":
-        "Ai Powered Digital Marketing Post Graduate Program",
-
-      "MBA Level Program AI Powered Marketing Data Analytics Program":
-        "Ai Powered Digital Marketing Post Graduate Program",
-
-      "Master Certification in Full Stack Developer with Ai & Cloud Engineering":
-        "Full Stack Development",
+      "Post Graduate Program Ai Powered Digital Marketing": "Ai Powered Digital Marketing Post Graduate Program",
+      "MBA Level Program AI Powered Marketing Data Analytics Program": "MBA Level Ai Powered Marketing & Analytics Program",
+      "Master Certification in Full Stack Developer with Ai & Cloud Engineering": "Full Stack Development",
     };
 
-    const pathCourse = landingPageCourses[landingPath];
-
-    // A matching landing-page path takes priority over the submitted course.
-    const requestedCourse =
-      pathCourse !== undefined
-        ? pathCourse
-        : b.course
-          ? courseAliases[b.course.trim()] ?? b.course.trim()
-          : null;
-
-    const course = requestedCourse
-      ? await prisma.course.findFirst({
-          where: {
-            organizationId: org.id,
-            name: { equals: requestedCourse },
-          },
-        })
-      : null;
+    // The course the person chose on the form comes first (exact name, a known alias, or the clearly
+    // closest name); the landing page's course is used only when the form gave none that matches.
+    const submitted = b.course?.trim() || null;
+    const course =
+      (submitted ? await matchCourse(org.id, courseAliases[submitted] ?? submitted) : null) ??
+      (landingPageCourses[landingPath] ? await matchCourse(org.id, landingPageCourses[landingPath]) : null);
 
     const branch = b.branch
       ? await prisma.branch.findFirst({

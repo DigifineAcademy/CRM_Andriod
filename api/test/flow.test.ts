@@ -27,12 +27,12 @@ function call(email: string, method: string, url: string, payload?: unknown) {
 }
 
 const EXEC = "exec1.mumbai@digifine.test", EXEC2 = "exec2.mumbai@digifine.test", INTERN = "intern.mumbai@digifine.test";
-const MGR = "manager.mumbai@digifine.test", HYD = "exec1.hyd@digifine.test", FOUNDER = "founder@digifine.test";
+const MGR = "manager.mumbai@digifine.test", HYD = "exec1.hyd@digifine.test", FOUNDER = "founder@digifine.test", CSO = "cso@digifine.test";
 const phone = `98${String(Date.now()).slice(-8)}`;
 
 before(async () => {
   app = await buildApp();
-  for (const e of [EXEC, EXEC2, INTERN, MGR, FOUNDER]) await login(e);
+  for (const e of [EXEC, EXEC2, INTERN, MGR, FOUNDER, CSO]) await login(e);
   await login(HYD, "HYD");
 });
 after(async () => { await app.close(); await prisma.$disconnect(); });
@@ -61,6 +61,10 @@ test("website lead is captured unassigned, waits for the founder or CSO, then is
   assert.equal((await call(MGR, "GET", `/enquiries/${e0.id}`)).statusCode, 404);
   const unassigned = (await call(FOUNDER, "GET", "/enquiries?unassigned=1&pageSize=100")).json();
   assert.ok(unassigned.items.some((i: any) => i.id === e0.id), "the founder sees it under Unassigned");
+  // the CSO and CFO (Admin role) see fresh leads too, and are told
+  const cso = (await call(CSO, "GET", "/enquiries?unassigned=1&pageSize=100")).json();
+  assert.ok(cso.items.some((i: any) => i.id === e0.id), "the CSO sees it under Unassigned");
+  assert.ok(await prisma.notification.findFirst({ where: { userId: sessions[CSO].userId, type: "new_lead", enquiryId: e0.id } }), "the CSO is told a lead is waiting");
   // the founder assigns it to Asha: she is told, and gets the first call
   const a = await call(FOUNDER, "POST", `/enquiries/${e0.id}/assign`, { ownerId: sessions[EXEC].userId });
   assert.equal(a.statusCode, 200, a.body);
