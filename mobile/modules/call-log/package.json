@@ -1,0 +1,7 @@
+{
+  "name": "call-log",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reads the length of a call to a lead from the Android call log (Digifine CRM).",
+  "main": "index.ts"
+}

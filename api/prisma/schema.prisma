@@ -437,6 +437,7 @@ model Enquiry {
   conversion    Conversion?
   adEvents      AdConversionEvent[]
   callListItems CallListItem[]
+  calls         Call[]
 
   @@index([organizationId, stage, createdAt])
   @@index([organizationId, createdAt])
@@ -738,4 +739,20 @@ model FormField {
   updatedAt DateTime @updatedAt
 
   @@index([form, active, position])
+}
+
+/// One logged call: outcome and, where known, how long it lasted.
+model Call {
+  id              String    @id @default(uuid())
+  enquiryId       String
+  enquiry         Enquiry   @relation(fields: [enquiryId], references: [id])
+  userId          String
+  outcome         String    // CONNECTED | NO_ANSWER | BUSY | SWITCHED_OFF | WRONG_NUMBER
+  startedAt       DateTime?
+  durationSeconds Int?
+  durationSource  String?   // phone (Android call log) | typed
+  createdAt       DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([enquiryId])
 }

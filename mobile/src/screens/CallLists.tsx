@@ -17,6 +17,8 @@ const ORDERS = [{ value: "oldest", label: "Oldest leads first" }, { value: "newe
 const fromYmd = (s: string) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d, 12); };
 const dayText = (s: string) => fromYmd(s).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 const short = (s: string) => fromYmd(s).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+/** Talk time as "1 h 05 m" or "12 m". */
+const talk = (sec?: number) => { if (!sec) return "–"; const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} m` : `${m} m`; };
 const lbl = { fontSize: 13, fontWeight: "600" as const, color: colors.textSecondary, marginBottom: 6 };
 
 function Bar({ done, total, tone = colors.success }: { done: number; total: number; tone?: string }) {
@@ -369,13 +371,13 @@ export function CallsReportScreen() {
   const Table = ({ rows, first }: { rows: any[]; first: (r: any) => string }) => (
     <Card>
       <View style={{ flexDirection: "row", paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-        {["", "Assigned", "Called", "Connected", "Pending", "All calls"].map((h, i) => <Text key={h || "n"} style={[th, i === 0 && { flex: 2, textAlign: "left" }]}>{h}</Text>)}
+        {["", "Assigned", "Called", "Connected", "Pending", "All calls", "Talk time"].map((h, i) => <Text key={h || "n"} style={[th, i === 0 && { flex: 2, textAlign: "left" }]}>{h}</Text>)}
       </View>
       {rows.map((r, i) => (
         <View key={i} style={{ flexDirection: "row", paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: colors.border }}>
           <Text style={[td, { flex: 2, textAlign: "left" }]} numberOfLines={1}>{first(r)}</Text>
           <Text style={td}>{r.assigned}</Text><Text style={td}>{r.called}</Text><Text style={td}>{r.connected}</Text>
-          <Text style={[td, { color: r.pending ? colors.warning : colors.text }]}>{r.pending}</Text><Text style={td}>{r.allCalls}</Text>
+          <Text style={[td, { color: r.pending ? colors.warning : colors.text }]}>{r.pending}</Text><Text style={td}>{r.allCalls}</Text><Text style={td}>{talk(r.talkSeconds)}</Text>
         </View>
       ))}
     </Card>
@@ -386,7 +388,7 @@ export function CallsReportScreen() {
       <ErrorBox message={error} />
       {!d ? <Loading /> : !d.byPerson.length ? <Empty text="No call lists or calls in this period" /> : (
         <>
-          <Text style={{ color: colors.textSecondary, fontSize: 12, marginBottom: space(2) }}>Assigned, called, connected and pending are from call lists. All calls = every call logged, on a list or not.</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 12, marginBottom: space(2) }}>Assigned, called, connected and pending are from call lists. All calls = every call logged, on a list or not. Talk time = total length of calls whose length is known (Android call log, or typed).</Text>
           <SectionTitle>By counsellor</SectionTitle>
           <Table rows={d.byPerson} first={(r) => r.person} />
           <SectionTitle>By day</SectionTitle>

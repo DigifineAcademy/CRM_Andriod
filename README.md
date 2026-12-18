@@ -121,6 +121,7 @@ Alerts reach a phone within about a minute while the app is open and roughly eve
 | Call lists | A counsellor can open and call every lead on their call list, even one someone else owns, while it is on the list |
 | Lead list | Each lead shows when it came in |
 | Form fields | More → Form fields (founder): add your own fields to the visitor form or the registration form (short text, long text, number, date, dropdown, yes/no), required or optional, in any order; hide one without losing answers. They appear in every version of the form, and the answers show on the lead |
+| Call duration | Android app: after a call made from the CRM, the call log screen fills in how long it lasted (and whether it was answered) from the phone's call log. Each counsellor allows "Call logs" once; only the call to that lead's number is read. iPhone and web: an optional "minutes" box. Calls report shows talk time per counsellor and day. The native part is in `mobile/modules/call-log` (Android only), so it needs a new APK, not an over-the-air update |
 | Moving leads | Team → a person → Move their leads: open (or all) leads, some courses or lead dates, to one person or split equally (assign-leads switch) |
 | Organizations | People in both organizations come back to the one they used last; notifications open in the right organization |
 

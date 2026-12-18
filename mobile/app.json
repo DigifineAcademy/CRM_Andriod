@@ -2,7 +2,7 @@
   "expo": {
     "name": "Digifine CRM",
     "slug": "digifine-academy",
-    "version": "0.4.6",
+    "version": "0.4.7",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "in.digifine.crm",
-      "versionCode": 14,
+      "versionCode": 15,
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
@@ -22,10 +22,11 @@
         "backgroundColor": "#FFFFFF"
       },
       "permissions": [
-  "android.permission.POST_NOTIFICATIONS",
-  "android.permission.RECEIVE_BOOT_COMPLETED",
-  "android.permission.VIBRATE"
-]
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.VIBRATE",
+        "android.permission.READ_CALL_LOG"
+      ]
     },
     "ios": {
       "bundleIdentifier": "in.digifine.crm",

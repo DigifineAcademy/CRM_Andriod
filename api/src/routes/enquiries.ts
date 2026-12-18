@@ -33,6 +33,9 @@ const listItem = {
   owner: { select: { id: true, name: true } },
 } satisfies Prisma.EnquirySelect;
 
+/** "3 min 12 s", "45 s". */
+export const callLength = (sec: number) => (sec >= 60 ? `${Math.floor(sec / 60)} min${sec % 60 ? ` ${sec % 60} s` : ""}` : `${sec} s`);
+
 /** Leads list order. Newest first by default, so new website leads show at the top. */
 const SORTS: Record<string, Prisma.EnquiryOrderByWithRelationInput[]> = {
   newest: [{ createdAt: "desc" }, { id: "asc" }],
@@ -217,6 +220,10 @@ export async function enquiryRoutes(app: FastifyInstance) {
       outcome: z.enum(["CONNECTED", "NO_ANSWER", "BUSY", "SWITCHED_OFF", "WRONG_NUMBER"]),
       note: z.string().trim().max(4000).optional(),
       next: z.object({ type: z.enum(TASK_TYPES), dueAt: z.coerce.date() }).optional(),
+      // how long the call lasted: read from the Android call log, or typed in
+      durationSeconds: z.number().int().min(0).max(36_000).optional().nullable(),
+      durationSource: z.enum(["phone", "typed"]).optional().nullable(),
+      startedAt: z.coerce.date().optional().nullable(),
     }).parse(req.body);
     if (b.outcome === "CONNECTED" && !b.note) throw badRequest("NOTE_REQUIRED", "Add a short note (or voice note) for this call");
     const now = new Date();
@@ -226,7 +233,11 @@ export async function enquiryRoutes(app: FastifyInstance) {
         data: { enquiryId: eid, authorId: ctx.user.id, callNumber, body: b.note || `Call ${callNumber}: ${b.outcome.replace("_", " ").toLowerCase()}` },
       });
     }
-    await logActivity(eid, ctx.user.id, "call", `Call ${callNumber}: ${b.outcome}`);
+    const length = b.durationSeconds != null ? ` · ${callLength(b.durationSeconds)}${b.durationSource === "typed" ? " (typed)" : ""}` : "";
+    await prisma.call.create({
+      data: { enquiryId: eid, userId: ctx.user.id, outcome: b.outcome, startedAt: b.startedAt ?? null, durationSeconds: b.durationSeconds ?? null, durationSource: b.durationSeconds != null ? b.durationSource ?? "typed" : null },
+    });
+    await logActivity(eid, ctx.user.id, "call", `Call ${callNumber}: ${b.outcome}${length}`);
     await markCalled(eid, ctx.user.id, b.outcome);
     const data: Prisma.EnquiryUpdateInput = { firstCalledAt: e.firstCalledAt ?? now };
     if (b.outcome === "CONNECTED") { data.lastContactedAt = now; data.subStatus = null; }

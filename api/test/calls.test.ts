@@ -232,3 +232,20 @@ test("someone leaves early: their open leads move to one person or are split equ
   const act = await prisma.activity.findFirstOrThrow({ where: { enquiryId: ids[0], type: "assignment" }, orderBy: { createdAt: "desc" } });
   assert.match(act.summary, /Moved from Rahul/);
 });
+
+test("call duration: kept with the call, shown on the lead, and added up as talk time in the calls report", async () => {
+  const id = await lead("71", "Data Analytics", today());
+  const r = await call(EXEC, "POST", `/enquiries/${id}/calls`, { outcome: "CONNECTED", note: "Wants the weekend batch", durationSeconds: 192, durationSource: "phone", startedAt: new Date(Date.now() - 300_000).toISOString() });
+  assert.equal(r.statusCode, 200, r.body);
+  const c = await prisma.call.findFirstOrThrow({ where: { enquiryId: id } });
+  assert.equal(c.durationSeconds, 192);
+  assert.equal(c.durationSource, "phone");
+  const act = await prisma.activity.findFirstOrThrow({ where: { enquiryId: id, type: "call" }, orderBy: { createdAt: "desc" } });
+  assert.match(act.summary, /CONNECTED · 3 min 12 s$/);
+  await call(EXEC, "POST", `/enquiries/${id}/calls`, { outcome: "NO_ANSWER" });
+  assert.equal((await prisma.call.count({ where: { enquiryId: id } })), 2, "calls without a length are kept too");
+  assert.equal((await call(EXEC, "POST", `/enquiries/${id}/calls`, { outcome: "NO_ANSWER", durationSeconds: -5 })).statusCode, 400);
+  const rep = (await call(MGR, "GET", "/reports/calls?days=1")).json();
+  const asha = rep.byPerson.find((p: any) => p.userId === S[EXEC].userId);
+  assert.ok(asha.talkSeconds >= 192 && asha.timedCalls >= 1);
+});

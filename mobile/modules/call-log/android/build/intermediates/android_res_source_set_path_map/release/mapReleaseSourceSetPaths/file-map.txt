@@ -1,0 +1,9 @@
+digifine.calllog.call-log-pngs-0 /home/user/digifine-crm/mobile/modules/call-log/android/build/generated/res/pngs/release
+digifine.calllog.call-log-updated_navigation_xml-1 /home/user/digifine-crm/mobile/modules/call-log/android/build/generated/updated_navigation_xml/release
+digifine.calllog.call-log-mergeReleaseResources-2 /home/user/digifine-crm/mobile/modules/call-log/android/build/intermediates/incremental/release/mergeReleaseResources/merged.dir
+digifine.calllog.call-log-mergeReleaseResources-3 /home/user/digifine-crm/mobile/modules/call-log/android/build/intermediates/incremental/release/mergeReleaseResources/stripped.dir
+digifine.calllog.call-log-release-4 /home/user/digifine-crm/mobile/modules/call-log/android/build/intermediates/merged_res/release/mergeReleaseResources
+digifine.calllog.call-log-release-5 /home/user/digifine-crm/mobile/modules/call-log/android/build/intermediates/packaged_res/release/packageReleaseResources
+digifine.calllog.call-log-main-6 /home/user/digifine-crm/mobile/modules/call-log/android/src/main/res
+digifine.calllog.call-log-release-7 /home/user/digifine-crm/mobile/modules/call-log/android/src/release/res
+gradleHome-0 /root/.gradle

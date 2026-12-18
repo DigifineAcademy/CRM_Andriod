@@ -390,18 +390,18 @@ export async function callRoutes(app: FastifyInstance) {
         where: { status: { not: "moved" }, callList: { organizationId: ctx.orgId, cancelledAt: null, assigneeId: { in: pid }, date: { gte: dateOnly(from), lte: dateOnly(to) } } },
         select: { status: true, connected: true, calledAt: true, callList: { select: { assigneeId: true, date: true } } },
       }),
-      prisma.activity.findMany({
-        where: { type: "call", userId: { in: pid }, createdAt: { gte: istStart(from), lte: istEnd(to) }, enquiry: { organizationId: ctx.orgId } },
-        select: { userId: true, createdAt: true, summary: true },
+      prisma.call.findMany({
+        where: { userId: { in: pid }, createdAt: { gte: istStart(from), lte: istEnd(to) }, enquiry: { organizationId: ctx.orgId } },
+        select: { userId: true, createdAt: true, durationSeconds: true },
       }),
     ]);
-    type Row = { date: string; userId: string; person: string; assigned: number; called: number; connected: number; pending: number; allCalls: number };
+    type Row = { date: string; userId: string; person: string; assigned: number; called: number; connected: number; pending: number; allCalls: number; talkSeconds: number; timedCalls: number };
     const rows = new Map<string, Row>();
     const name = new Map(people.map((p) => [p.id, p.name]));
     const row = (date: string, userId: string) => {
       const k = `${date}|${userId}`;
       let r = rows.get(k);
-      if (!r) { r = { date, userId, person: name.get(userId) ?? "", assigned: 0, called: 0, connected: 0, pending: 0, allCalls: 0 }; rows.set(k, r); }
+      if (!r) { r = { date, userId, person: name.get(userId) ?? "", assigned: 0, called: 0, connected: 0, pending: 0, allCalls: 0, talkSeconds: 0, timedCalls: 0 }; rows.set(k, r); }
       return r;
     };
     for (const i of items) {
@@ -410,12 +410,16 @@ export async function callRoutes(app: FastifyInstance) {
       if (i.status === "called") r.called++; else r.pending++;
       if (i.connected) r.connected++;
     }
-    for (const c of calls) row(istYmd(c.createdAt), c.userId!).allCalls++;
+    for (const c of calls) {
+      const r = row(istYmd(c.createdAt), c.userId);
+      r.allCalls++;
+      if (c.durationSeconds != null) { r.talkSeconds += c.durationSeconds; r.timedCalls++; }
+    }
     const list = [...rows.values()].sort((a, b) => b.date.localeCompare(a.date) || a.person.localeCompare(b.person));
     const byPerson = people.map((p) => {
       const mine = list.filter((r) => r.userId === p.id);
       const sum = (k: keyof Row) => mine.reduce((s, r) => s + (r[k] as number), 0);
-      return { userId: p.id, person: p.name, assigned: sum("assigned"), called: sum("called"), connected: sum("connected"), pending: sum("pending"), allCalls: sum("allCalls") };
+      return { userId: p.id, person: p.name, assigned: sum("assigned"), called: sum("called"), connected: sum("connected"), pending: sum("pending"), allCalls: sum("allCalls"), talkSeconds: sum("talkSeconds"), timedCalls: sum("timedCalls") };
     }).filter((p) => p.assigned || p.allCalls).sort((a, b) => b.assigned - a.assigned || b.allCalls - a.allCalls);
     return { from, to, byPerson, byDay: list };
   });

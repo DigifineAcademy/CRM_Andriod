@@ -6,6 +6,11 @@ import { useSession } from "../lib/session";
 import { Button, Chips, DateField, DateTimeField, ErrorBox, Field, Select, ymd } from "../components/ui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SOURCE_LABEL, TASK_LABEL } from "../lib/format";
+import { lastDial, requestCallLog } from "../lib/actions";
+import { callLogAllowed, callLogAvailable, lastCallTo, type PhoneCall } from "../../modules/call-log";
+
+/** "3 min 12 s", "45 s". */
+const callLength = (sec: number) => (sec >= 60 ? `${Math.floor(sec / 60)} min${sec % 60 ? ` ${sec % 60} s` : ""}` : `${sec} s`);
 import { colors, space } from "../theme";
 
 /** Shared shell: scrollable form, error box, save button; goes back on success. */
@@ -40,6 +45,26 @@ const NEXT_TYPES = ["CALLBACK", "FEE_DISCUSSION", "SEND_DETAILS", "OTHER"] as co
 export function LogCallScreen() {
   const { id } = useRoute<any>().params;
   const [outcome, setOutcome] = useState<string>("CONNECTED");
+  // how long the call lasted: from the Android call log when allowed, otherwise typed (optional)
+  const dial = lastDial.get(id);
+  const [phoneCall, setPhoneCall] = useState<PhoneCall | null>(null);
+  const [allowed, setAllowed] = useState(callLogAllowed());
+  const [minutes, setMinutes] = useState("");
+  const findCall = React.useCallback(async () => {
+    if (!dial || !callLogAvailable() || !callLogAllowed()) return;
+    // the phone can take a moment to write the call to its log
+    for (let i = 0; i < 3; i++) {
+      const c = await lastCallTo(dial.phone, dial.at - 15_000);
+      if (c && c.type === "outgoing") {
+        setPhoneCall(c);
+        if (c.seconds === 0) setOutcome((o) => (o === "CONNECTED" ? "NO_ANSWER" : o));
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 1200));
+    }
+  }, [dial]);
+  React.useEffect(() => { void findCall(); }, [findCall]);
+  const typedSeconds = minutes.trim() ? Math.round(Number(minutes.replace(",", ".")) * 60) : null;
   const [note, setNote] = useState("");
   const [nextType, setNextType] = useState<string | null>("CALLBACK");
   const [nextAt, setNextAt] = useState<Date | null>(tomorrowAt(11));
@@ -49,12 +74,29 @@ export function LogCallScreen() {
       onSave={() => api.post(`/enquiries/${id}/calls`, {
         outcome, note: note.trim() || undefined,
         next: connected && nextType && nextAt ? { type: nextType, dueAt: nextAt.toISOString() } : undefined,
+        ...(phoneCall ? { durationSeconds: phoneCall.seconds, durationSource: "phone", startedAt: new Date(phoneCall.startedAt).toISOString() }
+          : typedSeconds != null && Number.isFinite(typedSeconds) && typedSeconds >= 0 ? { durationSeconds: typedSeconds, durationSource: "typed" } : {}),
       })}>
+      {phoneCall ? (
+        <View style={{ backgroundColor: colors.successBg, borderRadius: 10, padding: space(3), marginBottom: space(3) }}>
+          <Text style={{ color: colors.success, fontWeight: "700" }}>{phoneCall.seconds ? `Call lasted ${callLength(phoneCall.seconds)}` : "The call was not answered (0 s)"}</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 13 }}>From your phone's call log</Text>
+        </View>
+      ) : Platform.OS === "android" && callLogAvailable() && !allowed ? (
+        <View style={{ backgroundColor: colors.surface, borderRadius: 10, padding: space(3), marginBottom: space(3) }}>
+          <Text style={{ color: colors.text }}>Allow the call log, and the CRM fills in how long each call lasted.</Text>
+          <Button compact kind="secondary" title="Allow" style={{ alignSelf: "flex-start", marginTop: space(2) }}
+            onPress={async () => { const ok = await requestCallLog(); setAllowed(ok); if (ok) void findCall(); }} />
+        </View>
+      ) : null}
       <Text style={lbl}>How did the call go?</Text>
       <Chips value={outcome} onChange={setOutcome} options={[
         { value: "CONNECTED", label: "Spoke to them" }, { value: "NO_ANSWER", label: "No answer" }, { value: "BUSY", label: "Busy" },
         { value: "SWITCHED_OFF", label: "Switched off" }, { value: "WRONG_NUMBER", label: "Wrong number" },
       ]} />
+      {!phoneCall && !(Platform.OS === "android" && callLogAvailable() && allowed && dial) ? (
+        <Field label="How long was the call? (minutes, optional)" value={minutes} onChangeText={setMinutes} keyboardType="decimal-pad" placeholder="e.g. 4" />
+      ) : null}
       <Field label={connected ? "What did they say? (required)" : "Note (optional)"} value={note} onChangeText={setNote} multiline
         placeholder="Interest, course, budget, objections, when they can visit" />
       {connected ? (
