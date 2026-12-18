@@ -15,7 +15,7 @@ const ACTIVE_WINDOW_MS = 30 * 60_000;
 /** Activity numbers for one person in a date range (their work in this organization). */
 async function memberStats(orgId: string, userId: string, start: Date, end: Date) {
   const inRange = { gte: start, lte: end };
-  const org = { organizationId: orgId };
+  const org = { organizationId: orgId, deletedAt: null };
   const now = new Date();
   const [calls, connected, waMsgs, assigned, followUps, sessionsBooked, sessionsDone, openFollowUps, overdue, upcoming, mainSales, followSales, inactivity] =
     await Promise.all([

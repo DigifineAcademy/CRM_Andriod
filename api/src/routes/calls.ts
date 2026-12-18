@@ -162,8 +162,11 @@ export async function callRoutes(app: FastifyInstance) {
     const date = q.date ?? istYmd(new Date());
     const lists = await prisma.callList.findMany({
       where: { ...(await listScope(ctx)), date: dateOnly(date), cancelledAt: null, ...(q.assigneeId ? { assigneeId: q.assigneeId } : {}) },
-      include: { items: { select: { status: true, connected: true, leadDate: true } } }, orderBy: { createdAt: "asc" },
-    });
+      include: { items: { select: { status: true, connected: true, leadDate: true, enquiry: { select: { deletedAt: true } } } } }, orderBy: { createdAt: "asc" },
+    }).then((ls) => ls
+      // leads hidden as old or test data do not count, and a list made only of them is not shown
+      .map((l) => ({ ...l, all: l.items.length, items: l.items.filter((i) => !i.enquiry.deletedAt) }))
+      .filter((l) => !l.all || l.items.length));
     const names = new Map((await prisma.user.findMany({ where: { id: { in: [...new Set(lists.flatMap((l) => [l.assigneeId, l.assignedById]))] } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
     return {
       date,
@@ -185,12 +188,12 @@ export async function callRoutes(app: FastifyInstance) {
     const listIds = lists.map((l) => l.id);
     const [pending, todaysItems, calledToday] = await Promise.all([
       prisma.callListItem.findMany({
-        where: { callListId: { in: listIds }, status: "pending" },
+        where: { callListId: { in: listIds }, status: "pending", enquiry: { deletedAt: null } },
         select: {
           id: true, callListId: true, leadDate: true, enquiryId: true,
         }, take: 3000,
       }),
-      prisma.callListItem.count({ where: { callList: { assigneeId: ctx.user.id, organizationId: ctx.orgId, cancelledAt: null, date: dateOnly(today) }, status: { not: "moved" } } }),
+      prisma.callListItem.count({ where: { callList: { assigneeId: ctx.user.id, organizationId: ctx.orgId, cancelledAt: null, date: dateOnly(today) }, status: { not: "moved" }, enquiry: { deletedAt: null } } }),
       prisma.callListItem.count({ where: { callList: { assigneeId: ctx.user.id, organizationId: ctx.orgId }, status: "called", calledAt: { gte: istStart(today) } } }),
     ]);
     const leads = await prisma.enquiry.findMany({
@@ -213,11 +216,11 @@ export async function callRoutes(app: FastifyInstance) {
     // lists waiting in my other organization, and lists for later days, so the queue is never empty by surprise
     const [otherLists, laterItems] = await Promise.all([
       prisma.callList.findMany({
-        where: { assigneeId: ctx.user.id, cancelledAt: null, organizationId: { not: ctx.orgId }, date: { lte: dateOnly(today) }, items: { some: { status: "pending" } } },
-        select: { organizationId: true, _count: { select: { items: { where: { status: "pending" } } } } },
+        where: { assigneeId: ctx.user.id, cancelledAt: null, organizationId: { not: ctx.orgId }, date: { lte: dateOnly(today) }, items: { some: { status: "pending", enquiry: { deletedAt: null } } } },
+        select: { organizationId: true, _count: { select: { items: { where: { status: "pending", enquiry: { deletedAt: null } } } } } },
       }),
       prisma.callListItem.findMany({
-        where: { status: "pending", callList: { assigneeId: ctx.user.id, organizationId: ctx.orgId, cancelledAt: null, date: { gt: dateOnly(today) } } },
+        where: { status: "pending", enquiry: { deletedAt: null }, callList: { assigneeId: ctx.user.id, organizationId: ctx.orgId, cancelledAt: null, date: { gt: dateOnly(today) } } },
         select: { callList: { select: { date: true } } },
       }),
     ]);
@@ -240,7 +243,7 @@ export async function callRoutes(app: FastifyInstance) {
     const l = await loadList(ctx, id);
     const [blocks, items] = await Promise.all([
       prisma.callListBlock.findMany({ where: { callListId: id }, orderBy: { position: "asc" } }),
-      prisma.callListItem.findMany({ where: { callListId: id }, orderBy: [{ leadDate: "asc" }, { createdAt: "asc" }] }),
+      prisma.callListItem.findMany({ where: { callListId: id, enquiry: { deletedAt: null } }, orderBy: [{ leadDate: "asc" }, { createdAt: "asc" }] }),
     ]);
     const enq = new Map((await prisma.enquiry.findMany({
       where: { id: { in: items.map((i) => i.enquiryId) } },
@@ -277,7 +280,7 @@ export async function callRoutes(app: FastifyInstance) {
     for (const u of b.toUserIds) await assertCanAssignTo(ctx, u);
     const items = await prisma.callListItem.findMany({
       where: {
-        callListId: id, status: "pending", ...(b.blockId ? { blockId: b.blockId } : {}),
+        callListId: id, status: "pending", enquiry: { deletedAt: null }, ...(b.blockId ? { blockId: b.blockId } : {}),
         ...(b.from || b.to ? { leadDate: { ...(b.from ? { gte: dateOnly(b.from) } : {}), ...(b.to ? { lte: dateOnly(b.to) } : {}) } } : {}),
       },
       include: { block: true }, orderBy: [{ leadDate: "asc" }, { createdAt: "asc" }],
@@ -387,11 +390,11 @@ export async function callRoutes(app: FastifyInstance) {
     const pid = people.map((p) => p.id);
     const [items, calls] = await Promise.all([
       prisma.callListItem.findMany({
-        where: { status: { not: "moved" }, callList: { organizationId: ctx.orgId, cancelledAt: null, assigneeId: { in: pid }, date: { gte: dateOnly(from), lte: dateOnly(to) } } },
+        where: { status: { not: "moved" }, enquiry: { deletedAt: null }, callList: { organizationId: ctx.orgId, cancelledAt: null, assigneeId: { in: pid }, date: { gte: dateOnly(from), lte: dateOnly(to) } } },
         select: { status: true, connected: true, calledAt: true, callList: { select: { assigneeId: true, date: true } } },
       }),
       prisma.call.findMany({
-        where: { userId: { in: pid }, createdAt: { gte: istStart(from), lte: istEnd(to) }, enquiry: { organizationId: ctx.orgId } },
+        where: { userId: { in: pid }, createdAt: { gte: istStart(from), lte: istEnd(to) }, enquiry: { organizationId: ctx.orgId, deletedAt: null } },
         select: { userId: true, createdAt: true, durationSeconds: true },
       }),
     ]);

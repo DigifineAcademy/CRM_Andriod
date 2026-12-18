@@ -200,6 +200,12 @@ export async function intakeEnquiry(orgId: string, input: IntakeInput, actorId: 
         consentAt: input.consentMarketing ? now : null, referredByContactId: referrer?.id,
       },
     });
+  } else if (!(await prisma.enquiry.count({ where: { contactId: contact.id, deletedAt: null } }))) {
+    // a number seen only on hidden (old or test) leads: start afresh with what they typed this time
+    contact = await prisma.contact.update({
+      where: { id: contact.id },
+      data: { name: input.name.trim() || contact.name, email: input.email || contact.email, city: input.city || contact.city },
+    });
   } else {
     // a known number: keep the person, and note what they typed this time when it differs
     const typed = [
@@ -234,7 +240,7 @@ export async function intakeEnquiry(orgId: string, input: IntakeInput, actorId: 
   const auto = autoAssignLeads();
   if (!ownerId && auto) {
     const prev = await prisma.enquiry.findFirst({
-      where: { contactId: contact.id, ownerLockedUntil: { gt: now }, owner: { active: true } },
+      where: { contactId: contact.id, deletedAt: null, ownerLockedUntil: { gt: now }, owner: { active: true } },
       orderBy: { createdAt: "desc" },
     });
     ownerId = prev?.ownerId ?? null;

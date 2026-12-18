@@ -54,7 +54,7 @@ export async function workRoutes(app: FastifyInstance) {
         orderBy: { score: "desc" }, take: 50,
       }),
       atLeast(ctx.user, "SALES_MANAGER")
-        ? prisma.conversion.count({ where: { approvedAt: null, enquiry: { organizationId: ctx.orgId } } })
+        ? prisma.conversion.count({ where: { approvedAt: null, enquiry: { organizationId: ctx.orgId, deletedAt: null } } })
         : Promise.resolve(0),
     ]);
     const rank = (t: (typeof tasks)[number]) => [t.dueAt < now ? 0 : 1, TYPE_PRIORITY[t.type] ?? 5, -t.enquiry.score, t.dueAt.getTime()];

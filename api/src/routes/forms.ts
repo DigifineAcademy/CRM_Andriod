@@ -199,7 +199,7 @@ export async function formRoutes(app: FastifyInstance) {
     const ids = await visibleUserIds(ctx);
     const forms = await prisma.visitorForm.findMany({
       where: {
-        organizationId: ctx.orgId, visitDate: { gte: dateOnly(istDay(start)), lte: dateOnly(istDay(end)) },
+        organizationId: ctx.orgId, archivedAt: null, visitDate: { gte: dateOnly(istDay(start)), lte: dateOnly(istDay(end)) },
         ...(ids ? { OR: [{ counsellorId: { in: ids } }, { salesRepId: { in: ids } }, { createdById: { in: ids } }] } : {}),
       },
       orderBy: { visitDate: "desc" },

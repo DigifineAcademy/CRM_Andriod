@@ -361,6 +361,7 @@ model VisitorForm {
   extra          Json?     // answers to the founder's own fields: [{ fieldId, label, value }]
   createdById    String?   // staff member; empty when the visitor filled it through a link
   ip             String?
+  archivedAt     DateTime? // hidden with the old leads
   createdAt      DateTime  @default(now())
 
   @@index([organizationId, visitDate])
@@ -428,6 +429,7 @@ model Enquiry {
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
   deletedAt        DateTime?
+  archivedAt       DateTime?    // hidden as an old/test lead (deletedAt is set too); scripts/hide-old-leads.ts --undo restores
 
   notes         Note[]
   activities    Activity[]

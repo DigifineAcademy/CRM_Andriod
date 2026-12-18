@@ -132,7 +132,7 @@ export async function enquiryRoutes(app: FastifyInstance) {
         conversion: { include: { installments: { orderBy: { dueDate: "asc" }, include: { changes: { orderBy: { createdAt: "asc" } } } } } },
       },
     });
-    const visits = await prisma.visitorForm.findMany({ where: { contactId: e.contactId }, orderBy: [{ visitDate: "desc" }, { createdAt: "desc" }], take: 20 });
+    const visits = await prisma.visitorForm.findMany({ where: { contactId: e.contactId, archivedAt: null }, orderBy: [{ visitDate: "desc" }, { createdAt: "desc" }], take: 20 });
     const userIds = [...new Set([
       ...e.notes.map((n) => n.authorId), ...e.activities.map((a) => a.userId).filter(Boolean) as string[],
       ...(e.conversion ? [e.conversion.closedById, e.conversion.followupById, e.conversion.salesRepId, e.conversion.enrolmentOfficerId, e.conversion.statusById].filter(Boolean) as string[] : []),

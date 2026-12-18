@@ -73,7 +73,7 @@ export async function runJobsOnce(now = new Date()) {
 
   // 2. A visit or demo 2 hours past its time and never checked in becomes a no-show with a recovery task.
   const missed = await prisma.session.findMany({
-    where: { status: "SCHEDULED", scheduledAt: { lt: addMinutes(now, -120) } },
+    where: { status: "SCHEDULED", scheduledAt: { lt: addMinutes(now, -120) }, enquiry: { deletedAt: null } },
     include: { enquiry: true }, take: 100,
   });
   for (const s of missed) {

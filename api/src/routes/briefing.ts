@@ -60,7 +60,7 @@ export async function buildBriefing(userId: string, orgId: string | null, now = 
     prisma.enquiry.findMany({ where: { ...open, ownerId: userId, nextActionAt: null }, select: { ...leadSelect, createdAt: true }, orderBy: { createdAt: "asc" }, take: 200 }),
     // my call lists: today's and anything carried over
     prisma.callListItem.findMany({
-      where: { status: "pending", callList: { assigneeId: userId, cancelledAt: null, date: { lte: new Date(`${today}T00:00:00Z`) }, ...(orgId ? { organizationId: orgId } : {}) } },
+      where: { status: "pending", enquiry: { deletedAt: null }, callList: { assigneeId: userId, cancelledAt: null, date: { lte: new Date(`${today}T00:00:00Z`) }, ...(orgId ? { organizationId: orgId } : {}) } },
       select: { enquiryId: true }, take: 3000,
     }),
     prisma.installment.count({

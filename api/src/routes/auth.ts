@@ -153,9 +153,13 @@ export async function authRoutes(app: FastifyInstance) {
   app.get("/notifications", async (req) => {
     const { user } = await ctxOf(req, { org: false });
     const { since, limit } = z.object({ since: z.coerce.date().optional(), limit: z.coerce.number().int().min(1).max(100).default(50) }).parse(req.query);
-    const items = await prisma.notification.findMany({
+    const all = await prisma.notification.findMany({
       where: { userId: user.id, ...(since ? { createdAt: { gt: since } } : {}) }, orderBy: { createdAt: "desc" }, take: limit,
     });
+    // alerts about leads hidden as old or test data are left out
+    const leadIds = [...new Set(all.map((n) => n.enquiryId).filter((x): x is string => !!x))];
+    const hidden = new Set(leadIds.length ? (await prisma.enquiry.findMany({ where: { id: { in: leadIds }, deletedAt: { not: null } }, select: { id: true } })).map((e) => e.id) : []);
+    const items = all.filter((n) => !n.enquiryId || !hidden.has(n.enquiryId));
     const unread = await prisma.notification.count({ where: { userId: user.id, readAt: null } });
     return { items, unread };
   });
@@ -178,7 +182,7 @@ export async function authRoutes(app: FastifyInstance) {
         orderBy: { dueAt: "asc" }, take: 200,
       }),
       prisma.session.findMany({
-        where: { counsellorId: user.id, status: "SCHEDULED", scheduledAt: { gte: new Date(), lte: until } },
+        where: { counsellorId: user.id, status: "SCHEDULED", scheduledAt: { gte: new Date(), lte: until }, enquiry: { deletedAt: null } },
         select: { id: true, type: true, mode: true, scheduledAt: true, enquiryId: true, enquiry: { select: { contact: { select: { name: true } } } }, branch: { select: { name: true } } },
         orderBy: { scheduledAt: "asc" }, take: 100,
       }),
