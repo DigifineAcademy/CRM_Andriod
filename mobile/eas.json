@@ -1,8 +1,21 @@
 {
-  "cli": { "appVersionSource": "local" },
-  "build": {
-    "preview": { "distribution": "internal", "android": { "buildType": "apk" } },
-    "production": { "autoIncrement": false }
+  "cli": {
+    "appVersionSource": "local"
   },
-  "submit": { "production": {} }
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "channel": "preview"
+    },
+    "production": {
+      "autoIncrement": false,
+      "channel": "production"
+    }
+  },
+  "submit": {
+    "production": {}
+  }
 }

@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Digifine CRM",
-    "slug": "digifine-crm",
+    "slug": "digifine-academy",
     "version": "0.4.6",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "in.digifine.crm",
-      "versionCode": 13,
+      "versionCode": 14,
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
@@ -22,10 +22,10 @@
         "backgroundColor": "#FFFFFF"
       },
       "permissions": [
-        "android.permission.POST_NOTIFICATIONS",
-        "android.permission.RECEIVE_BOOT_COMPLETED",
-        "android.permission.VIBRATE"
-      ]
+  "android.permission.POST_NOTIFICATIONS",
+  "android.permission.RECEIVE_BOOT_COMPLETED",
+  "android.permission.VIBRATE"
+]
     },
     "ios": {
       "bundleIdentifier": "in.digifine.crm",
@@ -72,6 +72,19 @@
     },
     "experiments": {
       "baseUrl": "/app"
+    },
+    "extra": {
+      "apiUrl": "https://crm.digifine.in",
+      "eas": {
+        "projectId": "70cbf80b-2852-42ed-b1ef-1a33005f8ad4"
+      }
+    },
+    "owner": "digifine-academy",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/70cbf80b-2852-42ed-b1ef-1a33005f8ad4"
     }
   }
 }

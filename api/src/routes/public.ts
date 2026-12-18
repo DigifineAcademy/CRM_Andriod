@@ -41,9 +41,66 @@ export async function publicRoutes(app: FastifyInstance) {
       ? await prisma.organization.findFirst({ where: { OR: [{ code: b.org }, { name: { equals: b.org } }] } })
       : await prisma.organization.findFirst({ orderBy: { createdAt: "asc" } });
     if (!org) throw new HttpError(422, "UNKNOWN_ORG", "Unknown organization");
-    const course = b.course
-      ? await prisma.course.findFirst({ where: { organizationId: org.id, name: { equals: b.course } } })
-      : null;
+    // const course = b.course
+    //   ? await prisma.course.findFirst({ where: { organizationId: org.id, name: { equals: b.course } } })
+    //   : null;
+// First priority: use the explicitly submitted course name.
+let course = b.course
+  ? await prisma.course.findFirst({
+      where: {
+        organizationId: org.id,
+        name: { equals: b.course },
+      },
+    })
+  : null;
+
+// Fallback: identify the course using the exact landing-page path.
+if (!course && b.landing_page) {
+  let landingPath = "";
+
+  try {
+    landingPath = new URL(b.landing_page).pathname
+      .replace(/\/+$/, "")
+      .toLowerCase();
+  } catch {
+    landingPath = "";
+  }
+
+  const landingPageCourses: Record<string, string> = {
+    "/ai-powered-pg-in-digital-marketing-in-mumbai":
+      "Ai Powered Digital Marketing Post Graduate Program",
+
+    "/multimedia-graphic-design-course-in-mumbai":
+      "Multi-Media Program in Graphic Design",
+
+    "/video-editing-course-in-mumbai-with-placement":
+      "Video Editing Master's Program",
+
+    "/data-science-course-ml-ai-in-mumbai":
+      "Data Science with Ai",
+
+    "/data-analytics-course-in-mumbai":
+      "Data Analytics",
+
+    "/full-stack-developer-course-in-mumbai-with-placement":
+      "Full Stack Development",
+
+    "/full-stack-developer-course-java-mumbai":
+      "Full Stack Development",
+  };
+
+  const courseName = landingPageCourses[landingPath];
+
+  if (courseName) {
+    course = await prisma.course.findFirst({
+      where: {
+        organizationId: org.id,
+        name: { equals: courseName },
+      },
+    });
+  }
+}
+
     const branch = b.branch
       ? await prisma.branch.findFirst({ where: { organizationId: org.id, name: { equals: b.branch } } })
       : null;

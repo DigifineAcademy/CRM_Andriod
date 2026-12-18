@@ -12,7 +12,8 @@ const device = (() => {
   const app = (Constants.expoConfig?.version ?? "").trim();
   const os = Platform.OS === "ios" ? "iPhone" : Platform.OS === "android" ? "Android" : "Web";
   const ver = Platform.OS === "web" ? (globalThis.navigator?.userAgent ?? "").match(/(Chrome|Firefox|Safari|Edg)\/[\d]+/)?.[0] ?? "" : String(Platform.Version ?? "");
-  return [`${os}${ver ? ` ${ver}` : ""}`, app ? `app ${app}` : ""].filter(Boolean).join(" · ");
+  // return [`${os}${ver ? ` ${ver}` : ""}`, app ? `app ${app}` : ""].filter(Boolean).join(" · ");
+  return [`${os}${ver ? ` ${ver}` : ""}`, app ? `app ${app}` : ""].filter(Boolean).join(" - ");
 })();
 
 export class ApiError extends Error {
