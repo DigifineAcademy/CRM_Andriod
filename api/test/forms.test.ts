@@ -294,3 +294,24 @@ test("the founder adds their own fields to the visitor form; answers are checked
   assert.equal((await call(EXEC, "POST", "/visitor-forms", { ...base, phone: `97${uniq}0` })).statusCode, 201);
   assert.ok(((await prisma.visitorForm.findUniqueOrThrow({ where: { id: ok.json().id } })).extra as any[]).length === 3);
 });
+
+test("one person, three courses: enrolling in one course enrols only that lead (Chetan's case)", async () => {
+  const phone = `97${uniq}6`;
+  const ids: string[] = [];
+  for (const c of ["Digital Marketing Graduate Program", "Full Stack Development", "Data Science, Machine Learning Program & Ai"]) {
+    const r = (await call(EXEC, "POST", "/enquiries", { name: "Chetan Same Person", phone, courseId: course(c) })).json();
+    ids.push(r.id);
+  }
+  const contactIds = new Set((await prisma.enquiry.findMany({ where: { id: { in: ids } }, select: { contactId: true } })).map((e) => e.contactId));
+  assert.equal(contactIds.size, 1, "one person, three leads");
+  const r = await call(EXEC, "POST", `/enquiries/${ids[1]}/registration`, {
+    firstName: "Chetan", lastName: "Same Person", email: "chetan.same@example.com", phone, courseId: course("Full Stack Development"),
+    salesRepId: S[EXEC].userId, enrolmentOfficerId: S[EXEC].userId, fees: 80000, registrationAmount: 10000, emiMonths: 0,
+  });
+  assert.equal(r.statusCode, 201, r.body);
+  const after = await prisma.enquiry.findMany({ where: { id: { in: ids } }, select: { id: true, stage: true } });
+  assert.equal(after.find((e) => e.id === ids[1])!.stage, "ENROLLED");
+  assert.ok(after.filter((e) => e.id !== ids[1]).every((e) => e.stage !== "ENROLLED"), "the other two stay open");
+  const enrolled = (await call(EXEC, "GET", `/enquiries?stage=ENROLLED&q=${encodeURIComponent("Chetan Same Person")}`)).json();
+  assert.equal(enrolled.total, 1, "Enrolled shows him once");
+});

@@ -89,7 +89,10 @@ export function CallQueueScreen() {
             {e.listDate < d.today ? <Badge label="Carried over" tone="warning" /> : null}
           </View>
           <Text style={{ color: colors.textSecondary, marginTop: 2 }}>
-            {e.course?.name ?? "Course not set"} · came in {new Date(e.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · {SOURCE_LABEL[e.source] ?? e.source}
+            {e.course?.name ?? "Course not set"} · {SOURCE_LABEL[e.source] ?? e.source}
+          </Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
+            Came in {new Date(e.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true })}
           </Text>
           <View style={{ flexDirection: "row", gap: 8, marginTop: 6, alignItems: "center" }}>
             <StageBadge stage={e.stage} /><TempBadge t={e.temperature} />
