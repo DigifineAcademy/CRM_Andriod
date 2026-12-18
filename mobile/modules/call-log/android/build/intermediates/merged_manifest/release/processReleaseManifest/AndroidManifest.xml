@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="digifine.calllog" >
-
-    <uses-sdk android:minSdkVersion="24" />
-    <!-- To read how long a counsellor's call to a lead lasted. Asked once, at the first call from the CRM. -->
-    <uses-permission android:name="android.permission.READ_CALL_LOG" />
-
-</manifest>
