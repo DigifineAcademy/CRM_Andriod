@@ -1,6 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api } from "./api";
-import * as Store from "./storage";
 
 export type Permission = "canAssignCalls" | "canAssignLeads" | "canMarkCancellations" | "canRecordEmi" | "canImport" | "canInactivityReport" | "canViewHistory";
 export interface Me {
@@ -10,6 +9,10 @@ export interface Me {
 /** The second sign-in step: a code was emailed. */
 export interface CodeStep { challengeId: string; sentTo: string; expiresInSeconds: number; resendInSeconds: number; email: string }
 export interface Org { id: string; name: string; code: string }
+
+/** The organization the app opens on: Mumbai + Navi Mumbai (Vashi) for everyone in it, else their first. */
+const homeOrg = (orgs: Org[]) =>
+  orgs.find((o) => o.code === "MUM-NM") ?? orgs.find((o) => /mumbai|vashi/i.test(o.name)) ?? orgs[0];
 export interface Meta {
   courses: { id: string; name: string; group: string }[];
   branches: { id: string; name: string; address?: string | null }[];
@@ -79,7 +82,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       if (saved.token) {
         try {
           const r = await api.get("/me");
-          const org = r.organizations.find((o: Org) => o.id === saved.orgId) ?? r.organizations[0];
+          const org = homeOrg(r.organizations);
           await api.setSession(saved.token, org?.id ?? null);
           setMe(r.user); setOrgs(r.organizations); setOrgId(org?.id ?? null);
           if (org) setMeta(await api.get<Meta>("/meta"));
@@ -92,9 +95,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [clear]);
 
   const finishSignIn = async (r: any) => {
-    // people in both organizations come back to the one they used last
-    const last = await Store.getItemAsync(`lastOrg:${r.user.id}`).catch(() => null);
-    const org = r.organizations.find((o: Org) => o.id === last) ?? r.organizations[0];
+    // everyone starts in Mumbai + Navi Mumbai; Hyderabad is one tap away in the organization switcher
+    const org = homeOrg(r.organizations);
     if (!org) throw new Error("Your account has no organization yet. Ask an admin.");
     await api.setSession(r.token, org.id);
     setMe(r.user); setOrgs(r.organizations); setOrgId(org.id);
@@ -115,7 +117,6 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     const saved = await api.load();
     await api.setSession(saved.token, id);
     setOrgId(id);
-    if (me) void Store.setItemAsync(`lastOrg:${me.id}`, id).catch(() => {});
     setMeta(await api.get<Meta>("/meta"));
   };
 
