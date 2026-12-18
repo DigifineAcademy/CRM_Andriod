@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Digifine website backend — prototype</title>
+<meta name="claude:search" content="A clickable prototype of the Digifine Academy website backend: a drag-and-drop page editor like Elementor, a leads table with export, a media library for videos, tracking-code manager for Google and Meta tags, integrations and API keys, and user roles. Switch roles to see what a super admin, admin, sales executive or editor can do. Uses sample data.">
+<link rel="icon" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--brand:#3A3859;--brand2:#2b2a45;--aqua:#a8e6ee;--blue:#2f63a8;--wa:#25d366;--red:#d64545;--amber:#e2a72e;--green:#1f9d63;
+--bg:light-dark(#f4f4f8,#16151f);--card:light-dark(#fff,#211f30);--ink:light-dark(#1e1d2e,#ecebf5);--mut:light-dark(#6b6a80,#a6a5bd);--line:light-dark(#e4e3ee,#34324a);--soft:light-dark(#f0eff7,#2a2840);--hl:light-dark(#eaf3fb,#23304a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--blue)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+h1,h2,h3,h4{margin:0;line-height:1.2}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* shell */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.side{background:var(--brand);color:#fff;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:18px 12px}
+.side .logo{display:block;padding:4px 10px 18px}.side .logo img{width:170px;height:auto;display:block}
+.side .tag{font-size:11.5px;color:#c9c8e0;padding:0 10px 14px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:10px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;align-items:center;gap:11px;width:100%;border:0;background:none;color:#dcdbef;padding:10px 12px;border-radius:10px;cursor:pointer;font-weight:600;text-align:left;min-height:42px}
+.nav button:hover{background:rgba(255,255,255,.08)}
+.nav button.on{background:var(--aqua);color:var(--brand)}
+.nav button .lk{margin-left:auto;opacity:.6;width:15px;height:15px}
+.nav button.locked{color:#9d9cb8}
+.side .foot{margin-top:auto;font-size:12px;color:#b9b8d3;padding:12px 10px 0;border-top:1px solid rgba(255,255,255,.12)}
+.side .foot a{color:var(--aqua)}
+.main{display:flex;flex-direction:column;min-height:100vh}
+.top{display:flex;align-items:center;gap:14px;padding:12px 24px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.top h1{font-size:19px;font-weight:800;margin-right:auto}
+.roleb{display:flex;align-items:center;gap:8px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:5px 6px 5px 12px;font-size:13px;color:var(--mut)}
+.roleb select{border:0;background:var(--brand);color:#fff;border-radius:8px;padding:7px 10px;font-weight:700;cursor:pointer}
+.who{display:flex;align-items:center;gap:9px;font-size:13px}.who b{display:block;font-size:13.5px}.who span{color:var(--mut)}.who .av{color:#fff}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;background:var(--blue);flex:none;object-fit:cover}
+.content{padding:24px;flex:1}
+.demo{display:flex;gap:10px;align-items:center;background:light-dark(#fff8e6,#3a3220);border:1px solid light-dark(#f0d79a,#6b5a2a);color:light-dark(#6a5110,#f0d79a);padding:10px 14px;border-radius:12px;font-size:13.5px;margin-bottom:18px}
+
+/* common */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;font-weight:700;font-size:14px;cursor:pointer;min-height:40px;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.aq{background:var(--aqua);border-color:var(--aqua);color:var(--brand)}
+.btn.dng{color:var(--red)}
+.btn.sm{padding:6px 10px;min-height:34px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.ibtn{border:0;background:none;padding:7px;border-radius:8px;cursor:pointer;color:inherit;display:inline-grid;place-items:center;min-width:34px;min-height:34px}
+.ibtn:hover{background:var(--soft)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--mut);white-space:nowrap}
+.pill.g{background:light-dark(#e3f6ec,#1d3a2c);color:var(--green)}.pill.b{background:light-dark(#e6effa,#22304a);color:var(--blue)}.pill.a{background:light-dark(#fdf3dc,#3a3220);color:light-dark(#8a6512,#f0d79a)}.pill.r{background:light-dark(#fbe7e7,#3d2222);color:var(--red)}.pill.p{background:light-dark(#ecebf7,#2d2b45);color:light-dark(var(--brand),#c9c8f0)}
+.mut{color:var(--mut)}.sm{font-size:13px}
+.sec-h{display:flex;align-items:flex-end;gap:12px;margin-bottom:14px;flex-wrap:wrap}.sec-h h2{font-size:22px;font-weight:800;margin-right:auto}.sec-h p{margin:4px 0 0;color:var(--mut);font-size:14px;width:100%}
+label.f{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin:12px 0 5px}
+input.in,select.in,textarea.in{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 11px;font-size:16px;min-height:42px}
+textarea.in{min-height:90px;resize:vertical;font-size:14px}
+textarea.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;min-height:150px}
+.tog{position:relative;width:42px;height:24px;flex:none;appearance:none;background:var(--line);border-radius:999px;cursor:pointer;transition:.2s;margin:0}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.tog:checked{background:var(--green)}.tog:checked::after{left:21px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:11.5px;color:var(--mut);font-weight:800;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--soft)}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--hl)}
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.tbl .scroll{max-height:620px;overflow:auto}.tbl td:nth-child(6){min-width:190px}
+.tbl thead th{position:sticky;top:0;z-index:1}
+.nowrap{white-space:nowrap}
+.locknote{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mut)}
+.empty{text-align:center;padding:60px 20px}
+.empty .big{width:64px;height:64px;border-radius:18px;background:var(--soft);display:grid;place-items:center;margin:0 auto 14px}
+.empty .big svg{width:30px;height:30px}
+
+/* dashboard */
+.kpi b{display:block;font-size:30px;font-weight:800;line-height:1.1;margin-top:6px}
+.kpi .d{font-size:12.5px;font-weight:700;color:var(--green)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:10px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;font-size:11px;color:var(--mut)}
+.bars i{display:block;width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:var(--brand);position:relative}
+.bars div:last-child i{background:var(--blue)}
+.bars i span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-style:normal;font-weight:700;color:var(--ink);font-size:11px}
+.hbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:13.5px;margin-bottom:10px}
+.hbar .t{height:8px;background:var(--soft);border-radius:9px;grid-column:1/-1;overflow:hidden}.hbar .t i{display:block;height:100%;background:var(--blue);border-radius:9px}
+.feed{list-style:none;margin:0;padding:0}.feed li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}.feed li:last-child{border:0}
+.feed .dot{width:8px;height:8px;border-radius:50%;background:var(--aqua);margin-top:7px;flex:none;box-shadow:0 0 0 3px light-dark(#e3f7f9,#1f3a3e)}
+
+/* drawer & modal */
+.scrim{position:fixed;inset:0;background:rgba(20,19,35,.45);z-index:50;display:flex;justify-content:flex-end}
+.drawer{width:min(520px,100%);height:100%;background:var(--card);overflow:auto;padding:22px;box-shadow:-20px 0 60px rgba(0,0,0,.2)}
+.modalw{align-items:center;justify-content:center;padding:16px}
+.modal{width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--card);border-radius:18px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.3)}
+.modal.wide{width:min(880px,100%)}
+.mh{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}.mh h3{font-size:19px;font-weight:800;margin-right:auto}
+.kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:0;font-size:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:14px}
+.kv div{padding:9px 12px;border-bottom:1px solid var(--line)}.kv div:nth-child(odd){color:var(--mut);background:var(--soft);font-size:13px;font-weight:700}
+.kv div:nth-last-child(-n+2){border-bottom:0}
+pre.codebox{background:#1d1c2b;color:#d9e6ff;border-radius:12px;padding:14px;font-size:12.5px;line-height:1.55;margin:8px 0 0;white-space:pre;max-height:280px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--brand);color:#fff;padding:11px 18px;border-radius:12px;font-weight:700;font-size:14px;z-index:90;box-shadow:0 12px 30px rgba(0,0,0,.25);display:flex;gap:8px;align-items:center;max-width:calc(100% - 32px)}
+.tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px;width:max-content;max-width:100%;overflow-x:auto}
+.tabs button{border:0;background:none;padding:7px 13px;border-radius:9px;font-weight:700;cursor:pointer;color:var(--mut);white-space:nowrap;min-height:36px}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.choice{display:grid;gap:8px}
+.choice label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:11px 12px;cursor:pointer;font-size:14px}
+.choice label:has(input:checked){border-color:var(--blue);background:var(--hl)}
+.choice input{margin-top:3px;accent-color:var(--blue)}
+.choice small{display:block;color:var(--mut);font-size:12.5px}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:6px}
+.checks label{display:flex;gap:8px;font-size:13.5px;align-items:center}
+.tpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tpl button{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:100px}
+.tpl button:hover,.tpl button.on{border-color:var(--blue);background:var(--hl)}
+.tpl b{font-size:14px}.tpl span{font-size:12px;color:var(--mut)}
+.logo-chip{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;flex:none}
+
+/* pages list */
+.pg{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.pg:last-child{border:0}.pg .nm{margin-right:auto}.pg .nm b{display:block}.pg .nm span{font-size:12.5px;color:var(--mut)}
+
+/* media */
+.media{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.mi{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);cursor:pointer;position:relative;text-align:left;padding:0}
+.mi:hover,.mi.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
+.mi .th{aspect-ratio:1;background:var(--soft) center/cover no-repeat;display:grid;place-items:center;position:relative;overflow:hidden}
+.mi .th.v{aspect-ratio:9/12}
+.mi .th video{width:100%;height:100%;object-fit:cover}
+.mi .pl{position:absolute;inset:auto auto 8px 8px;background:rgba(0,0,0,.6);color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:3px 8px;display:flex;gap:4px;align-items:center}
+.mi .pl svg{width:12px;height:12px}
+.mi .cap{padding:8px 10px;font-size:12.5px}.mi .cap b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mi .cap span{color:var(--mut);font-size:11.5px}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:22px;text-align:center;color:var(--mut);margin-bottom:16px}
+.drop.over{border-color:var(--blue);background:var(--hl)}
+
+/* matrix */
+.mx td,.mx th{text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}
+.yes{color:var(--green)}.no{color:var(--line)}
+
+/* ===== editor ===== */
+.ed{display:grid;grid-template-columns:224px minmax(0,1fr) 300px;height:calc(100vh - 62px);background:var(--bg)}
+.ed-l,.ed-r{background:var(--card);overflow:auto;border-right:1px solid var(--line)}
+.ed-r{border-right:0;border-left:1px solid var(--line)}
+.ed-bar{display:flex;align-items:center;gap:8px;padding:9px 14px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ed-bar .ttl{margin-right:auto;display:flex;align-items:center;gap:10px}.ed-bar .ttl b{font-size:15px}
+.seg{display:flex;background:var(--soft);border-radius:10px;padding:3px}.seg button{border:0;background:none;border-radius:8px;padding:6px 9px;cursor:pointer;color:var(--mut);display:grid;place-items:center;min-height:34px;min-width:36px}.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.wd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px}
+.wd button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:grab;color:var(--ink);min-height:74px}
+.wd button:hover{border-color:var(--blue);color:var(--blue)}
+.wd button svg{width:22px;height:22px}
+.pnl-h{font-size:11.5px;font-weight:800;color:var(--mut);padding:14px 14px 0;letter-spacing:.02em}
+.layers{list-style:none;margin:0;padding:8px 10px 14px}
+.layers li{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent}
+.layers li:hover{background:var(--soft)}.layers li.on{background:var(--hl);border-color:var(--blue)}
+.layers li.hid{opacity:.5}
+.layers li .g{cursor:grab;color:var(--mut)}
+.stage{overflow:auto;padding:22px;display:flex;justify-content:center}
+.frame{width:100%;max-width:1100px;background:#fff;border-radius:14px;box-shadow:0 10px 40px rgba(30,29,46,.15);overflow:hidden;transition:max-width .3s;align-self:flex-start;color-scheme:light}
+.frame.tablet{max-width:768px}.frame.mobile{max-width:390px}
+.ed-r .pad{padding:14px}
+.ed-r .sel{display:flex;align-items:center;gap:8px;padding:14px;border-bottom:1px solid var(--line)}
+.ed-r .sel b{font-size:15px;margin-right:auto}
+.ed-r .tabs{margin:12px 14px 0;width:auto}
+.sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{width:34px;height:34px;border-radius:10px;border:2px solid var(--line);cursor:pointer}.sw button.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--card) inset}
+.mf{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px}
+.mf .th{width:54px;height:72px;border-radius:8px;background:var(--soft) center/cover;flex:none;display:grid;place-items:center;overflow:hidden}
+.mf .th video{width:100%;height:100%;object-fit:cover}
+.hint{font-size:12.5px;color:var(--mut);background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:12px}
+
+/* canvas = mini version of the live site */
+.cv{container-type:inline-size;font-family:Manrope,system-ui,sans-serif;color:#1e1d2e;background:#fff;min-height:400px}
+.cv .ann{background:#2b2a45;color:#dcdbef;font-size:11.5px;padding:7px 16px;display:flex;gap:22px;white-space:nowrap;overflow:hidden}.cv .ann span{flex:none}
+.cv .hdr{display:flex;align-items:center;gap:18px;padding:12px 22px;border-bottom:1px solid #eee;font-size:12.5px;font-weight:700}
+.cv .hdr img{height:26px;filter:brightness(0) saturate(100%) invert(22%) sepia(14%) saturate(1300%) hue-rotate(205deg)}
+.cv .hdr span{color:#555}.cv .hdr .cta{margin-left:auto;background:#3A3859;color:#fff;padding:7px 12px;border-radius:999px}
+.blk{position:relative;outline:2px solid transparent;outline-offset:-2px;transition:outline-color .12s}
+.blk:hover{outline-color:#a8c8ee}
+.blk.on{outline-color:#2f63a8}
+.blk.hidden-b{opacity:.35}
+.blk .bt{position:absolute;top:0;right:0;z-index:5;display:none;background:#2f63a8;border-radius:0 0 0 10px;padding:2px}
+.blk.on .bt{display:flex}
+.blk .bt button{border:0;background:none;color:#fff;padding:6px;cursor:pointer;display:grid;place-items:center;border-radius:6px;min-width:32px;min-height:32px}
+.blk .bt button:hover{background:rgba(255,255,255,.18)}
+.blk .bt svg{width:16px;height:16px}
+.blk .tagn{position:absolute;top:0;left:0;background:#2f63a8;color:#fff;font-size:11px;font-weight:700;padding:3px 9px;border-radius:0 0 10px 0;display:none;z-index:5}
+.blk.on .tagn,.blk:hover .tagn{display:block}.blk:hover:not(.on) .tagn{background:#a8c8ee;color:#1e1d2e}
+.dropline{height:4px;background:#2f63a8;border-radius:4px;margin:-2px 12px;position:relative;z-index:6}
+.cv [data-k]{cursor:text;border-radius:4px}
+.cv [data-k]:hover{box-shadow:0 0 0 1px #a8c8ee}
+.cv [contenteditable=true]{box-shadow:0 0 0 2px #2f63a8!important;outline:0;background:rgba(47,99,168,.06)}
+.bk{padding:44px 36px}.bk.p-s{padding:22px 36px}.bk.p-l{padding:72px 36px}
+.bk.bg-cream{background:#f7f3ec}.bk.bg-brand{background:#3A3859;color:#fff}.bk.bg-aqua{background:#e3f7f9}.bk.bg-white{background:#fff}
+.bk.al-center{text-align:center}.bk.al-right{text-align:right}
+.cv h1.x{font-size:clamp(26px,4.2cqi,46px);line-height:1.05;font-weight:800;margin:10px 0 12px;letter-spacing:-.01em}
+.cv h2.x{font-size:clamp(22px,3cqi,32px);font-weight:800;margin:0 0 6px;line-height:1.15}
+.cv h3.x{font-size:20px;font-weight:800;margin:0}
+.cv em.s{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;color:#8fd6df}
+.cv .bg-white em.s,.cv .bg-cream em.s,.cv .bg-aqua em.s{color:#2f63a8}
+.cv p.x{font-size:15px;line-height:1.6;margin:0;max-width:640px;color:inherit;opacity:.85}
+.cv .al-center p.x{margin:0 auto}.cv .al-right p.x{margin-left:auto}
+.cv .eb{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8fd6df}
+.cv .xb{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:11px 20px;font-weight:800;font-size:13.5px;text-decoration:none;border:2px solid transparent}
+.cv .xb.pri{background:linear-gradient(135deg,#2f63a8,#3A3859);color:#fff}.cv .xb.wa{background:#25d366;color:#fff}.cv .xb.out{border-color:currentColor;color:inherit}.cv .xb.aq{background:#a8e6ee;color:#3A3859}
+.cv .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.cv .al-center .btns{justify-content:center}
+.hero{background:#3A3859 radial-gradient(circle at 85% 10%,rgba(47,99,168,.55),transparent 55%);color:#fff}
+.hero .hin{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:34px;align-items:center}
+.reel{width:210px;aspect-ratio:9/16;border-radius:22px;background:#2b2a45 center/cover;position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35);border:4px solid rgba(255,255,255,.12)}
+.reel video{width:100%;height:100%;object-fit:cover;display:block}
+.reel .ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:12px;background:linear-gradient(180deg,rgba(0,0,0,.25),transparent 40%,rgba(0,0,0,.65))}
+.reel .chip{font-size:10.5px;font-weight:800;background:rgba(0,0,0,.45);border-radius:999px;padding:3px 9px;align-self:flex-start}
+.reel .pb{width:54px;height:54px;border-radius:50%;background:#fff;display:grid;place-items:center;align-self:center}
+.reel .pb svg{width:22px;height:22px;fill:#3A3859;stroke:none;margin-left:3px}
+.reel .tt{font-size:12.5px;font-weight:800;line-height:1.3}
+.reel.yt{background:#111}
+.qb{display:grid;grid-template-columns:1.2fr repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:center;background:#fff;border-radius:18px;padding:16px;box-shadow:0 12px 40px rgba(30,29,46,.12);border:1px solid #eee;color:#1e1d2e}
+.qb b{font-size:14px;line-height:1.25}.qb span.f{border:1px solid #ddd;border-radius:10px;padding:10px;font-size:12.5px;color:#888;background:#fff}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px}
+.st div{border-radius:16px;padding:18px;background:rgba(58,56,89,.06)}.bg-brand .st div{background:rgba(255,255,255,.08)}
+.st b{display:block;font-size:28px;font-weight:800}.st span{font-size:13px;opacity:.75}
+.fq details{border-bottom:1px solid rgba(0,0,0,.1);padding:12px 0}.fq summary{font-weight:800;cursor:pointer;font-size:14.5px}.fq p{margin:8px 0 0;font-size:14px;opacity:.8}
+.bg-brand .fq details{border-color:rgba(255,255,255,.15)}
+.ctab{background:linear-gradient(135deg,#2f63a8,#3A3859);color:#fff;border-radius:22px;padding:34px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.ctab div{margin-right:auto}
+.im{border-radius:18px;overflow:hidden;background:#eee}.im img{display:block;width:100%;max-height:380px;object-fit:cover}
+.im figcaption{font-size:13px;padding:8px 2px;opacity:.7}
+.qt{border-left:4px solid #a8e6ee;padding:6px 0 6px 18px}.qt p{font-family:"Instrument Serif",Georgia,serif;font-size:24px;line-height:1.3;margin:0}
+.qt cite{font-style:normal;font-weight:800;font-size:13px;display:block;margin-top:10px}
+.htm{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#f3f2f8;border:1px dashed #b9b8d3;border-radius:12px;padding:14px;color:#555;white-space:pre-wrap}
+.vbox{display:flex;gap:24px;align-items:center;flex-wrap:wrap}.al-center .vbox{justify-content:center}
+.cv .wabtn{position:absolute;right:14px;bottom:14px;width:46px;height:46px;border-radius:50%;background:#25d366;display:grid;place-items:center;color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.cv .ftr{background:#3A3859;color:#b9b8d3;font-size:12px;padding:22px 36px;display:flex;gap:20px;flex-wrap:wrap}
+.cv .ftr img{height:24px}
+@container (max-width:780px){.qb{grid-template-columns:repeat(2,minmax(0,1fr))}.qb b{grid-column:1/-1}.qb .xb{grid-column:1/-1;justify-content:center}}
+@container (max-width:540px){
+ .bk,.bk.p-s,.bk.p-l{padding-left:18px;padding-right:18px}
+ .hero .hin{grid-template-columns:1fr}.reel{width:180px;margin:0 auto}
+ .qb{grid-template-columns:1fr}
+ .cv .hdr span{display:none}
+ .hide-m{display:none}
+}
+@container (min-width:541px){.hide-d{display:none}}
+.frame.edit .hide-m,.frame.edit .hide-d{display:block;opacity:.35}
+
+@media (max-width:1180px){.ed{grid-template-columns:220px minmax(0,1fr)}.ed-r{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.ed{height:auto}}
+@media (max-width:1000px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3,.g2{grid-template-columns:1fr}}
+@media (max-width:860px){
+ .app{grid-template-columns:1fr}
+ .side{position:static;height:auto;padding:12px}
+ .side .tag,.side .foot{display:none}.side .logo{padding:4px 6px 10px}.side .logo img{width:130px}
+ .nav{flex-direction:row;overflow-x:auto;gap:4px}.nav button{width:auto;white-space:nowrap}
+ .top{position:static}.content{padding:16px}
+ .ed{grid-template-columns:1fr}.ed-l{border-right:0;border-bottom:1px solid var(--line);max-height:none}
+ .wd{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .kv{grid-template-columns:120px minmax(0,1fr)}
+}
+@media (max-width:520px){.g4{grid-template-columns:1fr 1fr}.wd{grid-template-columns:repeat(3,minmax(0,1fr))}.checks{grid-template-columns:1fr}.who div{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <a class="logo" href="#dashboard" aria-label="Dashboard"><img src="img/logo-light.png" alt="Digifine Academy of Digital Education" width="505" height="140"></a>
+    <div class="tag">Website backend</div>
+    <nav class="nav" id="nav" aria-label="Backend sections"></nav>
+    <div class="foot">Clickable prototype with sample data. Nothing is saved to a server.<br><a href="https://claude.ai/artifact/AJZvs4QvjDQgdEEsRgQ3BH" target="_blank" rel="noopener">Open the website preview ↗</a></div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <h1 id="title">Dashboard</h1>
+      <label class="roleb">Viewing as
+        <select id="role" aria-label="Switch role to preview access">
+          <option value="super">Super Admin</option><option value="admin">Admin</option><option value="sales">Sales Executive</option><option value="editor">Editor</option>
+        </select>
+      </label>
+      <div class="who" id="who"></div>
+    </header>
+    <div id="view"></div>
+  </div>
+</div>
+<div id="layer"></div>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => Math.random().toString(36).slice(2, 9);
+const P = {
+  grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z", inbox: "M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13L22 12v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7z",
+  file: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5", image: "M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9.5a1.5 1.5 0 1 0 0-.01",
+  code: "M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16", plug: "M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5", users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
+  gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+  clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2", lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4", plus: "M12 5v14M5 12h14", up: "M12 19V5M5 12l7-7 7 7", down: "M12 5v14M19 12l-7 7-7-7",
+  copy: "M9 9h11v11H9zM5 15H4V4h11v1", trash: "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6", eye: "M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  eyeoff: "M17.9 17.9A10 10 0 0 1 12 20C5 20 1 12 1 12a18 18 0 0 1 5.1-5.9M9.9 4.2A9 9 0 0 1 12 4c7 0 11 8 11 8a18 18 0 0 1-2.2 3.2M1 1l22 22", undo: "M3 7v6h6M3 13a9 9 0 1 0 3-7.7L3 8", redo: "M21 7v6h-6M21 13a9 9 0 1 1-3-7.7L21 8",
+  desktop: "M2 4h20v13H2zM8 21h8M12 17v4", tablet: "M5 2h14v20H5zM11 18h2", phone: "M7 2h10v20H7zM11 18h2", play: "M6 4l14 8-14 8z", upload: "M12 16V4M7 9l5-5 5 5M4 20h16", download: "M12 4v12M7 11l5 5 5-5M4 20h16",
+  x: "M18 6L6 18M6 6l12 12", check: "M20 6L9 17l-5-5", drag: "M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01", search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
+  heading: "M6 4v16M18 4v16M6 12h12", text: "M4 6h16M4 12h16M4 18h10", button: "M3 8h18v8H3zM8 12h8", video: "M3 5h13v14H3zM16 10l5-3v10l-5-3", form: "M4 4h16v16H4zM8 9h8M8 13h8M8 17h4",
+  stats: "M4 20V10M10 20V4M16 20v-7M22 20H2", faq: "M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", quote: "M7 7h4v4c0 3-2 5-4 6M15 7h4v4c0 3-2 5-4 6",
+  cta: "M4 9h16v6H4zM15 12h2", space: "M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4", hero: "M3 4h18v16H3zM14 7h4v10h-4zM6 9h5M6 12h5", activity: "M22 12h-4l-3 9L9 3l-3 9H2",
+  ext: "M14 3h7v7M21 3l-9 9M19 14v6H4V5h6", key: "M15 7a4 4 0 1 1-3.9 5H3v3h3v3h3v-3h2.1A4 4 0 0 1 15 7z", link: "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1", wa: "M3 21l1.7-4.9A9 9 0 1 1 8 19.5zM8.5 9.5c.5 2 2 3.6 4 4.4l1.4-1.2 2 1-.4 1.8c-4 .5-8-3.5-7.5-7.5l1.8-.4 1 2z",
+  history: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2",
+};
+const ic = (n, cls = "i") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n] || ""}"/></svg>`;
+const pad2 = (n) => String(n).padStart(2, "0");
+const fmtDate = (d) => `${pad2(d.getDate())} ${d.toLocaleString("en-IN", { month: "short" })} ${d.getFullYear()}`;
+const fmtTime = (d) => d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
+let toastT;
+const toast = (msg) => { clearTimeout(toastT); $(".toast")?.remove(); document.body.insertAdjacentHTML("beforeend", `<div class="toast" role="status">${ic("check")}${esc(msg)}</div>`); toastT = setTimeout(() => $(".toast")?.remove(), 2600); };
+
+/* ---------- roles & permissions ---------- */
+const ROLES = {
+  super: { name: "Super Admin", person: "Siddharth Mehta", sub: "Founder & CEO", photo: "img/ceo-siddharth-mehta.webp", color: "#3A3859" },
+  admin: { name: "Admin", person: "Neha Kulkarni", sub: "Operations head", color: "#2f63a8" },
+  sales: { name: "Sales Executive", person: "Rohan Desai", sub: "Admissions counsellor", color: "#1f9d63" },
+  editor: { name: "Editor", person: "Aisha Khan", sub: "Content & social", color: "#c0548a" },
+};
+const PERMS = [
+  ["leads.view", "See leads", ["super", "admin", "sales"]],
+  ["leads.export", "Export leads (CSV / Excel)", ["super", "admin"]],
+  ["leads.delete", "Delete leads", ["super"]],
+  ["pages.edit", "Edit pages & content", ["super", "admin", "editor"]],
+  ["pages.publish", "Publish changes to the live site", ["super", "admin", "editor"]],
+  ["media", "Upload & replace images and videos", ["super", "admin", "editor"]],
+  ["code", "Tracking codes (Google, Meta, GTM)", ["super", "admin"]],
+  ["integrations", "Integrations & webhooks", ["super", "admin"]],
+  ["apikeys", "Create API keys", ["super"]],
+  ["users", "Add users & change roles", ["super", "admin"]],
+  ["settings", "Site settings (phone, batch date…)", ["super", "admin"]],
+  ["activity", "See the activity log", ["super", "admin"]],
+];
+const PM = Object.fromEntries(PERMS.map(([k, , r]) => [k, r]));
+const can = (p) => PM[p].includes(S.role);
+const whoCan = (p) => { const n = PM[p].map((r) => ROLES[r].name); return n.length > 1 ? n.slice(0, -1).join(", ") + " or " + n[n.length - 1] : n[0]; };
+
+const NAV = [
+  ["dashboard", "Dashboard", "grid", null],
+  ["leads", "Leads", "inbox", "leads.view"],
+  ["pages", "Pages & editor", "file", "pages.edit"],
+  ["media", "Media library", "image", "media"],
+  ["tracking", "Tracking codes", "code", "code"],
+  ["integrations", "Integrations & API", "plug", "integrations"],
+  ["team", "Users & roles", "users", "users"],
+  ["site-settings", "Site settings", "gear", "settings"],
+  ["activity", "Activity log", "activity", "activity"],
+];
+
+/* ---------- sample data ---------- */
+const PROGRAMS = ["AI-Powered PG in Digital Marketing", "MBA-Level Digital Marketing Program", "Graphic Design Master's Program", "Multimedia & Animation Program", "UI/UX Design Graduate Program", "Data Science with AI", "Full Stack Development"];
+const PAGES_URL = { "AI-Powered PG in Digital Marketing": "programs/digital-marketing.html", "MBA-Level Digital Marketing Program": "programs/mba-digital-marketing.html", "Graphic Design Master's Program": "programs/graphic-design-video.html", "Multimedia & Animation Program": "programs/multimedia-animation.html", "UI/UX Design Graduate Program": "programs/ui-ux-design.html", "Data Science with AI": "programs/data-science-ai.html", "Full Stack Development": "programs/full-stack-development.html" };
+const CAMPUSES = ["Mumbai — Andheri", "Navi Mumbai — Vashi", "Hyderabad", "Online / not sure"];
+const SOURCES = [["Google Ads", "https://www.google.com/", "cpc", 26], ["Google search", "https://www.google.com/", "organic", 20], ["Instagram ads", "https://l.instagram.com/", "paid_social", 18], ["Facebook ads", "https://m.facebook.com/", "paid_social", 9], ["Direct", "", "", 11], ["ChatGPT", "https://chatgpt.com/", "referral", 6], ["YouTube", "https://www.youtube.com/", "video", 5], ["WhatsApp share", "", "share", 5]];
+const FORMS = [["Quick enquiry bar", 34], ["Brochure pop-up", 24], ["Fees & EMI pop-up", 12], ["Reserve a seat (batch table)", 10], ["Free demo class pop-up", 10], ["Contact page form", 6], ["Placement report download", 4]];
+const FIRST = ["Aarav", "Ishita", "Kabir", "Sneha", "Vihaan", "Ananya", "Arjun", "Diya", "Reyansh", "Saanvi", "Yash", "Meera", "Aditya", "Pooja", "Rahul", "Tanvi", "Siddhi", "Omkar", "Nikita", "Harsh", "Zoya", "Pranav", "Riya", "Kunal", "Fatima", "Sai", "Lavanya", "Rohit", "Neel", "Kavya"];
+const LAST = ["Sharma", "Patil", "Iyer", "Shaikh", "Reddy", "Joshi", "Naik", "Gupta", "Pillai", "Kadam", "Mehta", "Rao", "Desai", "Khan", "Verma", "Nair", "Jain", "Chavan"];
+const STAGES = ["New", "New", "New", "Contacted", "Contacted", "Demo booked", "Enrolled", "Not interested"];
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const pickW = (r, arr) => { const tot = arr.reduce((a, x) => a + x[x.length - 1], 0); let v = r() * tot; for (const x of arr) { v -= x[x.length - 1]; if (v <= 0) return x; } return arr[0]; };
+function makeLeads() {
+  const r = rng(2027), now = new Date(), out = [];
+  for (let i = 0; i < 148; i++) {
+    const daysBack = Math.floor(Math.pow(r(), 1.35) * 30);
+    const d = new Date(now); d.setDate(d.getDate() - daysBack); d.setHours(9 + Math.floor(r() * 13), Math.floor(r() * 60), Math.floor(r() * 60));
+    if (d > now) d.setTime(now.getTime() - (i + 1) * 9 * 60000);
+    const fn = FIRST[Math.floor(r() * FIRST.length)], ln = LAST[Math.floor(r() * LAST.length)];
+    const prog = PROGRAMS[Math.floor(Math.pow(r(), 1.6) * PROGRAMS.length)];
+    const src = pickW(r, SOURCES), form = pickW(r, FORMS)[0];
+    const home = r() < 0.22 && form !== "Reserve a seat (batch table)";
+    const page = form === "Contact page form" ? "contact.html" : home ? "" : PAGES_URL[prog];
+    const camp = form === "Placement report download" ? "" : CAMPUSES[Math.floor(Math.pow(r(), 1.3) * CAMPUSES.length)];
+    const utm = src[2] && src[2] !== "organic" && src[2] !== "referral" && src[2] !== "share" ? { source: src[0].toLowerCase().split(" ")[0], medium: src[2], campaign: ["dm_jan_batch", "brand_search", "design_reels", "data_ai_leads", "retarget_30d"][Math.floor(r() * 5)] } : null;
+    out.push({
+      id: "L" + (10480 - i), ts: d.getTime(), name: fn + " " + ln,
+      phone: "+91 " + (9 + Math.floor(r() * 1)) + String(Math.floor(r() * 1e9)).padStart(9, "0").replace(/(\d{4})(\d{5})/, "$1 $2"),
+      email: r() < 0.82 ? (fn + "." + ln + (r() < .5 ? Math.floor(r() * 99) : "")).toLowerCase() + "@" + (r() < 0.8 ? "gmail.com" : "yahoo.com") : "",
+      program: home && r() < .3 ? "Not sure — need advice" : prog, campus: camp, form, pageName: page ? pageTitle(page) : "Home",
+      pageUrl: "https://digifine.in/" + page, source: src[0], referrer: src[1], utm,
+      ip: ["49.36", "103.21", "106.193", "117.99", "157.32", "183.87", "223.185"][Math.floor(r() * 7)] + "." + Math.floor(r() * 255) + "." + Math.floor(r() * 255),
+      device: r() < 0.74 ? "Mobile" : "Desktop", city: ["Mumbai", "Navi Mumbai", "Thane", "Hyderabad", "Pune", "Mumbai"][Math.floor(r() * 6)],
+      stage: daysBack < 1 ? "New" : STAGES[Math.floor(r() * STAGES.length)], crm: true,
+    });
+  }
+  return out.sort((a, b) => b.ts - a.ts);
+}
+function pageTitle(p) { return { "programs/digital-marketing.html": "Digital Marketing", "programs/mba-digital-marketing.html": "MBA in Digital Marketing", "programs/graphic-design-video.html": "Graphic Design & Video", "programs/multimedia-animation.html": "Multimedia & Animation", "programs/ui-ux-design.html": "UI/UX Design", "programs/data-science-ai.html": "Data Science & AI", "programs/full-stack-development.html": "Full Stack Development", "contact.html": "Contact" }[p] || p; }
+const LEADS = makeLeads();
+
+/* ---------- block library (the "widgets") ---------- */
+const BG = [["white", "#ffffff", "White"], ["cream", "#f7f3ec", "Cream"], ["aqua", "#e3f7f9", "Aqua"], ["brand", "#3A3859", "Brand dark"]];
+const W = {
+  hero: { name: "Hero + reel", icon: "hero", d: { eyebrow: "Digital Marketing", heading: "Digital marketing,", accent: "rebuilt for the AI era.", sub: "Classroom batches at Andheri, Vashi and Hyderabad, with AI tools, live projects and 100% placement assistance.", btn1: "Download brochure", btn2: "WhatsApp for fees", video: "v1" },
+    f: [["eyebrow", "Small label", "text"], ["heading", "Heading", "text"], ["accent", "Heading — highlighted part", "text"], ["sub", "Intro text", "textarea"], ["btn1", "Main button", "text"], ["btn2", "WhatsApp button", "text"], ["video", "Video (9:16 reel)", "media:video"]] },
+  heading: { name: "Heading", icon: "heading", d: { text: "Why students choose Digifine", accent: "", level: "h2" }, f: [["text", "Heading", "text"], ["accent", "Highlighted words (optional)", "text"], ["level", "Size", "select:h1=Large (H1),h2=Medium (H2),h3=Small (H3)"]] },
+  text: { name: "Text", icon: "text", d: { text: "Write a short paragraph here. Keep it clear and useful — say what the student gets." }, f: [["text", "Text", "textarea"]] },
+  button: { name: "Button", icon: "button", d: { label: "Book a free demo class", action: "modal", link: "", style: "pri" }, f: [["label", "Button text", "text"], ["action", "When clicked", "select:modal=Open enquiry pop-up,whatsapp=Open WhatsApp,call=Call us,link=Go to a link"], ["link", "Link (if 'Go to a link')", "text"], ["style", "Style", "select:pri=Brand gradient,aq=Aqua,wa=WhatsApp green,out=Outline"]] },
+  image: { name: "Image", icon: "image", d: { media: "i1", caption: "" }, f: [["media", "Image", "media:image"], ["caption", "Caption", "text"]] },
+  video: { name: "Video reel", icon: "video", d: { media: "v2", title: "Hear it from our students", text: "A 60-second reel from the classroom." }, f: [["media", "Video", "media:video"], ["title", "Title", "text"], ["text", "Text beside the video", "textarea"]] },
+  form: { name: "Enquiry form", icon: "form", d: { title: "Get fees, brochure & batch dates", cta: "Get a call back", course: "" }, f: [["title", "Form title", "text"], ["cta", "Button text", "text"], ["course", "Pre-select program", "select:=Let the student choose," + PROGRAMS.map((p) => p.replace(/,/g, "") + "=" + p.replace(/,/g, "")).join(",")]] },
+  stats: { name: "Numbers", icon: "stats", d: { items: "7,627+ | students trained\n96% | placement rate\n12 LPA | highest package\n4.9 LPA | average package" }, f: [["items", "One per line:  number | label", "textarea"]] },
+  faq: { name: "FAQ", icon: "faq", d: { title: "Your questions, answered", items: "Does Digifine guarantee a job? | No institute can honestly guarantee a job. Digifine provides 100% placement assistance until you are placed.\nCan I join without a marketing background? | Yes. Most students start from zero." }, f: [["title", "Title", "text"], ["items", "One per line:  question | answer", "textarea"]] },
+  quote: { name: "Student quote", icon: "quote", d: { quote: "Add a real student's words here.", name: "Student name", role: "Program · Company" }, f: [["quote", "Quote", "textarea"], ["name", "Name", "text"], ["role", "Program / company", "text"]] },
+  cta: { name: "Call-to-action band", icon: "cta", d: { heading: "Start your career in 2027.", text: "Get the brochure, current fees, EMI options and the next batch date.", btn: "Get a call back" }, f: [["heading", "Heading", "text"], ["text", "Text", "textarea"], ["btn", "Button text", "text"]] },
+  spacer: { name: "Spacer", icon: "space", d: { size: "40" }, f: [["size", "Height (px)", "select:20=20,40=40,80=80,120=120"]] },
+  html: { name: "Custom HTML", icon: "code", d: { code: "<!-- Paste an embed code: Google Map, Calendly, a form… -->" }, f: [["code", "HTML / embed code", "code"]] },
+};
+const STYLE_DEF = { bg: "white", pad: "m", align: "left", hide: "", anchor: "" };
+const mk = (type, over = {}, style = {}) => ({ id: uid(), type, p: { ...W[type].d, ...over }, s: { ...STYLE_DEF, ...(type === "hero" ? { bg: "brand" } : {}), ...style } });
+
+const HEROES = [
+  ["home", "Home", "", "Choose your path", "Learn the skills companies are hiring for", "right now.", "Classroom career programs in digital marketing, design, data and tech — powered by AI, built on live projects and backed by 100% placement assistance.", "v3"],
+  ["dm", "Digital Marketing", "programs/digital-marketing.html", "Digital Marketing", "Digital marketing,", "rebuilt for the AI era.", "AI-Powered PG in Digital Marketing — classroom batches at Andheri, Vashi and Hyderabad, with AI tools, live projects and 100% placement assistance.", "v1"],
+  ["mba", "MBA in Digital Marketing", "programs/mba-digital-marketing.html", "Digital Marketing", "Classroom. Dubai.", "Then the agency floor.", "MBA-level digital marketing, data analytics and AI, with an international visit and a 6-month industry residency.", "v4"],
+  ["uiux", "UI/UX Design", "programs/ui-ux-design.html", "Design & Video", "Design products people", "love to use.", "UI/UX Design Course in Mumbai, Navi Mumbai & Hyderabad, with AI tools, live projects and 100% placement assistance.", "v4"],
+  ["data", "Data Science & AI", "programs/data-science-ai.html", "Data & Tech", "Data in.", "Decisions out.", "Python, SQL, Power BI, machine learning and generative AI — in classroom batches with an industry capstone.", "v4"],
+  ["place", "Placements", "placements.html", "Placements & careers", "A course ends.", "Your career doesn't.", "100% placement assistance from a dedicated placement cell — and support that continues after your last class.", "v2"],
+  ["about", "Why Digifine", "about.html", "Why Digifine", "Built for the job,", "not the exam.", "Digifine Academy trains students and professionals for careers in digital marketing, design, data and technology.", "v3"],
+  ["contact", "Contact", "contact.html", "Contact", "Let's talk about", "your career.", "Call, WhatsApp, or leave your number — a counsellor will get back to you within working hours.", "v3"],
+];
+function makePages() {
+  const now = Date.now();
+  return HEROES.map(([id, name, path, eb, h, acc, sub, vid], i) => {
+    const blocks = [mk("hero", { eyebrow: eb, heading: h, accent: acc, sub, video: vid, btn1: id === "home" ? "Find my program" : "Download brochure" }), mk("form", { title: id === "home" ? "Get fees, brochure & batch dates" : `Get ${name} fees & batch dates` }, { bg: "white", pad: "s" })];
+    if (id === "home" || id === "dm" || id === "place") blocks.push(mk("stats", {}, { bg: "white" }));
+    if (id === "dm") blocks.push(mk("heading", { text: "80% practical.", accent: "Every class ends with work you can show." }, { align: "center", pad: "s" }), mk("image", { media: "i1", caption: "Live brand project day at the Andheri campus" }), mk("video", { media: "v2", title: "Hear it from our placed students", text: "Heer, Dhruv and Ayushi share how the program got them hired." }, { bg: "cream" }));
+    blocks.push(mk("faq", {}, { bg: "white" }), mk("cta", { heading: id === "home" ? "Start your career in 2027." : `Start your ${name} career.` }, { bg: "white" }));
+    return { id, name, path, status: "Published", updated: now - (i * 7 + 3) * 3600e3, by: i % 3 ? "Aisha Khan" : "Neha Kulkarni", blocks, revisions: [{ at: now - (i * 7 + 3) * 3600e3, by: i % 3 ? "Aisha Khan" : "Neha Kulkarni", note: "Published", blocks: JSON.stringify(blocks) }], dirty: false };
+  });
+}
+const MEDIA0 = [
+  { id: "v1", kind: "video", name: "dm-program-reel.mp4", poster: "img/dhruv-narwani-kinnect.webp", dur: "1:50", size: "18.4 MB", note: "Reel — Digital Marketing" },
+  { id: "v2", kind: "video", name: "placed-students-reel.mp4", poster: "img/heer-shah-viacom18.webp", dur: "1:45", size: "16.1 MB", note: "Reel — Placements" },
+  { id: "v3", kind: "video", name: "ceo-message.mp4", poster: "img/ceo-siddharth-mehta.webp", dur: "1:30", size: "14.9 MB", note: "Reel — Home & About" },
+  { id: "v4", kind: "video", name: "youtube.com/shorts/…", poster: "img/ayushi-mehta-mob-avenue.webp", dur: "1:15", size: "YouTube Short", note: "YouTube link", yt: true },
+  { id: "i1", kind: "image", name: "classroom-andheri.webp", poster: "img/class.webp", size: "77 KB" },
+  { id: "i2", kind: "image", name: "students-campus.webp", poster: "img/students.webp", size: "83 KB" },
+  { id: "i3", kind: "image", name: "design-studio.webp", poster: "img/design.webp", size: "109 KB" },
+  { id: "i4", kind: "image", name: "coding-lab.webp", poster: "img/tech.webp", size: "53 KB" },
+  { id: "i5", kind: "image", name: "placement-cell.webp", poster: "img/hire.webp", size: "80 KB" },
+];
+const ALLPAGES = ["Home", "All programs", "Digital Marketing", "MBA in Digital Marketing", "Graphic Design & Video", "Multimedia & Animation", "UI/UX Design", "Data Science & AI", "Full Stack Development", "Placements", "Why Digifine", "Campuses", "Contact", "Guides", "Thank-you page"];
+const SNIP0 = [
+  { id: uid(), name: "Google Tag Manager", type: "gtm", tid: "GTM-XXXXXXX", place: "head", scope: "all", pages: [], on: true, by: "Neha Kulkarni", at: Date.now() - 40 * 864e5 },
+  { id: uid(), name: "Google Tag Manager (noscript)", type: "gtm-body", tid: "GTM-XXXXXXX", place: "body-start", scope: "all", pages: [], on: true, by: "Neha Kulkarni", at: Date.now() - 40 * 864e5 },
+  { id: uid(), name: "Meta Pixel", type: "meta", tid: "000000000000000", place: "head", scope: "all", pages: [], on: true, by: "Siddharth Mehta", at: Date.now() - 22 * 864e5 },
+  { id: uid(), name: "Meta Pixel — Lead event", type: "meta-lead", tid: "000000000000000", place: "head", scope: "only", pages: ["Thank-you page"], on: true, by: "Siddharth Mehta", at: Date.now() - 22 * 864e5 },
+  { id: uid(), name: "Google Ads conversion — Lead", type: "gads", tid: "AW-000000000", label: "AbCdEfGh", place: "head", scope: "only", pages: ["Thank-you page"], on: true, by: "Neha Kulkarni", at: Date.now() - 12 * 864e5 },
+  { id: uid(), name: "Microsoft Clarity (heatmaps)", type: "custom", code: "<script>/* Clarity snippet */<\/script>", place: "head", scope: "all", pages: [], on: false, by: "Neha Kulkarni", at: Date.now() - 5 * 864e5 },
+];
+const USERS0 = [
+  { id: uid(), name: "Siddharth Mehta", email: "siddharth@digifine.in", role: "super", last: Date.now() - 20 * 60e3, on: true },
+  { id: uid(), name: "Neha Kulkarni", email: "neha@digifine.in", role: "admin", last: Date.now() - 3 * 3600e3, on: true },
+  { id: uid(), name: "Rohan Desai", email: "rohan@digifine.in", role: "sales", last: Date.now() - 45 * 60e3, on: true },
+  { id: uid(), name: "Priya Nair", email: "priya@digifine.in", role: "sales", last: Date.now() - 26 * 3600e3, on: true },
+  { id: uid(), name: "Aisha Khan", email: "aisha@digifine.in", role: "editor", last: Date.now() - 5 * 3600e3, on: true },
+  { id: uid(), name: "Freelance designer", email: "designer@example.com", role: "editor", last: Date.now() - 19 * 864e5, on: false },
+];
+const INTEG0 = [
+  { id: "crm", name: "Digifine CRM", color: "#3A3859", ab: "CRM", text: "Every lead is sent to your CRM the moment the form is submitted, with its source and UTM.", on: true, fixed: true },
+  { id: "capi", name: "Meta Conversions API & Google enhanced conversions", color: "#2f63a8", ab: "AD", text: "Send leads and enrolments back to Google and Meta from the server, so ads optimise for real students — even when browsers block pixels.", on: true },
+  { id: "wa", name: "WhatsApp Business API", color: "#25d366", ab: "WA", text: "Send an instant WhatsApp reply with the brochure when someone enquires.", on: false },
+  { id: "email", name: "Email alerts", color: "#c0548a", ab: "@", text: "Email the admissions team on every new lead.", on: true },
+  { id: "sheets", name: "Google Sheets", color: "#1f9d63", ab: "GS", text: "Add every new lead as a row in a Google Sheet.", on: false },
+  { id: "metaforms", name: "Meta & Google lead forms", color: "#1877f2", ab: "LF", text: "Pull leads from Facebook, Instagram and Google Ads lead forms into the same Leads table.", on: false },
+  { id: "zap", name: "Zapier / Make", color: "#ff6b2c", ab: "Z", text: "Connect 5,000+ apps without code, using the webhook below.", on: false },
+];
+
+/* ---------- state ---------- */
+let S;
+const fresh = () => ({ role: "super", view: "dashboard", pages: makePages(), media: MEDIA0.map((m) => ({ ...m })), snippets: SNIP0, users: USERS0, integ: INTEG0.map((x) => ({ ...x })), hooks: [{ id: uid(), url: "https://hooks.zapier.com/hooks/catch/000000/abcdef/", events: ["lead.created"], on: true }], keys: [{ id: uid(), name: "Landing pages (agency)", tail: "9f2c", at: Date.now() - 30 * 864e5, by: "Siddharth Mehta" }],
+  settings: { phone: "+91 88790 25425", wa: "+91 79778 08489", email: "info@digifine.in", batch: "2027-01-11", ticker: "Next batch starts 11 January — limited seats\nFree demo class every week\n96% placement rate · 12 LPA highest package", hours: "Mon–Sat 10:00 am – 8:00 pm" },
+  log: [
+    { who: "Aisha Khan", what: "replaced the hero video on Digital Marketing", at: Date.now() - 5 * 3600e3 },
+    { who: "Neha Kulkarni", what: "added the Google Ads conversion code to the Thank-you page", at: Date.now() - 12 * 864e5 },
+    { who: "Siddharth Mehta", what: "exported 212 leads to Excel", at: Date.now() - 2 * 864e5 },
+    { who: "Neha Kulkarni", what: "invited Priya Nair as Sales Executive", at: Date.now() - 6 * 864e5 },
+    { who: "Aisha Khan", what: "edited the FAQ on UI/UX Design", at: Date.now() - 26 * 3600e3 },
+  ],
+  lf: { q: "", range: "30", prog: "", src: "", form: "" }, leadEdits: {}, ed: null });
+const me = () => ROLES[S.role];
+const logIt = (what) => { S.log.unshift({ who: me().person, what, at: Date.now() }); };
+
+/* ---------- render shell ---------- */
+function render() {
+  $("#role").value = S.role;
+  const r = me();
+  $("#who").innerHTML = `${r.photo ? `<img class="av" src="${r.photo}" alt="">` : `<span class="av" style="background:${r.color}">${esc(r.person.split(" ").map((x) => x[0]).join(""))}</span>`}<div><b>${esc(r.person)}</b><span>${esc(r.sub)}</span></div>`;
+  $("#nav").innerHTML = NAV.map(([id, label, icon, perm]) => {
+    const locked = perm && !can(perm);
+    return `<button data-go="${id}" class="${S.view === id ? "on" : ""}${locked ? " locked" : ""}" ${S.view === id ? 'aria-current="page"' : ""}>${ic(icon)}${esc(label)}${locked ? ic("lock", "i lk") : ""}</button>`;
+  }).join("");
+  const nav = NAV.find((n) => n[0] === S.view) || NAV[0];
+  $("#title").textContent = S.view === "pages" && S.ed ? "Editing: " + (S.pages.find((p) => p.id === S.ed.page)?.name || "") : nav[1];
+  const v = $("#view");
+  if (nav[3] && !can(nav[3])) { v.innerHTML = `<div class="content">${noAccess(nav)}</div>`; return; }
+  v.innerHTML = VIEWS[nav[0]]();
+  AFTER[nav[0]]?.();
+}
+const demoBar = () => `<div class="demo">${ic("eye")}<span><b>Prototype.</b> Switch “Viewing as” at the top to see exactly what a Super Admin, Admin, Sales Executive or Editor can open. All data is sample data.</span></div>`;
+const noAccess = (nav) => `<div class="card empty"><div class="big">${ic("lock")}</div><h2 style="font-size:20px">${esc(me().name)}s can't open ${esc(nav[1])}</h2><p class="mut">This area is for ${esc(whoCan(nav[3]))}. The menu item stays visible with a lock, so people know it exists and whom to ask.</p></div>`;
+
+/* ---------- dashboard ---------- */
+const inRange = (l, days) => days === "all" || l.ts >= startOf(Number(days) - 1);
+function startOf(daysBack) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - daysBack); return d.getTime(); }
+const VIEWS = {}, AFTER = {};
+VIEWS.dashboard = () => {
+  const leadsOK = can("leads.view");
+  const today = LEADS.filter((l) => l.ts >= startOf(0)).length, wk = LEADS.filter((l) => l.ts >= startOf(6)).length, prevWk = LEADS.filter((l) => l.ts >= startOf(13) && l.ts < startOf(6)).length, mo = LEADS.filter((l) => l.ts >= startOf(29)).length;
+  const days = [...Array(14)].map((_, i) => { const a = startOf(13 - i), b = a + 864e5; return { d: new Date(a), n: LEADS.filter((l) => l.ts >= a && l.ts < b).length }; });
+  const max = Math.max(...days.map((x) => x.n), 1);
+  const count = (key) => { const m = {}; LEADS.filter((l) => l.ts >= startOf(29)).forEach((l) => (m[l[key]] = (m[l[key]] || 0) + 1)); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  const hb = (rows) => { const mx = rows[0]?.[1] || 1; return rows.slice(0, 6).map(([k, n]) => `<div class="hbar"><span>${esc(k)}</span><b>${n}</b><div class="t"><i style="width:${(n / mx) * 100}%"></i></div></div>`).join(""); };
+  const pub = S.pages.filter((p) => p.dirty).length;
+  const site = `<div class="card"><div class="row" style="margin-bottom:10px"><h3 style="font-size:16px;margin-right:auto">Website</h3>${can("pages.edit") ? `<button class="btn sm" data-go="pages">Edit pages</button>` : ""}</div>
+    <div class="grid g2" style="gap:10px"><div><span class="mut sm">Pages</span><b style="display:block;font-size:22px">${S.pages.length + 16}</b></div><div><span class="mut sm">Unpublished drafts</span><b style="display:block;font-size:22px">${pub}</b></div><div><span class="mut sm">Videos & images</span><b style="display:block;font-size:22px">${S.media.length}</b></div><div><span class="mut sm">Tracking codes on</span><b style="display:block;font-size:22px">${S.snippets.filter((s) => s.on).length}</b></div></div></div>`;
+  const feed = can("activity") ? `<div class="card"><div class="row" style="margin-bottom:6px"><h3 style="font-size:16px;margin-right:auto">Recent activity</h3><button class="btn sm" data-go="activity">All</button></div><ul class="feed">${S.log.slice(0, 5).map((x) => `<li><span class="dot"></span><span><b>${esc(x.who)}</b> ${esc(x.what)} <span class="mut">· ${ago(x.at)}</span></span></li>`).join("")}</ul></div>` : "";
+  if (!leadsOK) return `<div class="content">${demoBar()}<div class="grid g2">${site}<div class="card"><h3 style="font-size:16px">Leads are hidden for your role</h3><p class="mut sm">Editors can change the website, but they can't see or download leads. That stays with sales and admins.</p><button class="btn pri" data-go="pages">${ic("file")}Open the page editor</button></div></div></div>`;
+  return `<div class="content">${demoBar()}
+  <div class="grid g4">
+    <div class="card kpi"><span class="mut sm">Leads today</span><b>${today}</b><span class="mut sm">so far</span></div>
+    <div class="card kpi"><span class="mut sm">Last 7 days</span><b>${wk}</b><span class="d">${wk >= prevWk ? "▲" : "▼"} ${Math.abs(wk - prevWk)} vs previous 7 days</span></div>
+    <div class="card kpi"><span class="mut sm">Last 30 days</span><b>${mo}</b><span class="mut sm">all forms</span></div>
+    <div class="card kpi"><span class="mut sm">From mobile</span><b>${Math.round((LEADS.filter((l) => l.device === "Mobile").length / LEADS.length) * 100)}%</b><span class="mut sm">so the call & WhatsApp buttons matter</span></div>
+  </div>
+  <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr);margin-top:16px">
+    <div class="card"><div class="row"><h3 style="font-size:16px;margin-right:auto">Leads per day — last 14 days</h3><button class="btn sm" data-go="leads">Open leads</button></div>
+      <div class="bars">${days.map((x) => `<div><i style="height:${Math.max(4, (x.n / max) * 135)}px"><span>${x.n}</span></i>${x.d.getDate()}</div>`).join("")}</div></div>
+    <div class="card"><h3 style="font-size:16px;margin-bottom:12px">Where leads came from</h3>${hb(count("source"))}</div>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><h3 style="font-size:16px;margin-bottom:12px">Top pages</h3>${hb(count("pageName"))}</div>
+    <div class="card"><h3 style="font-size:16px;margin-bottom:12px">Top forms</h3>${hb(count("form"))}</div>
+    ${feed || site}
+  </div>
+  ${feed ? `<div style="margin-top:16px">${site}</div>` : ""}</div>`;
+};
+
+/* ---------- leads ---------- */
+const LCOLS = [["Date", (l) => fmtDate(new Date(l.ts))], ["Time", (l) => fmtTime(new Date(l.ts))], ["Name", (l) => l.name], ["Phone", (l) => l.phone], ["Email", (l) => l.email], ["Program", (l) => l.program], ["Campus", (l) => l.campus], ["Form", (l) => l.form], ["Page", (l) => l.pageName], ["Page URL", (l) => l.pageUrl], ["Came from", (l) => l.source], ["Referrer URL", (l) => l.referrer], ["UTM campaign", (l) => l.utm?.campaign || ""], ["IP address", (l) => l.ip], ["Device", (l) => l.device], ["Status", (l) => S.leadEdits[l.id]?.stage || l.stage]];
+function filtered() {
+  const f = S.lf, q = f.q.trim().toLowerCase();
+  return LEADS.filter((l) => inRange(l, f.range) && (!f.prog || l.program === f.prog) && (!f.src || l.source === f.src) && (!f.form || l.form === f.form) && (!q || [l.name, l.phone, l.email, l.ip, l.pageUrl].join(" ").toLowerCase().includes(q)));
+}
+const opt = (v, cur, label = v) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(label)}</option>`;
+const stagePill = (s) => `<span class="pill ${{ New: "b", Contacted: "a", "Demo booked": "p", Enrolled: "g", "Not interested": "r" }[s] || ""}">${esc(s)}</span>`;
+VIEWS.leads = () => {
+  const f = S.lf, rows = filtered(), exp = can("leads.export");
+  return `<div class="content">
+  <div class="sec-h"><h2>Leads <span class="mut" style="font-weight:600;font-size:16px">· ${rows.length} shown</span></h2>
+    ${exp ? `<button class="btn" id="exp-csv">${ic("download")}Export CSV</button><button class="btn pri" id="exp-xls">${ic("download")}Export Excel</button>` : `<span class="locknote">${ic("lock")}Export is for ${esc(whoCan("leads.export"))}</span><button class="btn" disabled>${ic("download")}Export</button>`}
+    <p>Every form on the website lands here with its date, time, IP address, the page and URL it was filled on, where the visitor came from, and everything they typed. Each lead also goes to your CRM.</p></div>
+  <div class="card" style="padding:12px;margin-bottom:14px"><div class="row">
+    <label style="position:relative;flex:1 1 220px">${ic("search").replace('class="i"', 'class="i" style="position:absolute;left:11px;top:12px;color:var(--mut)"')}<input class="in" id="lq" placeholder="Search name, phone, email, IP…" value="${esc(f.q)}" style="padding-left:36px" aria-label="Search leads"></label>
+    <select class="in" id="lr" style="width:auto" aria-label="Date range">${opt("1", f.range, "Today")}${opt("7", f.range, "Last 7 days")}${opt("30", f.range, "Last 30 days")}${opt("all", f.range, "All time")}</select>
+    <select class="in" id="lp" style="width:auto;max-width:240px" aria-label="Program">${opt("", f.prog, "All programs")}${[...PROGRAMS, "Not sure — need advice"].map((p) => opt(p, f.prog)).join("")}</select>
+    <select class="in" id="ls" style="width:auto" aria-label="Source">${opt("", f.src, "All sources")}${SOURCES.map((s) => opt(s[0], f.src)).join("")}</select>
+    <select class="in" id="lfm" style="width:auto" aria-label="Form">${opt("", f.form, "All forms")}${FORMS.map((s) => opt(s[0], f.form)).join("")}</select>
+  </div></div>
+  <div class="tbl"><div class="scroll"><table><thead><tr>${LCOLS.map(([h]) => `<th>${h}</th>`).join("")}</tr></thead><tbody>
+  ${rows.length ? rows.slice(0, 200).map((l) => `<tr class="click" data-lead="${l.id}">${LCOLS.map(([h, fn]) => `<td class="${["Name", "Email", "Program", "Page URL", "Referrer URL"].includes(h) ? "" : "nowrap"}">${h === "Status" ? stagePill(fn(l)) : h === "Name" ? `<b>${esc(fn(l))}</b>` : h === "Page URL" ? `<span class="sm mut">${esc(fn(l).replace("https://", ""))}</span>` : esc(fn(l)) || '<span class="mut">—</span>'}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${LCOLS.length}" class="empty mut">No leads match these filters.</td></tr>`}
+  </tbody></table></div></div>
+  <p class="mut sm" style="margin-top:10px">Scroll sideways to see every column. Click a lead for full details.</p></div>`;
+};
+AFTER.leads = () => {
+  const upd = (k, v) => { S.lf[k] = v; render(); };
+  $("#lq").addEventListener("input", (e) => { S.lf.q = e.target.value; const pos = e.target.selectionStart; render(); const n = $("#lq"); n.focus(); n.setSelectionRange(pos, pos); });
+  $("#lr").onchange = (e) => upd("range", e.target.value); $("#lp").onchange = (e) => upd("prog", e.target.value); $("#ls").onchange = (e) => upd("src", e.target.value); $("#lfm").onchange = (e) => upd("form", e.target.value);
+  $("#exp-csv") && ($("#exp-csv").onclick = () => exportModal("CSV")); $("#exp-xls") && ($("#exp-xls").onclick = () => exportModal("Excel"));
+};
+function leadDrawer(id) {
+  const l = LEADS.find((x) => x.id === id); if (!l) return;
+  const stage = S.leadEdits[l.id]?.stage || l.stage, d = new Date(l.ts);
+  const kv = [["Date", fmtDate(d)], ["Time", fmtTime(d)], ["Name", l.name], ["Phone", l.phone], ["Email", l.email || "—"], ["Program", l.program], ["Campus", l.campus || "—"], ["Form", l.form], ["Page", l.pageName], ["Page URL", l.pageUrl], ["Came from", l.source], ["Referrer URL", l.referrer || "— (typed the address or opened a saved link)"], ["UTM", l.utm ? `source=${l.utm.source} · medium=${l.utm.medium} · campaign=${l.utm.campaign}` : "—"], ["IP address", l.ip], ["Approx. city", l.city + " (from IP)"], ["Device", l.device], ["Consent", "Agreed to be contacted · " + fmtTime(d)], ["Sent to CRM", "Yes · lead #" + l.id]];
+  open(`<div class="scrim" data-close><div class="drawer" role="dialog" aria-label="Lead details"><div class="mh"><div><h3>${esc(l.name)}</h3><span class="mut sm">Lead ${esc(l.id)} · ${ago(l.ts)}</span></div><button class="ibtn" data-close aria-label="Close">${ic("x")}</button></div>
+    <div class="row" style="margin-top:6px"><a class="btn sm" href="tel:${esc(l.phone.replace(/\s/g, ""))}">${ic("phone")}${esc(l.phone)}</a><a class="btn sm" style="color:var(--green)" href="https://wa.me/${esc(l.phone.replace(/\D/g, ""))}" target="_blank" rel="noopener">${ic("wa")}WhatsApp</a>
+    <select class="in" id="stg" style="width:auto;margin-left:auto" aria-label="Status">${["New", "Contacted", "Demo booked", "Enrolled", "Not interested"].map((s) => opt(s, stage)).join("")}</select></div>
+    <div class="kv">${kv.map(([k, v]) => `<div>${esc(k)}</div><div>${esc(v)}</div>`).join("")}</div>
+    ${can("leads.delete") ? `<button class="btn dng sm" style="margin-top:14px" id="del-lead">${ic("trash")}Delete lead</button>` : ""}
+  </div></div>`);
+  $("#stg").onchange = (e) => { S.leadEdits[l.id] = { stage: e.target.value }; logIt(`set ${l.name} to “${e.target.value}”`); toast("Status updated"); render(); };
+  $("#del-lead") && ($("#del-lead").onclick = () => toast("In the real backend this asks for confirmation first, then deletes."));
+}
+function exportModal(kind) {
+  const rows = filtered();
+  const csv = [LCOLS.map((c) => c[0]), ...rows.map((l) => LCOLS.map((c) => c[1](l)))].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  open(`<div class="scrim modalw" data-close><div class="modal wide" role="dialog" aria-label="Export leads"><div class="mh"><h3>Export ${rows.length} leads (${kind})</h3><button class="ibtn" data-close aria-label="Close">${ic("x")}</button></div>
+    <p class="mut sm">The file has every column below, for the leads matching your current filters. In the real backend the ${kind === "Excel" ? ".xlsx" : ".csv"} file downloads straight away, and the export is written to the activity log.</p>
+    <pre class="codebox">${esc(csv.split("\n").slice(0, 7).join("\n"))}${rows.length > 6 ? "\n…" : ""}</pre>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="cp">${ic("copy")}Copy as CSV</button><button class="btn pri" id="dl">${ic("download")}Download</button></div></div></div>`);
+  $("#cp").onclick = async () => { try { await navigator.clipboard.writeText(csv); toast("Copied — paste into Excel or Sheets"); } catch { toast("Copy blocked by the browser"); } };
+  $("#dl").onclick = () => { logIt(`exported ${rows.length} leads to ${kind}`); close(); toast(`In the real backend the ${kind} file downloads now — here, use “Copy as CSV”`); };
+}
+
+/* ---------- pages list ---------- */
+VIEWS.pages = () => {
+  if (S.ed) return editorView();
+  const extra = ["All programs", "Graphic Design & Video", "Multimedia & Animation", "Full Stack Development", "Campuses", "Andheri campus", "Vashi campus", "Hyderabad campus", "Guides", "3 guide articles", "Thank-you page", "Privacy", "Terms"];
+  return `<div class="content"><div class="sec-h"><h2>Pages</h2><button class="btn pri" id="newpg">${ic("plus")}New page</button><p>Open any page in the visual editor. Change text by typing on the page, swap videos and images, drag in new sections, and see it on mobile before you publish.</p></div>
+  <div class="card" style="padding:0">${S.pages.map((p) => `<div class="pg"><div class="logo-chip" style="background:${p.dirty ? "var(--amber)" : "var(--brand)"}">${ic("file")}</div><div class="nm"><b>${esc(p.name)}</b><span>digifine.in/${esc(p.path)} · edited ${ago(p.updated)} by ${esc(p.by)}</span></div>${p.dirty ? '<span class="pill a">Draft — not published</span>' : '<span class="pill g">Published</span>'}<button class="btn sm pri" data-edit="${p.id}">Edit</button></div>`).join("")}
+  ${extra.map((n) => `<div class="pg"><div class="logo-chip" style="background:var(--line);color:var(--mut)">${ic("file")}</div><div class="nm"><b>${esc(n)}</b><span>Published</span></div><span class="pill g">Published</span><button class="btn sm" data-soon>Edit</button></div>`).join("")}</div></div>`;
+};
+AFTER.pages = () => {
+  if (S.ed) return afterEditor();
+  $$("[data-edit]").forEach((b) => (b.onclick = () => { S.ed = { page: b.dataset.edit, sel: null, dev: "desktop", tab: "content", left: "add", undo: [], redo: [] }; render(); }));
+  $$("[data-soon]").forEach((b) => (b.onclick = () => toast("In this prototype, the coloured pages above open in the editor")));
+  $("#newpg").onclick = () => {
+    open(`<div class="scrim modalw" data-close><div class="modal" role="dialog" aria-label="New page"><div class="mh"><h3>New page</h3><button class="ibtn" data-close aria-label="Close">${ic("x")}</button></div>
+      <label class="f" for="np-n">Page name</label><input class="in" id="np-n" value="Diwali offer — Digital Marketing">
+      <label class="f" for="np-u">Address</label><input class="in" id="np-u" value="offers/diwali-digital-marketing.html">
+      <label class="f">Start from</label><div class="tpl" id="np-t"><button class="on" data-t="landing"><b>Ad landing page</b><span>Hero + reel, form, numbers, FAQ. No menu, so visitors don't wander off.</span></button><button data-t="program"><b>Program page</b><span>The full long-form program layout.</span></button><button data-t="blank"><b>Blank</b><span>Start empty and drag in sections.</span></button></div>
+      <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn pri" id="np-go">Create & open editor</button></div></div></div>`);
+    let t = "landing";
+    $$("#np-t button").forEach((b) => (b.onclick = () => { t = b.dataset.t; $$("#np-t button").forEach((x) => x.classList.toggle("on", x === b)); }));
+    $("#np-go").onclick = () => {
+      const name = $("#np-n").value.trim() || "New page", id = uid();
+      const blocks = t === "blank" ? [] : t === "landing" ? [mk("hero", { heading: name, accent: "Limited seats.", sub: "Write the offer in one line.", btn1: "Claim the offer" }), mk("form", {}, { pad: "s" }), mk("stats"), mk("faq"), mk("cta")] : [mk("hero"), mk("form", {}, { pad: "s" }), mk("heading"), mk("text"), mk("stats"), mk("video", {}, { bg: "cream" }), mk("faq"), mk("cta")];
+      S.pages.unshift({ id, name, path: $("#np-u").value.trim(), status: "Draft", updated: Date.now(), by: me().person, blocks, revisions: [], dirty: true });
+      logIt(`created the page “${name}”`); close(); S.ed = { page: id, sel: null, dev: "desktop", tab: "content", left: "add", undo: [], redo: [] }; render();
+    };
+  };
+};
+
+/* ---------- editor ---------- */
+const curPage = () => S.pages.find((p) => p.id === S.ed.page);
+const mediaById = (id) => S.media.find((m) => m.id === id);
+function mediaView(id, kind) {
+  const m = mediaById(id);
+  if (!m) return `<div class="reel"><div class="ov"><span class="chip">No video</span><span class="pb">${ic("play")}</span><span class="tt">Choose a video</span></div></div>`;
+  if (m.src && m.kind === "video") return `<div class="reel"><video src="${esc(m.src)}" muted loop autoplay playsinline></video></div>`;
+  return `<div class="reel${m.yt ? " yt" : ""}" style="background-image:url('${esc(m.src || m.poster)}')"><div class="ov"><span class="chip">${m.yt ? "YouTube · " : "Reel · "}${esc(m.dur || "")}</span><span class="pb">${ic("play")}</span><span class="tt">${esc(m.note || m.name)}</span></div></div>`;
+}
+const lines = (t) => String(t || "").split("\n").map((x) => x.split("|").map((y) => y.trim())).filter((x) => x[0]);
+const k = (key, txt, tag = "span", cls = "") => `<${tag} data-k="${key}"${cls ? ` class="${cls}"` : ""}>${esc(txt)}</${tag}>`;
+function blockHTML(b) {
+  const p = b.p;
+  switch (b.type) {
+    case "hero": return `<div class="hin"><div>${k("eyebrow", p.eyebrow, "span", "eb")}<h1 class="x">${k("heading", p.heading)} <em class="s" data-k="accent">${esc(p.accent)}</em></h1>${k("sub", p.sub, "p", "x")}<div class="btns">${k("btn1", p.btn1, "span", "xb pri")}<span class="xb wa">${ic("wa")}<span data-k="btn2">${esc(p.btn2)}</span></span></div></div>${mediaView(p.video)}</div>`;
+    case "heading": { const tag = p.level === "h1" ? "h1" : p.level === "h3" ? "h3" : "h2"; return `<${tag} class="x">${k("text", p.text)}${p.accent ? ` <em class="s" data-k="accent">${esc(p.accent)}</em>` : ""}</${tag}>`; }
+    case "text": return k("text", p.text, "p", "x");
+    case "button": return `<div class="btns" style="margin:0">${k("label", p.label, "span", "xb " + (p.style || "pri"))}</div>`;
+    case "image": { const m = mediaById(p.media); return `<figure class="im" style="margin:0">${m ? `<img src="${esc(m.src || m.poster)}" alt="">` : `<div style="padding:60px;text-align:center;color:#888">Choose an image</div>`}${p.caption ? k("caption", p.caption, "figcaption") : ""}</figure>`; }
+    case "video": return `<div class="vbox">${mediaView(p.media)}<div style="flex:1 1 240px">${k("title", p.title, "h2", "x")}${k("text", p.text, "p", "x")}</div></div>`;
+    case "form": return `<div class="qb"><b data-k="title">${esc(p.title)}</b><span class="f">Your name</span><span class="f">10-digit mobile</span><span class="f">${esc(p.course || "Program ▾")}</span><span class="f">Campus ▾</span>${k("cta", p.cta, "span", "xb pri")}</div>`;
+    case "stats": return `<div class="st">${lines(p.items).map(([n, l]) => `<div><b>${esc(n)}</b><span>${esc(l || "")}</span></div>`).join("")}</div>`;
+    case "faq": return `${k("title", p.title, "h2", "x")}<div class="fq" style="margin-top:10px">${lines(p.items).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a || "")}</p></details>`).join("")}</div>`;
+    case "quote": return `<blockquote class="qt" style="margin:0">${k("quote", p.quote, "p")}<cite>${esc(p.name)} · <span style="opacity:.7">${esc(p.role)}</span></cite></blockquote>`;
+    case "cta": return `<div class="ctab"><div>${k("heading", p.heading, "h2", "x")}${k("text", p.text, "p", "x")}</div>${k("btn", p.btn, "span", "xb aq")}</div>`;
+    case "spacer": return `<div style="height:${Number(p.size) || 40}px;background:repeating-linear-gradient(45deg,transparent 0 8px,rgba(47,99,168,.06) 8px 16px)"></div>`;
+    case "html": return `<div class="htm">${esc(p.code)}</div><div style="font-size:11.5px;color:#888;margin-top:6px">Custom HTML runs on the live site. In the editor it shows as code, for safety.</div>`;
+  }
+  return "";
+}
+function canvasHTML(pg) {
+  const st = S.settings;
+  return `<div class="cv">
+    <div class="ann">${lines(st.ticker).map((x) => `<span>✦ ${esc(x[0])}</span>`).join("")}</div>
+    <div class="hdr"><img src="img/logo-light.png" alt="Digifine"><span>Programs</span><span>Placements</span><span>Campuses</span><span>Why Digifine</span><span class="cta">Free counselling</span></div>
+    ${pg.blocks.map((b) => `<div class="blk${S.ed.sel === b.id ? " on" : ""}${b.s.hide ? " hide-" + (b.s.hide === "mobile" ? "m" : "d") : ""}" data-b="${b.id}" ${b.s.anchor ? `id="${esc(b.s.anchor)}"` : ""}>
+      <span class="tagn">${esc(W[b.type].name)}${b.s.hide ? " · hidden on " + b.s.hide : ""}</span>
+      <div class="bt"><button data-act="up" title="Move up" aria-label="Move up">${ic("up")}</button><button data-act="down" title="Move down" aria-label="Move down">${ic("down")}</button><button data-act="dup" title="Duplicate" aria-label="Duplicate">${ic("copy")}</button><button data-act="del" title="Delete" aria-label="Delete">${ic("trash")}</button></div>
+      <section class="bk ${b.type === "hero" ? "hero" : "bg-" + b.s.bg} p-${b.s.pad} al-${b.s.align}">${blockHTML(b)}</section></div>`).join("")}
+    ${pg.blocks.length ? "" : `<div style="padding:80px 20px;text-align:center;color:#888;border:2px dashed #ddd;margin:20px;border-radius:16px">Drag a section here from the left, or click one to add it.</div>`}
+    <div class="ftr"><img src="img/logo-light.png" alt=""><span>${esc(st.phone)} · WhatsApp ${esc(st.wa)} · ${esc(st.email)}</span><span>${esc(st.hours)}</span></div>
+  </div>`;
+}
+function fieldHTML(b, [key, label, type]) {
+  const v = b.p[key] ?? "", id = "fp-" + key;
+  if (type === "textarea" || type === "code") return `<label class="f" for="${id}">${esc(label)}</label><textarea class="in${type === "code" ? " code" : ""}" id="${id}" data-f="${key}">${esc(v)}</textarea>`;
+  if (type.startsWith("select:")) return `<label class="f" for="${id}">${esc(label)}</label><select class="in" id="${id}" data-f="${key}">${type.slice(7).split(",").map((o) => { const [val, lab] = o.split("="); return opt(val, v, lab ?? val); }).join("")}</select>`;
+  if (type.startsWith("media:")) { const m = mediaById(v), kind = type.slice(6); return `<label class="f">${esc(label)}</label><div class="mf"><div class="th" style="background-image:url('${esc(m ? (m.src && m.kind === "image" ? m.src : m.poster || "") : "")}')">${m?.src && m.kind === "video" ? `<video src="${esc(m.src)}" muted></video>` : ""}</div><div style="flex:1"><b class="sm" style="display:block;word-break:break-all">${esc(m?.name || "None")}</b><span class="mut sm">${esc(m?.size || "")}</span><div class="row" style="margin-top:6px"><button class="btn sm" data-pick="${key}" data-kind="${kind}">${ic("image")}Choose</button><label class="btn sm">${ic("upload")}Upload<input type="file" hidden accept="${kind}/*" data-up="${key}" data-kind="${kind}"></label></div></div></div>${kind === "video" ? `<div class="hint">Upload a vertical 9:16 video (the same file you post as a Reel), or paste a YouTube Shorts link from <b>Choose</b>. It's compressed and served fast automatically.</div>` : ""}`; }
+  return `<label class="f" for="${id}">${esc(label)}</label><input class="in" id="${id}" data-f="${key}" value="${esc(v)}">`;
+}
+function panelHTML(pg) {
+  const b = pg.blocks.find((x) => x.id === S.ed.sel);
+  if (!b) return `<div class="pad"><h3 style="font-size:16px;margin:4px 0 8px">Edit this page</h3><ul class="sm mut" style="padding-left:18px;margin:0;line-height:1.8"><li><b>Click</b> any section to select it.</li><li><b>Double-click</b> text to type on the page.</li><li><b>Drag</b> sections from the left to add them.</li><li>Use <b>${ic("up", "i").replace('class="i"', 'class="i" style="width:14px;height:14px;vertical-align:-2px"')}</b> or drag in Layers to reorder.</li><li>Check <b>mobile</b> with the phone icon, then <b>Publish</b>.</li></ul>
+    <h4 style="font-size:13px;margin:18px 0 4px">Page SEO</h4><label class="f" for="seo-t">Title in Google</label><input class="in" id="seo-t" value="${esc(pg.name)} Course in Mumbai & Hyderabad | Digifine Academy"><label class="f" for="seo-d">Description in Google</label><textarea class="in" id="seo-d">Classroom ${esc(pg.name)} program at Andheri, Vashi and Hyderabad, with AI tools, live projects and 100% placement assistance.</textarea><label class="f" for="seo-u">Address</label><input class="in" id="seo-u" value="digifine.in/${esc(pg.path)}"><div class="hint">Changing an address automatically adds a redirect from the old one, so Google rankings are kept.</div></div>`;
+  const tab = S.ed.tab;
+  let body = "";
+  if (tab === "content") body = W[b.type].f.map((f) => fieldHTML(b, f)).join("");
+  if (tab === "style") body = b.type === "hero" ? `<p class="mut sm">The hero always uses the brand colour so every page looks consistent.</p>` : `<label class="f">Background</label><div class="sw">${BG.map(([v, c, n]) => `<button style="background:${c}" class="${b.s.bg === v ? "on" : ""}" data-s="bg" data-v="${v}" title="${n}" aria-label="${n}"></button>`).join("")}</div>
+      <label class="f" for="st-pad">Space above & below</label><select class="in" id="st-pad" data-sf="pad">${opt("s", b.s.pad, "Small")}${opt("m", b.s.pad, "Medium")}${opt("l", b.s.pad, "Large")}</select>
+      <label class="f" for="st-al">Alignment</label><select class="in" id="st-al" data-sf="align">${opt("left", b.s.align, "Left")}${opt("center", b.s.align, "Centre")}${opt("right", b.s.align, "Right")}</select>
+      <div class="hint">Colours and fonts come from your brand kit, so pages stay on-brand whoever edits them.</div>`;
+  if (tab === "adv") body = `<label class="f" for="st-h">Show on</label><select class="in" id="st-h" data-sf="hide">${opt("", b.s.hide, "Desktop and mobile")}${opt("mobile", b.s.hide, "Desktop only (hide on mobile)")}${opt("desktop", b.s.hide, "Mobile only (hide on desktop)")}</select>
+      <label class="f" for="st-a">Anchor name (for links like #fees)</label><input class="in" id="st-a" data-sf="anchor" value="${esc(b.s.anchor)}" placeholder="fees">
+      <label class="f">Schedule</label><div class="row"><input class="in" type="date" id="st-from" style="flex:1" aria-label="Show from"><input class="in" type="date" id="st-to" style="flex:1" aria-label="Show until"></div><div class="hint">Optional: show this section only between two dates — handy for offers and batch announcements.</div>`;
+  return `<div class="sel">${ic(W[b.type].icon)}<b>${esc(W[b.type].name)}</b><button class="ibtn" data-act2="close" aria-label="Deselect">${ic("x")}</button></div>
+    <div class="tabs" role="tablist">${[["content", "Content"], ["style", "Style"], ["adv", "Advanced"]].map(([t, n]) => `<button class="${tab === t ? "on" : ""}" data-tab="${t}" role="tab">${n}</button>`).join("")}</div><div class="pad">${body}</div>`;
+}
+function editorView() {
+  const pg = curPage(), d = S.ed.dev, canPub = can("pages.publish");
+  return `<div class="ed-bar"><button class="btn sm" id="ed-back">← Pages</button><div class="ttl"><b>${esc(pg.name)}</b>${pg.dirty ? '<span class="pill a">Unpublished changes</span>' : '<span class="pill g">Published</span>'}</div>
+    <div class="seg" role="group" aria-label="Device">${[["desktop", "Desktop"], ["tablet", "Tablet"], ["mobile", "Mobile"]].map(([v, n]) => `<button class="${d === v ? "on" : ""}" data-dev="${v}" title="${n}" aria-label="${n}">${ic(v === "mobile" ? "phone" : v)}</button>`).join("")}</div>
+    <button class="ibtn" id="ed-undo" title="Undo (Ctrl+Z)" aria-label="Undo" ${S.ed.undo.length ? "" : "disabled"}>${ic("undo")}</button><button class="ibtn" id="ed-redo" title="Redo" aria-label="Redo" ${S.ed.redo.length ? "" : "disabled"}>${ic("redo")}</button>
+    <button class="btn sm" id="ed-hist">${ic("history")}History</button><button class="btn sm" id="ed-prev">${ic("eye")}Preview</button>
+    <button class="btn sm pri" id="ed-pub" ${canPub ? "" : "disabled"}>${ic("upload")}Publish</button></div>
+  <div class="ed">
+    <div class="ed-l"><div class="tabs" style="margin:12px 12px 0;width:auto"><button class="${S.ed.left === "add" ? "on" : ""}" data-left="add">Add</button><button class="${S.ed.left === "layers" ? "on" : ""}" data-left="layers">Layers</button></div>
+      ${S.ed.left === "add" ? `<div class="pnl-h">DRAG ONTO THE PAGE, OR CLICK</div><div class="wd">${Object.entries(W).map(([t, w]) => `<button draggable="true" data-w="${t}">${ic(w.icon)}${esc(w.name)}</button>`).join("")}</div><div class="pnl-h">SAVED SECTIONS</div><div class="wd"><button draggable="true" data-w="cta" data-preset="batch">${ic("clock")}Batch banner</button><button draggable="true" data-w="form" data-preset="demo">${ic("form")}Demo-class form</button></div>`
+      : `<ul class="layers" id="layers">${pg.blocks.map((b, i) => `<li draggable="true" data-lb="${b.id}" class="${S.ed.sel === b.id ? "on" : ""}${b.s.hide ? " hid" : ""}"><span class="g">${ic("drag")}</span>${ic(W[b.type].icon)}<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(W[b.type].name)}${b.p.heading || b.p.title || b.p.text ? ` <span class="mut" style="font-weight:500">· ${esc((b.p.heading || b.p.title || b.p.text).slice(0, 22))}</span>` : ""}</span></li>`).join("")}</ul>`}
+    </div>
+    <div class="stage" id="stage"><div class="frame ${d} edit" id="frame">${canvasHTML(pg)}</div></div>
+    <div class="ed-r" id="panel">${panelHTML(pg)}</div>
+  </div>`;
+}
+function snap() { const pg = curPage(); S.ed.undo.push(JSON.stringify(pg.blocks)); if (S.ed.undo.length > 60) S.ed.undo.shift(); S.ed.redo = []; }
+function changed() { const pg = curPage(); pg.dirty = true; pg.updated = Date.now(); pg.by = me().person; }
+function rerender(keepPanel) {
+  const pg = curPage();
+  $("#frame").innerHTML = canvasHTML(pg);
+  if (!keepPanel) { $("#panel").innerHTML = panelHTML(pg); bindPanel(); }
+  bindCanvas();
+  const t = $(".ed-bar .ttl"); if (t) t.innerHTML = `<b>${esc(pg.name)}</b>${pg.dirty ? '<span class="pill a">Unpublished changes</span>' : '<span class="pill g">Published</span>'}`;
+  $("#ed-undo").disabled = !S.ed.undo.length; $("#ed-redo").disabled = !S.ed.redo.length;
+  if (S.ed.left === "layers") { render(); }
+}
+function insertBlock(type, idx, preset) {
+  const pg = curPage(); snap();
+  const b = preset === "batch" ? mk("cta", { heading: "Next batch starts 11 January", text: "Seats are limited per batch so every student gets trainer time.", btn: "Reserve a seat" }) : preset === "demo" ? mk("form", { title: "Book a free demo class", cta: "Book my demo" }, { bg: "cream", pad: "s" }) : mk(type);
+  if (idx == null) { const si = pg.blocks.findIndex((x) => x.id === S.ed.sel); idx = si < 0 ? pg.blocks.length : si + 1; }
+  pg.blocks.splice(idx, 0, b); S.ed.sel = b.id; S.ed.tab = "content"; changed(); rerender();
+  requestAnimationFrame(() => $(`[data-b="${b.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  toast(`${W[b.type].name} added`);
+}
+function bindCanvas() {
+  const pg = curPage();
+  $$("#frame .blk").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      const act = e.target.closest("[data-act]")?.dataset.act, id = el.dataset.b, i = pg.blocks.findIndex((x) => x.id === id);
+      if (act) {
+        e.stopPropagation(); snap();
+        if (act === "up" && i > 0) [pg.blocks[i - 1], pg.blocks[i]] = [pg.blocks[i], pg.blocks[i - 1]];
+        if (act === "down" && i < pg.blocks.length - 1) [pg.blocks[i + 1], pg.blocks[i]] = [pg.blocks[i], pg.blocks[i + 1]];
+        if (act === "dup") { const c = JSON.parse(JSON.stringify(pg.blocks[i])); c.id = uid(); pg.blocks.splice(i + 1, 0, c); S.ed.sel = c.id; }
+        if (act === "del") { pg.blocks.splice(i, 1); S.ed.sel = null; toast("Section deleted — Undo brings it back"); }
+        changed(); rerender(); return;
+      }
+      if (e.target.closest("[contenteditable=true]")) return;
+      e.preventDefault();
+      if (S.ed.sel !== id) { S.ed.sel = id; S.ed.tab = "content"; rerender(); }
+    });
+    el.addEventListener("dblclick", (e) => {
+      const t = e.target.closest("[data-k]"); if (!t) return;
+      const b = pg.blocks.find((x) => x.id === el.dataset.b); S.ed.sel = b.id;
+      $$(".blk.on").forEach((x) => x.classList.remove("on")); el.classList.add("on");
+      t.contentEditable = "true"; t.focus(); const r = document.createRange(); r.selectNodeContents(t); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      const done = () => { t.contentEditable = "false"; const nv = t.textContent.trim(); if (nv !== b.p[t.dataset.k]) { snap(); b.p[t.dataset.k] = nv; changed(); } rerender(); };
+      t.addEventListener("blur", done, { once: true });
+      t.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); t.blur(); } if (ev.key === "Escape") { t.textContent = b.p[t.dataset.k]; t.blur(); } });
+    });
+  });
+  const stage = $("#frame");
+  let line;
+  const clearLine = () => { line?.remove(); line = null; };
+  stage.ondragover = (e) => {
+    if (!DRAG) return; e.preventDefault();
+    const blks = $$("#frame .blk"); let idx = blks.length;
+    for (let i = 0; i < blks.length; i++) { const r = blks[i].getBoundingClientRect(); if (e.clientY < r.top + r.height / 2) { idx = i; break; } }
+    DRAG.idx = idx; clearLine(); line = document.createElement("div"); line.className = "dropline";
+    if (blks[idx]) blks[idx].before(line); else (blks[blks.length - 1] || $("#frame .hdr")).after(line);
+  };
+  stage.ondragleave = (e) => { if (!stage.contains(e.relatedTarget)) clearLine(); };
+  stage.ondrop = (e) => { e.preventDefault(); clearLine(); if (!DRAG) return; const d = DRAG; DRAG = null;
+    if (d.w) insertBlock(d.w, d.idx, d.preset);
+    else if (d.move) { snap(); const from = pg.blocks.findIndex((x) => x.id === d.move); const [b] = pg.blocks.splice(from, 1); pg.blocks.splice(d.idx > from ? d.idx - 1 : d.idx, 0, b); changed(); rerender(); } };
+}
+let DRAG = null;
+function bindPanel() {
+  const pg = curPage(), b = pg.blocks.find((x) => x.id === S.ed.sel);
+  $$("#panel [data-tab]").forEach((t) => (t.onclick = () => { S.ed.tab = t.dataset.tab; rerender(); }));
+  $("#panel [data-act2=close]") && ($("#panel [data-act2=close]").onclick = () => { S.ed.sel = null; rerender(); });
+  if (!b) return;
+  let snapped = false;
+  $$("#panel [data-f]").forEach((inp) => { inp.addEventListener("input", () => { if (!snapped) { snap(); snapped = true; } b.p[inp.dataset.f] = inp.value; changed(); rerender(true); }); });
+  $$("#panel [data-sf]").forEach((inp) => { inp.addEventListener(inp.tagName === "SELECT" ? "change" : "input", () => { if (!snapped) { snap(); snapped = true; } b.s[inp.dataset.sf] = inp.value; changed(); rerender(true); }); });
+  $$("#panel [data-s]").forEach((btn) => (btn.onclick = () => { snap(); b.s[btn.dataset.s] = btn.dataset.v; changed(); rerender(); }));
+  $$("#panel [data-pick]").forEach((btn) => (btn.onclick = () => mediaPicker(btn.dataset.kind, (id) => { snap(); b.p[btn.dataset.pick] = id; changed(); if (btn.dataset.kind === "video") logIt(`replaced a video on ${pg.name}`); rerender(); })));
+  $$("#panel [data-up]").forEach((inp) => (inp.onchange = () => { const f = inp.files[0]; if (!f) return; const m = addUpload(f); if (!m) return; snap(); b.p[inp.dataset.up] = m.id; changed(); logIt(`uploaded ${m.name} to ${pg.name}`); rerender(); toast("Uploaded and placed on the page"); }));
+}
+function afterEditor() {
+  const pg = curPage();
+  bindCanvas(); bindPanel();
+  $("#ed-back").onclick = () => { S.ed = null; render(); };
+  $$("[data-dev]").forEach((b) => (b.onclick = () => { S.ed.dev = b.dataset.dev; $("#frame").className = "frame " + S.ed.dev + " edit"; $$("[data-dev]").forEach((x) => x.classList.toggle("on", x === b)); }));
+  $$("[data-left]").forEach((b) => (b.onclick = () => { S.ed.left = b.dataset.left; render(); }));
+  $$("[data-w]").forEach((b) => { b.onclick = () => insertBlock(b.dataset.w, null, b.dataset.preset); b.ondragstart = (e) => { DRAG = { w: b.dataset.w, preset: b.dataset.preset }; e.dataTransfer.setData("text/plain", b.dataset.w); e.dataTransfer.effectAllowed = "copy"; }; b.ondragend = () => (DRAG = null); });
+  $$("#layers [data-lb]").forEach((li) => {
+    li.onclick = () => { S.ed.sel = li.dataset.lb; S.ed.tab = "content"; render(); $(`[data-b="${li.dataset.lb}"]`)?.scrollIntoView({ block: "center" }); };
+    li.ondragstart = (e) => { DRAG = { move: li.dataset.lb }; e.dataTransfer.setData("text/plain", "x"); };
+    li.ondragover = (e) => { e.preventDefault(); };
+    li.ondrop = (e) => { e.preventDefault(); if (!DRAG?.move) return; snap(); const from = pg.blocks.findIndex((x) => x.id === DRAG.move), to = pg.blocks.findIndex((x) => x.id === li.dataset.lb); const [b] = pg.blocks.splice(from, 1); pg.blocks.splice(to, 0, b); DRAG = null; changed(); render(); };
+  });
+  $("#ed-undo").onclick = undo; $("#ed-redo").onclick = redo;
+  $("#ed-pub").onclick = () => { pg.dirty = false; pg.revisions.unshift({ at: Date.now(), by: me().person, note: "Published", blocks: JSON.stringify(pg.blocks) }); logIt(`published ${pg.name}`); toast("Published — live on digifine.in in a few seconds"); rerender(); };
+  if (!can("pages.publish")) $("#ed-pub").title = "Only " + whoCan("pages.publish") + " can publish";
+  $("#ed-prev").onclick = () => { open(`<div class="scrim modalw" data-close><div class="modal wide" style="padding:0;overflow:auto"><div class="mh" style="padding:14px 18px;margin:0;border-bottom:1px solid var(--line)"><h3>Preview — ${esc(pg.name)}</h3><button class="ibtn" data-close aria-label="Close">${ic("x")}</button></div><div class="frame ${S.ed.dev}" style="margin:0 auto;border-radius:0;box-shadow:none">${canvasHTML({ ...pg, blocks: pg.blocks })}</div></div></div>`); $$(".modal .bt,.modal .tagn").forEach((x) => x.remove()); $$(".modal .blk").forEach((x) => x.classList.remove("on")); };
+  $("#ed-hist").onclick = () => {
+    const revs = pg.revisions;
+    open(`<div class="scrim modalw" data-close><div class="modal" role="dialog" aria-label="Version history"><div class="mh"><h3>Version history</h3><button class="ibtn" data-close aria-label="Close">${ic("x")}</button></div><p class="mut sm">Every publish is kept. Restore any version in one click — nothing is ever lost.</p>
+      ${revs.length ? revs.map((r, i) => `<div class="pg" style="padding:12px 0"><div class="nm"><b>${new Date(r.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</b><span>${esc(r.note)} by ${esc(r.by)}${i === 0 && !pg.dirty ? " · live now" : ""}</span></div><button class="btn sm" data-rev="${i}">Restore</button></div>`).join("") : '<p class="mut">No published versions yet.</p>'}</div></div>`);
+    $$("[data-rev]").forEach((b) => (b.onclick = () => { snap(); pg.blocks = JSON.parse(revs[b.dataset.rev].blocks); changed(); close(); S.ed.sel = null; rerender(); toast("Version restored as a draft — publish to make it live"); }));
+  };
+}
+function undo() { const pg = curPage(); if (!S.ed.undo.length) return; S.ed.redo.push(JSON.stringify(pg.blocks)); pg.blocks = JSON.parse(S.ed.undo.pop()); changed(); rerender(); }
+function redo() { const pg = curPage(); if (!S.ed.redo.length) return; S.ed.undo.push(JSON.stringify(pg.blocks)); pg.blocks = JSON.parse(S.ed.redo.pop()); changed(); rerender(); }
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && $("#layer").innerHTML) { close(); return; }
+  if (!S?.ed || S.view !== "pages" || e.target.closest("input,textarea,[contenteditable=true]")) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  if ((e.key === "Delete" || e.key === "Backspace") && S.ed.sel) { const pg = curPage(); snap(); pg.blocks = pg.blocks.filter((x) => x.id !== S.ed.sel); S.ed.sel = null; changed(); rerender(); }
+});
+
+/* ---------- media ---------- */
+function addUpload(f) {
+  const kind = f.type.startsWith("video") ? "video" : f.type.startsWith("image") ? "image" : null;
+  if (!kind) { toast("Please choose an image or a video"); return null; }
+  const m = { id: uid(), kind, name: f.name, src: URL.createObjectURL(f), poster: "", size: (f.size / 1048576).toFixed(1) + " MB", dur: "", note: "Uploaded just now", up: true };
+  S.media.unshift(m); return m;
+}
+const mediaCard = (m, sel) => `<button class="mi${sel ? " on" : ""}" data-m="${m.id}"><div class="th${m.kind === "video" ? " v" : ""}" style="background-image:url('${esc(m.kind === "image" ? m.src || m.poster : m.poster)}')">${m.kind === "video" && m.src ? `<video src="${esc(m.src)}" muted playsinline></video>` : ""}${m.kind === "video" ? `<span class="pl">${ic(m.yt ? "link" : "play")}${m.yt ? "YouTube" : esc(m.dur || "Video")}</span>` : ""}</div><div class="cap"><b>${esc(m.name)}</b><span>${esc(m.size || "")}</span></div></button>`;
+VIEWS.media = () => {
+  const f = S.mf || "all";
+  const list = S.media.filter((m) => f === "all" || m.kind === f);
+  return `<div class="content"><div class="sec-h"><h2>Media library</h2><button class="btn" id="add-yt">${ic("link")}Add YouTube link</button><label class="btn pri">${ic("upload")}Upload<input type="file" hidden multiple accept="image/*,video/*" id="up"></label><p>All your videos and images in one place. Replace a video here and it changes on every page that uses it.</p></div>
+    <div class="drop" id="drop">${ic("upload")} Drop videos or images here — vertical 9:16 reels work best for the top of each page</div>
+    <div class="tabs" style="margin-bottom:14px">${[["all", "All"], ["video", "Videos"], ["image", "Images"]].map(([v, n]) => `<button class="${f === v ? "on" : ""}" data-mf="${v}">${n}</button>`).join("")}</div>
+    <div class="media">${list.map((m) => mediaCard(m)).join("")}</div>
+    <p class="mut sm" style="margin-top:14px">Click any item to see where it's used, replace it, or delete it.</p></div>`;
+};
+AFTER.media = () => {
+  const go = (files) => { let n = 0; [...files].forEach((f) => { if (addUpload(f)) { n++; logIt(`uploaded ${f.name}`); } }); if (n) { toast(`${n} file${n > 1 ? "s" : ""} uploaded`); render(); } };
+  $("#up").onchange = (e) => go(e.target.files);
+  const d = $("#drop"); d.ondragover = (e) => { e.preventDefault(); d.classList.add("over"); }; d.ondragleave = () => d.classList.remove("over"); d.ondrop = (e) => { e.preventDefault(); d.classList.remove("over"); go(e.dataTransfer.files); };
+  $$("[data-mf]").forEach((b) => (b.onclick = () => { S.mf = b.dataset.mf; render(); }));
+  $("#add-yt").onclick = ytModal;
+  $$("[data-m]").forEach((b) => (b.onclick = () => mediaDetail(b.dataset.m)));
+};
+function ytModal(after) {
+  open(`<div class="scrim modalw" data-close><div class="modal" role="dialog" aria-label="Add YouTube link"><div class="mh"><h3>Add a YouTube video</h3><button class="ibtn" data-close aria-label="Close">${ic("x")}</button></div>
+    <label class="f" for="yt-u">YouTube or YouTube Shorts link</label><input class="in" id="yt-u" placeholder="https://youtube.com/shorts/AbC123">
+    <label class="f" for="yt-n">Name</label><input class="in" id="yt-n" value="New reel">
+    <div class="hint">The video plays from YouTube, so it costs nothing to host. The page still loads fast: the player only starts when someone taps play.</div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn pri" id="yt-go">Add video</button></div></div></div>`);
+  $("#yt-go").onclick = () => { const u = $("#yt-u").value.trim(); if (!/youtu\.?be/.test(u)) { toast("Paste a youtube.com or youtu.be link"); return; } const m = { id: uid(), kind: "video", name: u.replace(/^https?:\/\/(www\.)?/, ""), poster: "img/students.webp", yt: true, dur: "", size: "YouTube", note: $("#yt-n").value }; S.media.unshift(m); logIt("added a YouTube video"); close(); if (typeof after === "function") after(m.id); else render(); toast("YouTube video added"); };
+}
+function mediaDetail(id) {
+  const m = mediaById(id); if (!m) return;
+  const used = S.pages.filter((p) => JSON.stringify(p.blocks).includes(`"${id}"`));
+  open(`<div class="scrim" data-close><div class="drawer" role="dialog" aria-label="Media details"><div class="mh"><h3 style="word-break:break-all">${esc(m.name)}</h3><button class="ibtn" data-close aria-label="Close">${ic("x")}</button></div>
+    <div style="max-width:${m.kind === "video" ? "240px" : "100%"};margin:10px auto">${m.kind === "video" ? (m.src ? `<video src="${esc(m.src)}" controls playsinline style="width:100%;border-radius:16px;aspect-ratio:9/16;object-fit:cover;background:#000"></video>` : `<div class="reel" style="width:100%;background-image:url('${esc(m.poster)}')"><div class="ov" style="color:#fff"><span class="chip">${esc(m.dur || "")}</span><span class="pb">${ic("play")}</span><span class="tt">${esc(m.note || "")}</span></div></div>`) : `<img src="${esc(m.src || m.poster)}" alt="" style="width:100%;border-radius:14px">`}</div>
+    <div class="kv"><div>Type</div><div>${m.kind === "video" ? (m.yt ? "YouTube video" : "Video file") : "Image"}</div><div>Size</div><div>${esc(m.size)}</div><div>Used on</div><div>${used.length ? used.map((p) => esc(p.name)).join(", ") : "Not used yet"}</div></div>
+    <label class="f" for="alt">${m.kind === "image" ? "Alt text (for Google & screen readers)" : "Title (shown to Google)"}</label><input class="in" id="alt" value="${esc(m.note || "")}">
+    <h4 style="margin:18px 0 6px;font-size:14px">${m.kind === "video" ? "Use as the top video on…" : "Replace"}</h4>
+    ${m.kind === "video" ? `<div class="row"><select class="in" id="use-pg" style="flex:1" aria-label="Page">${S.pages.map((p) => opt(p.id, "", p.name)).join("")}</select><button class="btn pri" id="use-go">Use here</button></div>` : ""}
+    <div class="row" style="margin-top:10px"><label class="btn">${ic("upload")}Replace file everywhere<input type="file" hidden accept="${m.kind}/*" id="rep"></label><button class="btn dng" id="mdel">${ic("trash")}Delete</button></div></div></div>`);
+  $("#alt").oninput = (e) => (m.note = e.target.value);
+  $("#use-go") && ($("#use-go").onclick = () => { const pg = S.pages.find((p) => p.id === $("#use-pg").value); const h = pg.blocks.find((b) => b.type === "hero"); if (h) { h.p.video = m.id; pg.dirty = true; pg.updated = Date.now(); pg.by = me().person; logIt(`replaced the hero video on ${pg.name}`); toast(`Set as the top video on ${pg.name} — publish the page to go live`); close(); render(); } });
+  $("#rep").onchange = (e) => { const f = e.target.files[0]; if (!f) return; m.src = URL.createObjectURL(f); m.name = f.name; m.size = (f.size / 1048576).toFixed(1) + " MB"; m.yt = false; used.forEach((p) => (p.dirty = true)); logIt(`replaced ${f.name} (used on ${used.length} pages)`); toast(`Replaced on ${used.length} page${used.length === 1 ? "" : "s"}`); close(); render(); };
+  $("#mdel").onclick = () => { if (used.length) { toast(`It's used on ${used.map((p) => p.name).join(", ")} — swap it there first`); return; } S.media = S.media.filter((x) => x !== m); close(); render(); toast("Deleted"); };
+}
+function mediaPicker(kind, cb) {
+  let sel = null;
+  open(`<div class="scrim modalw" data-close><div class="modal wide" role="dialog" aria-label="Choose media"><div class="mh"><h3>Choose ${kind === "video" ? "a video" : "an image"}</h3><button class="ibtn" data-close aria-label="Close">${ic("x")}</button></div>
+    <div class="row" style="margin-bottom:12px"><label class="btn">${ic("upload")}Upload new<input type="file" hidden accept="${kind}/*" id="pk-up"></label>${kind === "video" ? `<button class="btn" id="pk-yt">${ic("link")}YouTube link</button>` : ""}</div>
+    <div class="media" id="pk">${S.media.filter((m) => m.kind === kind).map((m) => mediaCard(m)).join("")}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn pri" id="pk-go" disabled>Use this ${kind}</button></div></div></div>`);
+  $$("#pk [data-m]").forEach((b) => (b.onclick = () => { sel = b.dataset.m; $$("#pk .mi").forEach((x) => x.classList.toggle("on", x === b)); $("#pk-go").disabled = false; }));
+  $("#pk-go").onclick = () => { close(); cb(sel); };
+  $("#pk-up").onchange = (e) => { const m = e.target.files[0] && addUpload(e.target.files[0]); if (m) { close(); cb(m.id); toast("Uploaded and placed on the page"); } };
+  $("#pk-yt") && ($("#pk-yt").onclick = () => ytModal((id) => cb(id)));
+}
+
+/* ---------- tracking codes ---------- */
+const TT = {
+  gtm: ["Google Tag Manager", "#2f63a8", "GTM", "Container ID", "GTM-XXXXXXX"], "gtm-body": ["GTM (noscript)", "#2f63a8", "GTM", "Container ID", "GTM-XXXXXXX"], ga4: ["Google Analytics 4", "#e37400", "GA", "Measurement ID", "G-XXXXXXXXXX"],
+  gads: ["Google Ads conversion", "#1f9d63", "AW", "Conversion ID", "AW-000000000"], meta: ["Meta Pixel", "#1877f2", "M", "Pixel ID", "000000000000000"], "meta-lead": ["Meta Pixel — Lead", "#1877f2", "M", "Pixel ID", "000000000000000"], custom: ["Custom code", "#6b6a80", "</>", "", ""],
+};
+const PLACE = { head: "Inside <head>", "body-start": "Start of <body>", "body-end": "End of <body>" };
+function genCode(s) {
+  const id = esc(s.tid || "");
+  switch (s.type) {
+    case "gtm": return `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':\nnew Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],\nj=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=\n'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);\n})(window,document,'script','dataLayer','${id}');<\/script>`;
+    case "gtm-body": return `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${id}"\nheight="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>`;
+    case "ga4": return `<script async src="https://www.googletagmanager.com/gtag/js?id=${id}"><\/script>\n<script>\n  window.dataLayer = window.dataLayer || [];\n  function gtag(){dataLayer.push(arguments);}\n  gtag('js', new Date());\n  gtag('config', '${id}');\n<\/script>`;
+    case "gads": return `<!-- Event snippet: Lead conversion -->\n<script>\n  gtag('event', 'conversion', {'send_to': '${id}/${esc(s.label || "")}'});\n<\/script>`;
+    case "meta": return `<script>\n!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?\nn.callMethod.apply(n,arguments):n.queue.push(arguments)};…}(window, document,'script',\n'https://connect.facebook.net/en_US/fbevents.js');\nfbq('init', '${id}');\nfbq('track', 'PageView');\n<\/script>`;
+    case "meta-lead": return `<script>\n  fbq('track', 'Lead');\n<\/script>`;
+    default: return s.code || "";
+  }
+}
+const scopeTxt = (s) => s.scope === "all" ? "Entire website" : (s.scope === "only" ? "Only: " : "All except: ") + s.pages.join(", ");
+VIEWS.tracking = () => `<div class="content"><div class="sec-h"><h2>Tracking codes</h2><button class="btn pri" id="add-code">${ic("plus")}Add code</button><p>Paste any code Google or Meta gives you, then choose where it goes: the whole site or chosen pages, in the head or the body. No developer needed.</p></div>
+  <div class="tbl"><div class="scroll"><table><thead><tr><th>Name</th><th>Where on the page</th><th>Which pages</th><th>Last changed</th><th>On</th><th></th></tr></thead><tbody>
+  ${S.snippets.map((s) => { const t = TT[s.type] || TT.custom; return `<tr><td><div class="row" style="flex-wrap:nowrap"><span class="logo-chip" style="background:${t[1]};width:30px;height:30px;font-size:11px">${esc(t[2])}</span><div><b>${esc(s.name)}</b><div class="mut sm">${esc(t[0])}${s.tid ? " · " + esc(s.tid) : ""}</div></div></div></td><td class="nowrap">${esc(PLACE[s.place])}</td><td>${esc(scopeTxt(s))}</td><td class="nowrap sm">${esc(s.by)}<br><span class="mut">${ago(s.at)}</span></td><td><input type="checkbox" class="tog" data-ton="${s.id}" ${s.on ? "checked" : ""} aria-label="Turn ${esc(s.name)} on or off"></td><td class="nowrap"><button class="btn sm" data-sedit="${s.id}">Edit</button></td></tr>`; }).join("")}
+  </tbody></table></div></div>
+  <div class="grid g2" style="margin-top:16px"><div class="card"><h3 style="font-size:15px">Already built in — no code needed</h3><p class="mut sm" style="margin:6px 0 0">Every form sends a <b>generate_lead</b> event with the program, campus and form name to GTM and GA4, and the WhatsApp, call and video buttons send their own events. Use them as conversions in Google Ads and Meta.</p></div>
+  <div class="card"><h3 style="font-size:15px">Why only admins</h3><p class="mut sm" style="margin:6px 0 0">Code added here runs on every visitor's browser and could read what people type into forms. So only ${esc(whoCan("code"))} can add or change it, and every change is in the activity log.</p></div></div></div>`;
+AFTER.tracking = () => {
+  $$("[data-ton]").forEach((c) => (c.onchange = () => { const s = S.snippets.find((x) => x.id === c.dataset.ton); s.on = c.checked; s.at = Date.now(); s.by = me().person; logIt(`turned ${s.on ? "on" : "off"} “${s.name}”`); toast(`${s.name} ${s.on ? "on" : "off"} — live in a few seconds`); }));
+  $$("[data-sedit]").forEach((b) => (b.onclick = () => codeModal(S.snippets.find((x) => x.id === b.dataset.sedit))));
+  $("#add-code").onclick = () => codeModal(null);
+};
+function codeModal(ex) {
+  const s = ex ? { ...ex, pages: [...ex.pages] } : { id: uid(), name: "", type: "gtm", tid: "", label: "", code: "", place: "head", scope: "all", pages: [], on: true };
+  const draw = () => {
+    const t = TT[s.type];
+    $("#cm").innerHTML = `<div class="mh"><h3>${ex ? "Edit code" : "Add tracking code"}</h3><button class="ibtn" data-close aria-label="Close">${ic("x")}</button></div>
+      ${ex ? "" : `<label class="f">What are you adding?</label><div class="tpl">${[["gtm", "Google Tag Manager", "Adds both GTM parts for you"], ["ga4", "Google Analytics 4", "G-XXXXXXXXXX"], ["gads", "Google Ads conversion", "Fires when a lead is captured"], ["meta", "Meta Pixel", "Facebook & Instagram ads"], ["custom", "Paste any code", "LinkedIn, Clarity, Hotjar…"]].map(([v, n, d]) => `<button class="${s.type === v ? "on" : ""}" data-ty="${v}"><b>${n}</b><span>${d}</span></button>`).join("")}</div>`}
+      <label class="f" for="c-n">Name (for your team)</label><input class="in" id="c-n" value="${esc(s.name || t[0])}">
+      ${s.type === "custom" ? `<label class="f" for="c-code">Paste the code exactly as given</label><textarea class="in code" id="c-code" placeholder="&lt;script&gt;…&lt;/script&gt;">${esc(s.code)}</textarea>` : `<div class="row" style="align-items:flex-end"><div style="flex:1 1 200px"><label class="f" for="c-id">${t[3]}</label><input class="in" id="c-id" value="${esc(s.tid)}" placeholder="${t[4]}"></div>${s.type === "gads" ? `<div style="flex:1 1 200px"><label class="f" for="c-l">Conversion label</label><input class="in" id="c-l" value="${esc(s.label)}" placeholder="AbCdEfGh"></div>` : ""}</div><div class="hint">Just paste the ID — the backend writes the full, correct code${s.type === "gtm" ? " and puts the second part at the start of the body" : ""}${s.type === "meta" ? ", and can also fire a Lead event on the thank-you page" : ""}.</div>`}
+      <label class="f">Where on the page?</label><div class="choice">${Object.entries(PLACE).map(([v, n]) => `<label><input type="radio" name="pl" value="${v}" ${s.place === v ? "checked" : ""}><span>${esc(n)}<small>${{ head: "What Google and Meta usually ask for.", "body-start": "For GTM's noscript part and some chat widgets.", "body-end": "For heavy scripts that shouldn't slow the page." }[v]}</small></span></label>`).join("")}</div>
+      <label class="f">Which pages?</label><div class="choice">${[["all", "Entire website"], ["only", "Only these pages"], ["except", "All pages except these"]].map(([v, n]) => `<label><input type="radio" name="sc" value="${v}" ${s.scope === v ? "checked" : ""}><span>${n}</span></label>`).join("")}</div>
+      ${s.scope !== "all" ? `<div class="checks">${ALLPAGES.map((p) => `<label><input type="checkbox" data-pg="${esc(p)}" ${s.pages.includes(p) ? "checked" : ""}>${esc(p)}</label>`).join("")}</div>` : ""}
+      <label class="f">Code that will be added</label><pre class="codebox" id="c-prev">${esc(genCode(s))}</pre>
+      <div class="row" style="margin-top:16px">${ex ? `<button class="btn dng" id="c-del">${ic("trash")}Remove</button>` : ""}<span style="flex:1"></span><button class="btn" data-close>Cancel</button><button class="btn pri" id="c-save">${ex ? "Save" : "Add code"}</button></div>`;
+    $$("#cm [data-ty]").forEach((b) => (b.onclick = () => { s.type = b.dataset.ty; s.name = ""; if (s.type === "gads") { s.scope = "only"; s.pages = ["Thank-you page"]; } else if (s.type !== "custom") { s.scope = "all"; s.pages = []; } draw(); }));
+    const sync = () => { s.name = $("#c-n").value; if ($("#c-id")) s.tid = $("#c-id").value.trim(); if ($("#c-l")) s.label = $("#c-l").value.trim(); if ($("#c-code")) s.code = $("#c-code").value; $("#c-prev").textContent = genCode(s); };
+    $$("#cm input.in,#cm textarea").forEach((i) => (i.oninput = sync));
+    $$("#cm [name=pl]").forEach((r) => (r.onchange = () => (s.place = r.value)));
+    $$("#cm [name=sc]").forEach((r) => (r.onchange = () => { sync(); s.scope = r.value; draw(); }));
+    $$("#cm [data-pg]").forEach((c) => (c.onchange = () => { s.pages = $$("#cm [data-pg]:checked").map((x) => x.dataset.pg); }));
+    $("#c-save").onclick = () => {
+      sync(); if (s.type !== "custom" && !s.tid) { toast(`Enter the ${t[3]}`); return; } if (s.scope !== "all" && !s.pages.length) { toast("Tick at least one page"); return; }
+      s.name = s.name || t[0]; s.at = Date.now(); s.by = me().person;
+      if (ex) Object.assign(ex, s); else { S.snippets.unshift(s); if (s.type === "gtm") S.snippets.splice(1, 0, { ...s, id: uid(), name: s.name + " (noscript)", type: "gtm-body", place: "body-start" }); if (s.type === "meta") S.snippets.splice(1, 0, { ...s, id: uid(), name: s.name + " — Lead event", type: "meta-lead", scope: "only", pages: ["Thank-you page"] }); }
+      logIt(`${ex ? "changed" : "added"} the tracking code “${s.name}” (${scopeTxt(s)})`); close(); render(); toast(ex ? "Saved — live in a few seconds" : "Added — live in a few seconds");
+    };
+    $("#c-del") && ($("#c-del").onclick = () => { S.snippets = S.snippets.filter((x) => x.id !== ex.id); logIt(`removed the tracking code “${ex.name}”`); close(); render(); toast("Removed"); });
+  };
+  open(`<div class="scrim modalw" data-close><div class="modal wide" id="cm" role="dialog" aria-label="Tracking code"></div></div>`); draw();
+}
+
+/* ---------- integrations ---------- */
+const PAYLOAD = (l) => JSON.stringify({ event: "lead.created", id: l.id, date: fmtDate(new Date(l.ts)), time: fmtTime(new Date(l.ts)), name: l.name, phone: l.phone, email: l.email, program: l.program, campus: l.campus, form: l.form, page: l.pageName, page_url: l.pageUrl, referrer: l.referrer, utm: l.utm, ip: l.ip }, null, 2);
+VIEWS.integrations = () => `<div class="content"><div class="sec-h"><h2>Integrations & API</h2><p>Connect the website to the tools you already use. Leads always go to your CRM; everything else is a switch.</p></div>
+  <div class="grid g3">${S.integ.map((x) => `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="row" style="flex-wrap:nowrap"><span class="logo-chip" style="background:${x.color}">${esc(x.ab)}</span><b style="margin-right:auto">${esc(x.name)}</b>${x.fixed ? '<span class="pill g">Always on</span>' : `<input type="checkbox" class="tog" data-int="${x.id}" ${x.on ? "checked" : ""} aria-label="Turn ${esc(x.name)} on or off">`}</div><p class="mut sm" style="margin:0;flex:1">${esc(x.text)}</p>${x.on ? '<span class="pill g" style="align-self:flex-start">Connected</span>' : '<span class="pill" style="align-self:flex-start">Off</span>'}</div>`).join("")}</div>
+  <div class="card" style="margin-top:16px"><div class="row"><h3 style="font-size:16px;margin-right:auto">Webhooks</h3><button class="btn sm pri" id="add-hook">${ic("plus")}Add webhook</button></div><p class="mut sm">When something happens on the website, we send the details to any web address you choose — Zapier, Make, your own system or another CRM.</p>
+    ${S.hooks.map((h) => `<div class="pg" style="padding:12px 0"><div class="nm"><b style="word-break:break-all">${esc(h.url)}</b><span>${h.events.map(esc).join(", ")}</span></div><input type="checkbox" class="tog" data-hook="${h.id}" ${h.on ? "checked" : ""} aria-label="Webhook on or off"><button class="btn sm" data-test="${h.id}">Send test</button></div>`).join("")}
+    <details style="margin-top:10px"><summary class="sm" style="cursor:pointer;font-weight:700">What gets sent (sample)</summary><pre class="codebox">${esc(PAYLOAD(LEADS[0]))}</pre></details></div>
+  <div class="card" style="margin-top:16px"><div class="row"><h3 style="font-size:16px;margin-right:auto">API keys</h3>${can("apikeys") ? `<button class="btn sm pri" id="add-key">${ic("key")}Create key</button>` : `<span class="locknote">${ic("lock")}Only ${esc(whoCan("apikeys"))} can create keys</span>`}</div>
+    <p class="mut sm">Let another website or app send leads into this backend, for example a landing page an agency builds: <code>POST https://digifine.in/api/v1/leads</code> with the key in the <code>x-api-key</code> header.</p>
+    ${S.keys.map((k) => `<div class="pg" style="padding:12px 0"><div class="nm"><b>${esc(k.name)}</b><span><code>dfk_live_••••••••••••${esc(k.tail)}</code> · created ${ago(k.at)} by ${esc(k.by)}</span></div>${can("apikeys") ? `<button class="btn sm dng" data-revoke="${k.id}">Revoke</button>` : ""}</div>`).join("")}</div></div>`;
+AFTER.integrations = () => {
+  $$("[data-int]").forEach((c) => (c.onchange = () => { const x = S.integ.find((i) => i.id === c.dataset.int); x.on = c.checked; logIt(`${x.on ? "connected" : "turned off"} ${x.name}`); render(); toast(x.on ? `${x.name} connected` : `${x.name} turned off`); }));
+  $$("[data-hook]").forEach((c) => (c.onchange = () => { S.hooks.find((h) => h.id === c.dataset.hook).on = c.checked; }));
+  $$("[data-test]").forEach((b) => (b.onclick = () => toast("Test lead sent — reply 200 OK")));
+  $("#add-hook").onclick = () => {
+    open(`<div class="scrim modalw" data-close><div class="modal" role="dialog" aria-label="Add webhook"><div class="mh"><h3>Add webhook</h3><button class="ibtn" data-close aria-label="Close">${ic("x")}</button></div>
+      <label class="f" for="h-u">Send to this address</label><input class="in" id="h-u" placeholder="https://…">
+      <label class="f">When</label><div class="choice">${[["lead.created", "A new lead comes in"], ["page.published", "A page is published"], ["video.play", "Someone plays a video (high volume)"]].map(([v, n], i) => `<label><input type="checkbox" value="${v}" ${i ? "" : "checked"}><span>${n}<small>${v}</small></span></label>`).join("")}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn pri" id="h-go">Add</button></div></div></div>`);
+    $("#h-go").onclick = () => { const u = $("#h-u").value.trim(); if (!/^https:\/\//.test(u)) { toast("Use an https:// address"); return; } S.hooks.push({ id: uid(), url: u, events: $$(".modal .choice input:checked").map((x) => x.value), on: true }); logIt("added a webhook"); close(); render(); toast("Webhook added"); };
+  };
+  $("#add-key") && ($("#add-key").onclick = () => {
+    const key = "dfk_live_" + [...crypto.getRandomValues(new Uint8Array(18))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    S.keys.unshift({ id: uid(), name: "New key", tail: key.slice(-4), at: Date.now(), by: me().person }); logIt("created an API key");
+    open(`<div class="scrim modalw" data-close><div class="modal" role="dialog" aria-label="New API key"><div class="mh"><h3>Your new API key</h3><button class="ibtn" data-close aria-label="Close">${ic("x")}</button></div><p class="mut sm">Copy it now — for safety it is shown only once. It can only <b>send</b> leads in; it can't read or export them.</p><pre class="codebox">${esc(key)}</pre><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn pri" id="kcp">${ic("copy")}Copy</button></div></div></div>`);
+    $("#kcp").onclick = async () => { try { await navigator.clipboard.writeText(key); toast("Copied"); } catch { toast("Copy blocked — select the key and copy it"); } };
+    render();
+  });
+  $$("[data-revoke]").forEach((b) => (b.onclick = () => { S.keys = S.keys.filter((k) => k.id !== b.dataset.revoke); logIt("revoked an API key"); render(); toast("Key revoked — it stops working immediately"); }));
+};
+
+/* ---------- users & roles ---------- */
+const roleDesc = { super: "Everything, including API keys and deleting leads.", admin: "Everything except API keys and deleting leads. Can add and manage Admins, Sales and Editors.", sales: "Sees leads and updates their status. Can't export leads or change the website.", editor: "Edits pages and uploads videos and images. Can't see leads." };
+const canManage = (target) => S.role === "super" || (S.role === "admin" && target !== "super");
+VIEWS.team = () => `<div class="content"><div class="sec-h"><h2>Users & roles</h2><button class="btn pri" id="inv">${ic("plus")}Add user</button><p>Give each person their own login with the right level of access. Remove access in one click when someone leaves.</p></div>
+  <div class="tbl"><div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Last active</th><th>Access</th></tr></thead><tbody>
+  ${S.users.map((u) => `<tr><td><div class="row" style="flex-wrap:nowrap"><span class="av" style="background:${ROLES[u.role].color};width:32px;height:32px;font-size:12px">${esc(u.name.split(" ").map((x) => x[0]).join("").slice(0, 2))}</span><b>${esc(u.name)}</b></div></td><td>${esc(u.email)}</td>
+    <td>${canManage(u.role) && u.name !== me().person ? `<select class="in" style="width:auto;min-height:36px;padding:5px 8px" data-ur="${u.id}" aria-label="Role for ${esc(u.name)}">${Object.entries(ROLES).filter(([k]) => S.role === "super" || k !== "super").map(([k, r]) => opt(k, u.role, r.name)).join("")}</select>` : `<span class="pill p">${esc(ROLES[u.role].name)}</span>`}</td>
+    <td class="nowrap sm">${ago(u.last)}</td><td>${canManage(u.role) && u.name !== me().person ? `<input type="checkbox" class="tog" data-uon="${u.id}" ${u.on ? "checked" : ""} aria-label="Access for ${esc(u.name)}">` : '<span class="mut sm">—</span>'}</td></tr>`).join("")}
+  </tbody></table></div></div>
+  <div class="card" style="margin-top:16px;padding:0;overflow:hidden"><div style="padding:16px 18px 6px"><h3 style="font-size:16px">What each role can do</h3></div><div class="scroll"><table class="mx"><thead><tr><th>Permission</th>${Object.values(ROLES).map((r) => `<th>${r.name}</th>`).join("")}</tr></thead><tbody>
+  ${PERMS.map(([k, l, rs]) => `<tr><td>${esc(l)}</td>${Object.keys(ROLES).map((r) => `<td>${rs.includes(r) ? `<span class="yes">${ic("check")}</span>` : `<span class="no">${ic("x")}</span>`}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+  <p class="mut sm" style="padding:0 18px 14px">Want a different mix, like an Editor who can't publish without approval, or a Sales Manager who can export only their team's leads? Roles can be adjusted.</p></div></div>`;
+AFTER.team = () => {
+  $$("[data-ur]").forEach((s) => (s.onchange = () => { const u = S.users.find((x) => x.id === s.dataset.ur); u.role = s.value; logIt(`made ${u.name} ${ROLES[u.role].name}`); toast(`${u.name} is now ${ROLES[u.role].name}`); render(); }));
+  $$("[data-uon]").forEach((c) => (c.onchange = () => { const u = S.users.find((x) => x.id === c.dataset.uon); u.on = c.checked; logIt(`${u.on ? "restored" : "removed"} access for ${u.name}`); toast(u.on ? "Access restored" : `${u.name} is signed out everywhere`); }));
+  $("#inv").onclick = () => {
+    open(`<div class="scrim modalw" data-close><div class="modal" role="dialog" aria-label="Add user"><div class="mh"><h3>Add a user</h3><button class="ibtn" data-close aria-label="Close">${ic("x")}</button></div>
+      <label class="f" for="u-n">Name</label><input class="in" id="u-n" placeholder="Full name"><label class="f" for="u-e">Email</label><input class="in" id="u-e" type="email" placeholder="name@digifine.in">
+      <label class="f">Role</label><div class="choice">${Object.entries(ROLES).filter(([k]) => S.role === "super" || k !== "super").map(([k, r], i) => `<label><input type="radio" name="ro" value="${k}" ${k === "sales" ? "checked" : ""}><span><b>${r.name}</b><small>${esc(roleDesc[k])}</small></span></label>`).join("")}</div>
+      <div class="hint">They get an email to set their password. Two-step login by OTP can be required for admins.</div>
+      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn pri" id="u-go">Send invite</button></div></div></div>`);
+    $("#u-go").onclick = () => { const n = $("#u-n").value.trim(), e = $("#u-e").value.trim(), r = $(".modal [name=ro]:checked").value; if (!n || !/.+@.+\..+/.test(e)) { toast("Enter a name and a valid email"); return; } S.users.push({ id: uid(), name: n, email: e, role: r, last: Date.now(), on: true }); logIt(`invited ${n} as ${ROLES[r].name}`); close(); render(); toast(`Invite sent to ${e}`); };
+  };
+};
+
+/* ---------- site settings & activity ---------- */
+VIEWS["site-settings"] = () => { const s = S.settings; return `<div class="content"><div class="sec-h"><h2>Site settings</h2><p>Details used across the whole website. Change them once here and every page updates.</p></div>
+  <div class="grid g2"><div class="card"><h3 style="font-size:16px">Contact</h3>
+    <label class="f" for="s-phone">Call button number</label><input class="in" id="s-phone" data-set="phone" value="${esc(s.phone)}">
+    <label class="f" for="s-wa">WhatsApp button number</label><input class="in" id="s-wa" data-set="wa" value="${esc(s.wa)}">
+    <label class="f" for="s-email">Email</label><input class="in" id="s-email" data-set="email" value="${esc(s.email)}">
+    <label class="f" for="s-hours">Opening hours</label><input class="in" id="s-hours" data-set="hours" value="${esc(s.hours)}"></div>
+  <div class="card"><h3 style="font-size:16px">Batches & announcements</h3>
+    <label class="f" for="s-batch">Next batch date</label><input class="in" type="date" id="s-batch" data-set="batch" value="${esc(s.batch)}"><div class="hint" style="margin-top:6px">Drives the countdown, the “Next batch” chip and the batch table on every program page.</div>
+    <label class="f" for="s-ticker">Scrolling announcement bar (one per line)</label><textarea class="in" id="s-ticker" data-set="ticker">${esc(s.ticker)}</textarea></div></div>
+  <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn pri" id="s-save">Save & publish</button></div></div>`; };
+AFTER["site-settings"] = () => { $("#s-save").onclick = () => { $$("[data-set]").forEach((i) => (S.settings[i.dataset.set] = i.value)); logIt("updated the site settings"); toast("Saved — live on every page"); }; };
+VIEWS.activity = () => `<div class="content"><div class="sec-h"><h2>Activity log</h2><p>Who changed what, and when. Kept for a year and can't be edited.</p></div><div class="card"><ul class="feed">${S.log.map((x) => `<li><span class="dot"></span><span><b>${esc(x.who)}</b> ${esc(x.what)}<br><span class="mut sm">${new Date(x.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span></span></li>`).join("")}</ul></div></div>`;
+
+/* ---------- overlay ---------- */
+function open(html) { $("#layer").innerHTML = html; const f = $("#layer [role=dialog] input, #layer [role=dialog] button, #layer [role=dialog] select"); f?.focus(); }
+function close() { $("#layer").innerHTML = ""; }
+$("#layer").addEventListener("click", (e) => { if (e.target.matches("[data-close]") || e.target.closest("button[data-close]")) close(); });
+
+/* ---------- routing & events ---------- */
+function go(view) { S.view = view; if (view !== "pages") S.ed = null; try { history.replaceState(null, "", "#" + view); } catch {} render(); window.scrollTo(0, 0); }
+document.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); go(g.dataset.go); return; }
+  const l = e.target.closest("[data-lead]"); if (l) leadDrawer(l.dataset.lead);
+});
+$("#role").onchange = (e) => { S.role = e.target.value; render(); toast(`Now viewing as ${me().name}`); };
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (NAV.some((n) => n[0] === h) && h !== S.view) go(h); });
+
+function persist() { const c = JSON.parse(JSON.stringify({ ...S, ed: S.ed ? { ...S.ed, undo: [], redo: [] } : null })); c.media = c.media.filter((m) => !m.up); return c; }
+function start(saved) {
+  S = Object.assign(fresh(), saved && saved.pages ? saved : {});
+  const h = location.hash.slice(1); if (NAV.some((n) => n[0] === h)) S.view = h;
+  render();
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => persist());
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
