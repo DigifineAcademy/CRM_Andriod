@@ -312,6 +312,6 @@ test("one person, three courses: enrolling in one course enrols only that lead (
   const after = await prisma.enquiry.findMany({ where: { id: { in: ids } }, select: { id: true, stage: true } });
   assert.equal(after.find((e) => e.id === ids[1])!.stage, "ENROLLED");
   assert.ok(after.filter((e) => e.id !== ids[1]).every((e) => e.stage !== "ENROLLED"), "the other two stay open");
-  const enrolled = (await call(EXEC, "GET", `/enquiries?stage=ENROLLED&q=${encodeURIComponent("Chetan Same Person")}`)).json();
+  const enrolled = (await call(EXEC, "GET", `/enquiries?stage=ENROLLED&q=${phone}`)).json();
   assert.equal(enrolled.total, 1, "Enrolled shows him once");
 });
