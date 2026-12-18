@@ -296,7 +296,7 @@ test("the founder adds their own fields to the visitor form; answers are checked
 });
 
 test("one person, three courses: enrolling in one course enrols only that lead (Chetan's case)", async () => {
-  const phone = `97${uniq}6`;
+  const phone = `93${uniq}1`; // a number no other test uses
   const ids: string[] = [];
   for (const c of ["Digital Marketing Graduate Program", "Full Stack Development", "Data Science, Machine Learning Program & Ai"]) {
     const r = (await call(EXEC, "POST", "/enquiries", { name: "Chetan Same Person", phone, courseId: course(c) })).json();
