@@ -22,6 +22,7 @@ import TeamScreen, { BellButton, MemberScreen, NotificationsScreen } from "./src
 import UsersScreen, { EditUserScreen } from "./src/screens/UsersScreen";
 import ImportExportScreen from "./src/screens/ImportExportScreen";
 import HistoryScreen from "./src/screens/HistoryScreen";
+import DeletedLeadsScreen from "./src/screens/DeletedLeads";
 import { PublicVisitorForm, VisitorFormScreen, VisitorLinksScreen } from "./src/screens/VisitorForms";
 import { AudienceScreen, RegistrationScreen } from "./src/screens/Registration";
 import { CollectionsScreen, EmiScheduleScreen, EnrolmentStatusScreen, RecordPaymentScreen } from "./src/screens/Emi";
@@ -144,6 +145,7 @@ function Root() {
               <Stack.Screen name="EditUser" component={EditUserScreen} options={{ title: "Person" }} />
               <Stack.Screen name="ImportExport" component={ImportExportScreen} options={{ title: "Import and export" }} />
               <Stack.Screen name="History" component={HistoryScreen} options={{ title: "User history" }} />
+              <Stack.Screen name="DeletedLeads" component={DeletedLeadsScreen} options={{ title: "Deleted leads" }} />
               <Stack.Screen name="VisitorLinks" component={VisitorLinksScreen} options={{ title: "Visitor form link and QR" }} />
               <Stack.Screen name="Audience" component={AudienceScreen} options={{ title: "Audience report" }} />
               <Stack.Screen name="VisitorForm" component={VisitorFormScreen} options={{ title: "Visitor form" }} />

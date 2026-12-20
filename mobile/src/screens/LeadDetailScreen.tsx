@@ -5,7 +5,7 @@ import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/nativ
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../lib/api";
-import { can, isLeadOrAbove, isManager, useSession } from "../lib/session";
+import { can, isFounder, isLeadOrAbove, isManager, useSession } from "../lib/session";
 import { openWhatsApp, startCall } from "../lib/actions";
 import { Badge, Button, Card, Chips, Empty, ErrorBox, Loading, SectionTitle, Select, StageBadge, TempBadge } from "../components/ui";
 import { DETAIL_LABEL, SESSION_LABEL, SOURCE_LABEL, SUBSTATUS_LABEL, rupees, when } from "../lib/format";
@@ -277,6 +277,17 @@ export default function LeadDetailScreen() {
             {e.lostNote ? <Text style={{ marginTop: 4 }}>{e.lostNote}</Text> : null}
             <Button style={{ marginTop: space(3) }} kind="secondary" title="Re-open" onPress={() => run(() => api.post(`/enquiries/${id}/stage`, { stage: "CONTACTED" }))} />
           </Card>
+        ) : null}
+
+        {/* founder only: remove a test or wrong lead (it can be brought back from More → Deleted leads) */}
+        {isFounder(me) ? (
+          <Button compact kind="ghost" icon="trash-outline" title="Delete this lead" style={{ marginTop: space(4), alignSelf: "flex-start" }}
+            onPress={() => Alert.alert("Delete this lead?", `${e.contact.name} will be removed from every list, report and count. You can bring it back from More → Deleted leads.`, [
+              { text: "Keep", style: "cancel" },
+              { text: "Delete", style: "destructive", onPress: async () => {
+                try { await api.post("/enquiries/delete", { enquiryIds: [id] }); nav.goBack(); } catch (err: any) { Alert.alert("Not deleted", err.message); }
+              } },
+            ])} />
         ) : null}
 
         {e.otherEnquiries.length ? (

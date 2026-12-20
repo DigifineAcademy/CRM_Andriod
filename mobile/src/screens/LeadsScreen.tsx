@@ -4,7 +4,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../lib/api";
 import * as Store from "../lib/storage";
-import { can, useSession } from "../lib/session";
+import { can, isFounder, useSession } from "../lib/session";
 import { Alert } from "../lib/dialog";
 import { Button, Chips, Empty, ErrorBox, Loading, Select } from "../components/ui";
 import { LeadCard } from "../components/LeadCard";
@@ -51,6 +51,20 @@ export default function LeadsScreen() {
       setPicked(new Set()); setSelecting(false); await load();
     } catch (e: any) { Alert.alert("Not reassigned", e.message); } finally { setBusy(false); }
   };
+
+  // founder only: delete the picked leads (test or wrong data); they can be brought back from More → Deleted leads
+  const remove = () => Alert.alert(`Delete ${picked.size} lead${picked.size === 1 ? "" : "s"}?`,
+    "They will be removed from every list, report and count. You can bring them back from More → Deleted leads.", [
+      { text: "Keep", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: async () => {
+        setBusy(true);
+        try {
+          const r = await api.post("/enquiries/delete", { enquiryIds: [...picked] });
+          Alert.alert("Deleted", `${r.deleted} lead${r.deleted === 1 ? "" : "s"} deleted.`);
+          setPicked(new Set()); setSelecting(false); await load();
+        } catch (e: any) { Alert.alert("Not deleted", e.message); } finally { setBusy(false); }
+      } },
+    ]);
 
   const load = useCallback(async () => {
     if (!sort) return;
@@ -105,6 +119,7 @@ export default function LeadsScreen() {
                 <View style={{ marginTop: space(2) }}>
                   <Select label={busy ? "Moving…" : `Give ${picked.size} lead${picked.size === 1 ? "" : "s"} to`} value={null} placeholder="Pick a person" onChange={reassign}
                     options={meta.team.map((u) => ({ value: u.id, label: u.name }))} />
+                  {isFounder(me) ? <Button compact kind="danger" icon="trash-outline" title={`Delete ${picked.size} selected`} disabled={busy} onPress={remove} style={{ alignSelf: "flex-start" }} /> : null}
                 </View>
               ) : null}
             </View>

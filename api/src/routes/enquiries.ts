@@ -2,7 +2,8 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { prisma, type Prisma } from "../db.js";
 import { ctxOf } from "../app.js";
-import { atLeast, enquiryScope, loadEnquiryForUser, RANK, requirePermission } from "../lib/access.js";
+import { atLeast, enquiryScope, isFounder, loadEnquiryForUser, RANK, requirePermission } from "../lib/access.js";
+import { audit } from "../lib/audit.js";
 import { badRequest, forbidden, notFound } from "../lib/errors.js";
 import {
   intakeEnquiry, moveStage, refreshEnquiry, logActivity, createTask, cancelOpenTasks, queueAdEvents, assignLeads,
@@ -453,6 +454,50 @@ export async function enquiryRoutes(app: FastifyInstance) {
     await logActivity(conv.enquiryId, ctx.user.id, "conversion", "Conversion approved");
     await completeEnrolment(conv.enquiryId, ctx.user.id);
     return { ok: true };
+  });
+
+  // ---- founder: delete test or wrong leads (kept in the database, left out everywhere; can be brought back) ----
+  const founderOnly = (ctx: { user: Parameters<typeof isFounder>[0] }) => {
+    if (!isFounder(ctx.user)) throw forbidden("Only the founder can delete leads");
+  };
+  app.post("/enquiries/delete", async (req) => {
+    const ctx = await ctxOf(req);
+    founderOnly(ctx);
+    const b = z.object({ enquiryIds: z.array(z.string().uuid()).min(1).max(500) }).parse(req.body);
+    const leads = await prisma.enquiry.findMany({
+      where: { id: { in: b.enquiryIds }, organizationId: ctx.orgId, deletedAt: null },
+      select: { id: true, contact: { select: { name: true, phone: true } } },
+    });
+    const ids = leads.map((l) => l.id);
+    const now = new Date();
+    await prisma.enquiry.updateMany({ where: { id: { in: ids } }, data: { deletedAt: now } });
+    await prisma.notification.updateMany({ where: { enquiryId: { in: ids }, readAt: null }, data: { readAt: now } });
+    await audit(req, {
+      action: "leads_deleted", entity: "enquiry", entityId: ids.length === 1 ? ids[0] : undefined,
+      summary: `${ids.length} lead${ids.length === 1 ? "" : "s"} deleted: ${leads.slice(0, 10).map((l) => l.contact.name).join(", ")}${ids.length > 10 ? "…" : ""}`,
+      detail: { leads: leads.map((l) => ({ id: l.id, name: l.contact.name, phone: l.contact.phone })) },
+    });
+    return { deleted: ids.length };
+  });
+
+  /** Leads the founder deleted (newest first), to bring one back if it was deleted by mistake. */
+  app.get("/enquiries/deleted", async (req) => {
+    const ctx = await ctxOf(req);
+    founderOnly(ctx);
+    return prisma.enquiry.findMany({
+      where: { organizationId: ctx.orgId, deletedAt: { not: null }, archivedAt: null },
+      select: { id: true, deletedAt: true, createdAt: true, stage: true, source: true, contact: { select: { name: true, phone: true } }, course: { select: { name: true } }, owner: { select: { name: true } } },
+      orderBy: { deletedAt: "desc" }, take: 200,
+    });
+  });
+
+  app.post("/enquiries/restore", async (req) => {
+    const ctx = await ctxOf(req);
+    founderOnly(ctx);
+    const b = z.object({ enquiryIds: z.array(z.string().uuid()).min(1).max(500) }).parse(req.body);
+    const r = await prisma.enquiry.updateMany({ where: { id: { in: b.enquiryIds }, organizationId: ctx.orgId, deletedAt: { not: null }, archivedAt: null }, data: { deletedAt: null } });
+    await audit(req, { action: "leads_restored", entity: "enquiry", entityId: b.enquiryIds.length === 1 ? b.enquiryIds[0] : undefined, summary: `${r.count} deleted lead${r.count === 1 ? "" : "s"} brought back`, detail: { enquiryIds: b.enquiryIds } });
+    return { restored: r.count };
   });
 
   app.get("/conversions/pending", async (req) => {
