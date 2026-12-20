@@ -49,10 +49,11 @@ export default function TeamScreen() {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
   useEffect(() => { const t = setInterval(() => void load(), 60_000); return () => clearInterval(t); }, [load]);
 
-  const members = [...(data?.members ?? [])].sort((a: any, b: any) =>
+  const mine = (data?.members ?? []).filter((m: any) => m.me);
+  const members = [...mine, ...[...(data?.members ?? [])].filter((m: any) => !m.me).sort((a: any, b: any) =>
     sort === "inactive" ? Number(a.activeNow) - Number(b.activeNow) || b.stats.inactiveMinutes - a.stats.inactiveMinutes
       : sort === "calls" ? b.stats.calls - a.stats.calls
-        : sort === "overdue" ? b.stats.overdue - a.stats.overdue : a.name.localeCompare(b.name));
+        : sort === "overdue" ? b.stats.overdue - a.stats.overdue : a.name.localeCompare(b.name))];
 
   return (
     <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: space(4), paddingBottom: space(10) }}
@@ -73,7 +74,7 @@ export default function TeamScreen() {
           <Card key={m.id} onPress={() => nav.navigate("Member", { id: m.id, name: m.name })}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: "700", fontSize: 16, color: colors.text }}>{m.name}</Text>
+                <Text style={{ fontWeight: "700", fontSize: 16, color: colors.text }}>{m.name}{m.me ? " (you)" : ""}</Text>
                 <Text style={{ color: colors.textSecondary, fontSize: 13 }}>{ROLE[m.role] ?? m.role} · {m.hoursToday}</Text>
               </View>
               <Badge label={st.label} tone={st.tone} />

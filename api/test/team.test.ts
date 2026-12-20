@@ -44,8 +44,8 @@ test("hierarchy: a counsellor sees only their own leads; the manager sees the te
   assert.equal((await call(LEAD, "GET", `/enquiries/${id}`)).statusCode, 200);
   assert.equal((await call(MGR, "GET", `/enquiries/${id}`)).statusCode, 200);
   assert.equal((await call(CSO, "GET", `/enquiries/${id}`)).statusCode, 200);
-  const team = (await call(EXEC, "GET", "/team")).statusCode;
-  assert.equal(team, 403, "counsellors have no team view");
+  const team = (await call(EXEC, "GET", "/team")).json();
+  assert.deepEqual(team.members.map((m: any) => m.id), [S[EXEC].userId], "counsellors see only themselves, no team");
 });
 
 test("team view shows each junior's calls, WhatsApp, follow-ups, visits and demos", async () => {
@@ -156,4 +156,23 @@ test("inactivity report downloads through a short-lived browser link", async () 
   // a team lead sees the report in the app but needs the founder's permission to download it
   assert.equal((await call(LEAD, "GET", "/reports/inactivity?days=7")).statusCode, 200);
   assert.equal((await call(LEAD, "POST", "/reports/inactivity/link", {})).statusCode, 403);
+});
+
+test("everyone sees their own report: first in the team list for managers, and on its own for counsellors", async () => {
+  const f = (await call(FOUNDER, "GET", "/team")).json();
+  assert.equal(f.members[0].id, S[FOUNDER].userId, "the founder is in their own team list");
+  assert.equal(f.members[0].me, true);
+  assert.ok(f.members.length > 1, "and still sees everyone else");
+  const e = await call(EXEC, "GET", "/team");
+  assert.equal(e.statusCode, 200, e.body);
+  assert.deepEqual(e.json().members.map((m: any) => m.id), [S[EXEC].userId], "a counsellor sees only themself");
+  assert.equal((await call(EXEC, "GET", `/team/${S[EXEC].userId}`)).statusCode, 200, "a counsellor opens their own report");
+  assert.equal((await call(EXEC, "GET", `/team/${S[EXEC2].userId}`)).statusCode, 403, "but not a colleague's");
+  const lead = (await call(FOUNDER, "POST", "/enquiries", { name: "Founder Call", phone: `92${String(Date.now()).slice(-8)}`, source: "phone" })).json();
+  const logged = await call(FOUNDER, "POST", `/enquiries/${lead.id}/calls`, { outcome: "CONNECTED", durationSeconds: 95, note: "Spoke about the course" });
+  assert.equal(logged.statusCode, 200, logged.body);
+  const mine = (await call(FOUNDER, "GET", "/team")).json().members[0];
+  assert.ok(mine.stats.calls >= 1, "the founder's own call counts in their row");
+  const calls = (await call(FOUNDER, "GET", "/reports/calls?days=1")).json();
+  assert.ok(JSON.stringify(calls).includes(S[FOUNDER].userId), "the founder is in the calls report too");
 });

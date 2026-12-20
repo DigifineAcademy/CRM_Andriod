@@ -62,15 +62,20 @@ export async function teamRoutes(app: FastifyInstance) {
   /** Everyone the user can see, with activity numbers for the range. */
   app.get("/team", async (req) => {
     const ctx = await ctxOf(req);
-    requireTeamView(ctx);
     const { start, end } = resolveRange(rangeQuery.parse(req.query), 1);
-    const members = (await visibleMembers(ctx)).filter((m) => m.active && m.id !== ctx.user.id);
+    // everyone sees their own numbers first; leads, managers and admins also see the people under them
+    const others = seesOthers(ctx.user) ? (await visibleMembers(ctx)).filter((m) => m.active && m.id !== ctx.user.id) : [];
+    const self = await prisma.user.findUniqueOrThrow({
+      where: { id: ctx.user.id },
+      select: { id: true, name: true, role: true, managerId: true, active: true, lastActiveAt: true, workStart: true, workEnd: true },
+    });
+    const members = [self, ...others];
     const now = Date.now();
     const rows = await Promise.all(members.map(async (m) => {
       const win = await workingWindow(m, new Date());
       const working = !!win && now >= win.start.getTime() && now <= win.end.getTime();
       return {
-        id: m.id, name: m.name, role: m.role, managerId: m.managerId, lastActiveAt: m.lastActiveAt,
+        id: m.id, name: m.name, role: m.role, managerId: m.managerId, lastActiveAt: m.lastActiveAt, me: m.id === ctx.user.id,
         activeNow: !!m.lastActiveAt && now - m.lastActiveAt.getTime() < ACTIVE_WINDOW_MS,
         workingNow: working, hoursToday: win ? `${formatHm(win.start)}–${formatHm(win.end)}` : "Off today",
         stats: await memberStats(ctx.orgId, m.id, start, end),
@@ -82,9 +87,8 @@ export async function teamRoutes(app: FastifyInstance) {
   /** One person's numbers, open steps and upcoming visits/demos. */
   app.get("/team/:id", async (req) => {
     const ctx = await ctxOf(req);
-    requireTeamView(ctx);
     const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
-    await assertCanSeeUser(ctx, id);
+    if (id !== ctx.user.id) { requireTeamView(ctx); await assertCanSeeUser(ctx, id); } // anyone may open their own report
     const { start, end } = resolveRange(rangeQuery.parse(req.query), 1);
     const u = await prisma.user.findUniqueOrThrow({
       where: { id }, select: { id: true, name: true, role: true, email: true, phone: true, lastActiveAt: true, workStart: true, workEnd: true, managerId: true },

@@ -384,7 +384,8 @@ export async function callRoutes(app: FastifyInstance) {
     const from = q.from ?? istYmd(addDays(istStart(to), -((q.days ?? 7) - 1)));
     const ids = seesOthers(ctx.user) ? await visibleUserIds(ctx) : [ctx.user.id];
     const people = await prisma.user.findMany({
-      where: { deletedAt: null, organizations: { some: { organizationId: ctx.orgId } }, ...(ids ? { id: { in: ids } } : {}) },
+      // the people this user can see in the organization, and always the user themself
+      where: { deletedAt: null, OR: [{ id: ctx.user.id }, { organizations: { some: { organizationId: ctx.orgId } }, ...(ids ? { id: { in: ids } } : {}) }] },
       select: { id: true, name: true },
     });
     const pid = people.map((p) => p.id);

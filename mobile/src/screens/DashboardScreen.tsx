@@ -54,6 +54,7 @@ export default function DashboardScreen() {
               onPress={seesOthers(me) ? () => nav.navigate("Team") : undefined} />
           </View>
 
+          {me ? <Button kind="secondary" compact icon="person-outline" title="My report: my calls, follow-ups and visits" style={{ marginTop: space(3) }} onPress={() => nav.navigate("Member", { id: me.id, name: "My report" })} /> : null}
           <Button kind="secondary" compact icon="call-outline" title="Calls report: call lists and calls per day" style={{ marginTop: space(3) }} onPress={() => nav.navigate("CallsReport")} />
           {seesOthers(me) ? (
             <Button kind="secondary" compact icon="people-outline" title="Audience report: who visits and who enrols" style={{ marginTop: space(3) }} onPress={() => nav.navigate("Audience")} />
