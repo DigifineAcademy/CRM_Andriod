@@ -41,6 +41,18 @@ const tomorrowAt = (h: number) => { const d = new Date(); d.setDate(d.getDate() 
 
 const NEXT_TYPES = ["CALLBACK", "FEE_DISCUSSION", "SEND_DETAILS", "OTHER"] as const;
 
+/** Who makes this one call: the lead's owner as usual, or a colleague covering it. The lead itself stays with its owner. */
+export function WhoCalls({ value, onChange, label = "Who makes this call" }: { value: string; onChange: (id: string) => void; label?: string }) {
+  const { meta } = useSession();
+  return (
+    <>
+      <Select label={label} value={value} onChange={onChange}
+        options={[{ value: "", label: "The lead's owner (as usual)" }, ...(meta?.team ?? []).map((u) => ({ value: u.id, label: u.name }))]} />
+      {value ? <Text style={{ color: colors.textSecondary, marginTop: -space(2), marginBottom: space(3) }}>Only this call goes to them; the lead stays with its owner.</Text> : null}
+    </>
+  );
+}
+
 // ---------------------------------------------------------------------------------------
 export function LogCallScreen() {
   const { id } = useRoute<any>().params;
@@ -68,12 +80,13 @@ export function LogCallScreen() {
   const [note, setNote] = useState("");
   const [nextType, setNextType] = useState<string | null>("CALLBACK");
   const [nextAt, setNextAt] = useState<Date | null>(tomorrowAt(11));
+  const [nextBy, setNextBy] = useState("");
   const connected = outcome === "CONNECTED";
   return (
     <Form saveLabel="Save call" disabled={connected && !note.trim()}
       onSave={() => api.post(`/enquiries/${id}/calls`, {
         outcome, note: note.trim() || undefined,
-        next: connected && nextType && nextAt ? { type: nextType, dueAt: nextAt.toISOString() } : undefined,
+        next: connected && nextType && nextAt ? { type: nextType, dueAt: nextAt.toISOString(), assigneeId: nextBy || undefined } : undefined,
         ...(phoneCall ? { durationSeconds: phoneCall.seconds, durationSource: "phone", startedAt: new Date(phoneCall.startedAt).toISOString() }
           : typedSeconds != null && Number.isFinite(typedSeconds) && typedSeconds >= 0 ? { durationSeconds: typedSeconds, durationSource: "typed" } : {}),
       })}>
@@ -104,6 +117,7 @@ export function LogCallScreen() {
           <Text style={lbl}>Next step</Text>
           <Chips value={nextType} onChange={setNextType} options={NEXT_TYPES.map((t) => ({ value: t, label: TASK_LABEL[t] }))} />
           <DateTimeField label="When" value={nextAt} onChange={setNextAt} />
+          <WhoCalls value={nextBy} onChange={setNextBy} />
           <Text style={{ color: colors.textSecondary, marginBottom: space(3) }}>To book a visit or demo, save this call and use Book visit / Book demo on the lead.</Text>
         </>
       ) : (
@@ -119,12 +133,14 @@ export function AddTaskScreen() {
   const [type, setType] = useState<string>("CALLBACK");
   const [at, setAt] = useState<Date | null>(inHours(2));
   const [title, setTitle] = useState("");
+  const [by, setBy] = useState("");
   return (
-    <Form disabled={!at} onSave={() => api.post(`/enquiries/${id}/tasks`, { type, dueAt: at!.toISOString(), title: title.trim() || undefined })}>
+    <Form disabled={!at} onSave={() => api.post(`/enquiries/${id}/tasks`, { type, dueAt: at!.toISOString(), title: title.trim() || undefined, assigneeId: by || undefined })}>
       <Text style={lbl}>Type</Text>
       <Chips value={type} onChange={setType} options={NEXT_TYPES.map((t) => ({ value: t, label: TASK_LABEL[t] }))} />
       <DateTimeField label="When" value={at} onChange={setAt} />
       <Field label="Title (optional)" value={title} onChangeText={setTitle} placeholder={TASK_LABEL[type]} />
+      <WhoCalls value={by} onChange={setBy} />
     </Form>
   );
 }

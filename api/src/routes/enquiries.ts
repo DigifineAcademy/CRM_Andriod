@@ -16,6 +16,7 @@ import { resolveRange } from "../lib/range.js";
 import { completeEnrolment, createConversion } from "../lib/enrolment.js";
 import { money } from "../lib/emi.js";
 import { markCalled } from "./calls.js";
+import { stepHandedOver, stepTaker } from "../lib/handover.js";
 
 const id = z.string().uuid();
 const optStr = z.string().trim().max(500).optional().nullable();
@@ -128,7 +129,7 @@ export async function enquiryRoutes(app: FastifyInstance) {
         activities: { orderBy: { createdAt: "desc" }, take: 100 },
         detailsShared: true,
         sessions: { orderBy: { scheduledAt: "desc" }, include: { branch: { select: { name: true } } } },
-        tasks: { where: { status: "OPEN" }, orderBy: { dueAt: "asc" } },
+        tasks: { where: { status: "OPEN" }, orderBy: { dueAt: "asc" }, include: { assignee: { select: { id: true, name: true } } } },
         conversion: { include: { installments: { orderBy: { dueDate: "asc" }, include: { changes: { orderBy: { createdAt: "asc" } } } } } },
       },
     });
@@ -219,7 +220,7 @@ export async function enquiryRoutes(app: FastifyInstance) {
     const b = z.object({
       outcome: z.enum(["CONNECTED", "NO_ANSWER", "BUSY", "SWITCHED_OFF", "WRONG_NUMBER"]),
       note: z.string().trim().max(4000).optional(),
-      next: z.object({ type: z.enum(TASK_TYPES), dueAt: z.coerce.date() }).optional(),
+      next: z.object({ type: z.enum(TASK_TYPES), dueAt: z.coerce.date(), assigneeId: z.string().uuid().nullish() }).optional(),
       // how long the call lasted: read from the Android call log, or typed in
       durationSeconds: z.number().int().min(0).max(36_000).optional().nullable(),
       durationSource: z.enum(["phone", "typed"]).optional().nullable(),
@@ -251,7 +252,11 @@ export async function enquiryRoutes(app: FastifyInstance) {
       where: { enquiryId: eid, status: "OPEN", type: { in: ["FIRST_CALL", "CALLBACK", "NO_SHOW_RECOVERY", "DECISION_CALL"] }, dueAt: { lte: addMinutes(now, 120) } },
       data: { status: "DONE", outcome: b.outcome, completedAt: now },
     });
-    if (b.next) await createTask(e, b.next.type, b.next.dueAt, { createdBy: ctx.user.id });
+    if (b.next) {
+      const by = b.next.assigneeId ? await stepTaker(ctx, b.next.assigneeId) : null;
+      const t = await createTask(e, b.next.type, b.next.dueAt, { createdBy: ctx.user.id, assigneeId: by?.id });
+      if (t && by) await stepHandedOver(ctx, t, e.ownerId);
+    }
     else if (b.outcome !== "CONNECTED" && b.outcome !== "WRONG_NUMBER" && isOpen(e.stage)) {
       await createTask(e, "CALLBACK", addMinutes(now, 120), { title: "Try calling again", templateKey: "intro" });
     }
@@ -276,8 +281,13 @@ export async function enquiryRoutes(app: FastifyInstance) {
     const { id: eid } = z.object({ id }).parse(req.params);
     const e = await loadEnquiryForUser(ctx, eid);
     if (!isOpen(e.stage)) throw badRequest("CLOSED", "This enquiry is closed");
-    const b = z.object({ type: z.enum(TASK_TYPES), dueAt: z.coerce.date(), title: z.string().trim().max(200).optional(), templateKey: z.string().optional() }).parse(req.body);
-    const task = await createTask(e, b.type, b.dueAt, { title: b.title, templateKey: b.templateKey, createdBy: ctx.user.id });
+    const b = z.object({
+      type: z.enum(TASK_TYPES), dueAt: z.coerce.date(), title: z.string().trim().max(200).optional(), templateKey: z.string().optional(),
+      assigneeId: z.string().uuid().nullish(), // someone else makes this call; the lead stays with its owner
+    }).parse(req.body);
+    const by = b.assigneeId ? await stepTaker(ctx, b.assigneeId) : null;
+    const task = await createTask(e, b.type, b.dueAt, { title: b.title, templateKey: b.templateKey, createdBy: ctx.user.id, assigneeId: by?.id });
+    if (task && by) await stepHandedOver(ctx, task, e.ownerId);
     if (b.type === "CALLBACK" || b.type === "FEE_DISCUSSION") {
       await prisma.enquiry.update({ where: { id: eid }, data: { subStatus: "NEEDS_FOLLOW_UP" } });
     }

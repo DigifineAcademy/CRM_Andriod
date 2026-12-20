@@ -3,14 +3,15 @@ import { z } from "zod";
 import { prisma, type Prisma } from "../db.js";
 import { ctxOf } from "../app.js";
 import { atLeast, seesOthers, visibleUserIds } from "../lib/access.js";
-import { forbidden, notFound } from "../lib/errors.js";
+import { badRequest, forbidden, notFound } from "../lib/errors.js";
+import { stepHandedOver, stepTaker } from "../lib/handover.js";
 import { refreshEnquiry, logActivity } from "../lib/enquiry-service.js";
 import { endOfIstDay, startOfIstDay } from "../lib/time.js";
 
 const taskInclude = {
   enquiry: {
     select: {
-      id: true, stage: true, temperature: true, score: true, scoreReason: true, source: true,
+      id: true, ownerId: true, stage: true, temperature: true, score: true, scoreReason: true, source: true,
       contact: { select: { name: true, phone: true } }, course: { select: { name: true } }, owner: { select: { name: true } },
     },
   },
@@ -86,10 +87,21 @@ export async function workRoutes(app: FastifyInstance) {
   app.patch("/tasks/:id", async (req) => {
     const ctx = await ctxOf(req);
     const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
-    const b = z.object({ status: z.enum(["DONE", "CANCELLED"]).optional(), outcome: z.string().max(500).optional(), dueAt: z.coerce.date().optional() }).parse(req.body);
-    const task = await prisma.task.findFirst({ where: { id, enquiry: { organizationId: ctx.orgId } } });
+    const b = z.object({
+      status: z.enum(["DONE", "CANCELLED"]).optional(), outcome: z.string().max(500).optional(), dueAt: z.coerce.date().optional(),
+      assigneeId: z.string().uuid().optional(), // hand just this call to someone else; the lead keeps its owner
+    }).parse(req.body);
+    const task = await prisma.task.findFirst({ where: { id, enquiry: { organizationId: ctx.orgId } }, include: { enquiry: { select: { ownerId: true } } } });
     if (!task) throw notFound("Task");
-    if (task.assigneeId !== ctx.user.id && !atLeast(ctx.user, "SALES_LEAD")) throw forbidden();
+    if (task.assigneeId !== ctx.user.id && task.enquiry.ownerId !== ctx.user.id && !atLeast(ctx.user, "SALES_LEAD")) throw forbidden();
+    if (b.assigneeId) {
+      if (task.status !== "OPEN") throw badRequest("CLOSED", "This step is already done");
+      const to = await stepTaker(ctx, b.assigneeId);
+      if (to.id === task.assigneeId) return { ok: true };
+      const moved = await prisma.task.update({ where: { id }, data: { assigneeId: to.id, ...(b.dueAt ? { dueAt: b.dueAt } : {}) } });
+      await stepHandedOver(ctx, moved, task.enquiry.ownerId);
+      return { ok: true };
+    }
     await prisma.task.update({
       where: { id },
       data: { status: b.status, outcome: b.outcome, dueAt: b.dueAt, completedAt: b.status ? new Date() : undefined },

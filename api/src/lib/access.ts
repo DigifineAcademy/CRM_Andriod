@@ -86,7 +86,8 @@ export const seesOthers = (u: AuthUser) => u.accessLevel !== "SELF";
  * Prisma filter limiting enquiries to what this user may see in this organization:
  * - leads owned by the people their access level covers;
  * - unassigned (new) leads only for the founder and people with "assign leads";
- * - any lead on one of their own call lists, while it is there.
+ * - any lead on one of their own call lists, while it is there;
+ * - any lead with a step (a call) handed to them, while that step is open.
  */
 export async function enquiryScope(ctx: Ctx): Promise<Prisma.EnquiryWhereInput> {
   const base = { organizationId: ctx.orgId, deletedAt: null };
@@ -101,6 +102,8 @@ export async function enquiryScope(ctx: Ctx): Promise<Prisma.EnquiryWhereInput> 
         owned,
         ...(assigner ? [{ ownerId: null }] : []),
         { callListItems: { some: { status: { not: "moved" }, callList: { assigneeId: ctx.user.id, cancelledAt: null } } } },
+        // a call handed to them on someone else's lead, until it is done
+        { tasks: { some: { assigneeId: ctx.user.id, status: "OPEN" } } },
       ],
     }],
   };

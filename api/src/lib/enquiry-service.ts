@@ -93,12 +93,14 @@ const TASK_TITLES: Record<TaskType, string> = {
 
 export async function createTask(
   enquiry: Pick<Enquiry, "id" | "ownerId">, type: TaskType, dueAt: Date,
-  opts: { title?: string; templateKey?: string; createdBy?: string } = {},
+  opts: { title?: string; templateKey?: string; createdBy?: string; assigneeId?: string | null } = {},
 ) {
-  if (!enquiry.ownerId) return null;
+  // a step goes to the lead's owner unless someone else is named to make this one call; the lead stays with its owner
+  const assigneeId = opts.assigneeId || enquiry.ownerId;
+  if (!assigneeId) return null;
   return prisma.task.create({
     data: {
-      enquiryId: enquiry.id, assigneeId: enquiry.ownerId, type, dueAt,
+      enquiryId: enquiry.id, assigneeId, type, dueAt,
       title: opts.title ?? TASK_TITLES[type], templateKey: opts.templateKey, createdBy: opts.createdBy ?? "rule",
     },
   });

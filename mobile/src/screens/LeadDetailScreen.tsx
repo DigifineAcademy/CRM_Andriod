@@ -92,12 +92,22 @@ export default function LeadDetailScreen() {
         {e.tasks.length ? e.tasks.map((t: any) => (
           <Card key={t.id} style={new Date(t.dueAt) < new Date() ? { borderLeftWidth: 4, borderLeftColor: colors.danger } : undefined}>
             <Text style={{ fontWeight: "700", color: colors.text }}>{t.title}</Text>
-            <Text style={{ color: new Date(t.dueAt) < new Date() ? colors.danger : colors.textSecondary, marginTop: 2 }}>{when(t.dueAt)}</Text>
+            <Text style={{ color: new Date(t.dueAt) < new Date() ? colors.danger : colors.textSecondary, marginTop: 2 }}>
+              {when(t.dueAt)}{t.assignee && t.assignee.id !== e.ownerId ? ` · ${t.assignee.id === me?.id ? "you are" : `${t.assignee.name} is`} making this call` : ""}
+            </Text>
             <View style={{ flexDirection: "row", gap: 8, marginTop: space(2) }}>
               {t.templateKey ? <Button compact kind="whatsapp" icon="logo-whatsapp" title="Send" onPress={() => run(() => openWhatsApp(id, t.templateKey, t.id))} /> : null}
               <Button compact kind="secondary" title="Done" icon="checkmark" onPress={() => run(() => api.patch(`/tasks/${t.id}`, { status: "DONE" }))} />
               <Button compact kind="ghost" title="Cancel" onPress={() => run(() => api.patch(`/tasks/${t.id}`, { status: "CANCELLED" }))} />
             </View>
+            {meta && (t.assigneeId === me?.id || e.ownerId === me?.id || isLeadOrAbove(me)) ? (
+              <View style={{ marginTop: space(2) }}>
+                {/* hand just this call to a colleague; the lead stays with its owner */}
+                <Select label="Give this call to" value={t.assigneeId} placeholder="Choose a colleague"
+                  options={meta.team.map((u) => ({ value: u.id, label: u.id === e.ownerId ? `${u.name} (lead owner)` : u.name }))}
+                  onChange={(assigneeId) => run(() => api.patch(`/tasks/${t.id}`, { assigneeId }))} />
+              </View>
+            ) : null}
           </Card>
         )) : <Card style={{ borderColor: open ? colors.warning : colors.border }}><Text style={{ color: open ? colors.warning : colors.textSecondary }}>{open ? "No next step. Add one so this lead is not forgotten." : "No open steps"}</Text></Card>}
 

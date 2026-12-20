@@ -91,7 +91,8 @@ export default function TodayScreen() {
             <Text style={{ color: t.overdue ? colors.danger : colors.textSecondary, fontWeight: t.overdue ? "700" : "400" }}>
               {t.overdue ? "Overdue · " : ""}{when(t.dueAt)}
             </Text>
-            {scope === "team" && <Text style={{ color: colors.textSecondary }}>· {t.enquiry.owner?.name}</Text>}
+            {scope === "team" ? <Text style={{ color: colors.textSecondary }}>· {t.enquiry.owner?.name}</Text>
+              : t.enquiry.ownerId && t.enquiry.ownerId !== me?.id ? <Text style={{ color: colors.warning, fontWeight: "600" }}>· for {t.enquiry.owner?.name ?? "a colleague"}</Text> : null}
           </View>
           {t.assigneeId === me?.id && (
             <View style={{ flexDirection: "row", gap: 8, marginTop: space(3) }}>
