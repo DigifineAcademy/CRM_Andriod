@@ -41,3 +41,19 @@ export function isWorkingHours(d: Date): boolean {
   const mins = p.h * 60 + p.min;
   return mins >= 600 && mins <= 1170;
 }
+
+/**
+ * When a lead typed in later came in, from the day picked (YYYY-MM-DD, India). Today = this moment;
+ * an earlier day = noon that day. Null for a day that does not exist or has not come yet.
+ */
+export function leadDateTime(ymd: string, now = new Date()): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  if (!m) return null;
+  const at = istTime(+m[1], +m[2] - 1, +m[3], 12), p = istParts(at), t = istParts(now);
+  if (p.y !== +m[1] || p.m !== +m[2] - 1 || p.day !== +m[3] || p.y < 2000) return null;
+  if (p.y === t.y && p.m === t.m && p.day === t.day) return now;
+  return at < now ? at : null;
+}
+
+/** The day of an instant in India, as YYYY-MM-DD. */
+export const istYmd = (d: Date) => new Date(d.getTime() + IST_OFFSET_MIN * 60_000).toISOString().slice(0, 10);

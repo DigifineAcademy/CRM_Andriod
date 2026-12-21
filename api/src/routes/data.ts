@@ -351,7 +351,7 @@ async function commitRow(ctx: Ctx, r: ParsedRow, opts: { duplicates: "skip" | "u
         data: { enquiryId: enq.id, type: r.nextType === "DEMO" ? "DEMO_CLASS" : "CAMPUS_VISIT", mode: r.mode, scheduledAt: r.nextAt, branchId: r.branchId, counsellorId: ownerId },
       });
       // a visit/demo in the future also needs a reminder step for the counsellor
-      await prisma.task.create({ data: { enquiryId: enq.id, assigneeId: ownerId, type: r.nextType === "DEMO" ? "DEMO_REMINDER" : "VISIT_REMINDER", dueAt: new Date(r.nextAt.getTime() - 2 * 3600_000), title: `${r.nextType === "DEMO" ? "Demo" : "Visit"} reminder (imported)`, templateKey: r.nextType === "DEMO" ? "demo_reminder" : "visit_reminder", createdBy: ctx.user.id } });
+      await prisma.task.create({ data: { enquiryId: enq.id, assigneeId: ownerId, type: r.nextType === "DEMO" ? "DEMO_REMINDER" : "VISIT_REMINDER", dueAt: new Date(r.nextAt.getTime() - 2 * 3600_000), title: `${r.nextType === "DEMO" ? "Demo" : "Visit"} reminder (imported)`, templateKey: r.nextType === "DEMO" ? "demo_reminder_today" : "visit_reminder_today", createdBy: ctx.user.id } });
     } else {
       await prisma.task.create({ data: { enquiryId: enq.id, assigneeId: ownerId, type: (r.nextType ?? "CALLBACK") as TaskType, dueAt: r.nextAt, title: "Imported follow-up", createdBy: ctx.user.id } });
     }

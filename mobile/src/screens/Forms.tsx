@@ -331,15 +331,17 @@ export function QuickAddScreen() {
   const [source, setSource] = useState<string>("whatsapp");
   const [referredBy, setReferredBy] = useState("");
   const [note, setNote] = useState("");
+  const [leadDate, setLeadDate] = useState<Date | null>(null); // null = today, even if the app stays open overnight
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const reset = () => { setName(""); setPhone(""); setCourseId(null); setNote(""); setReferredBy(""); };
+  const reset = () => { setName(""); setPhone(""); setCourseId(null); setNote(""); setReferredBy(""); setLeadDate(null); };
   const save = async () => {
     setBusy(true); setError(null);
     try {
       const r = await api.post("/enquiries", {
         name: name.trim(), phone, courseId, branchId, mode, source, note: note.trim() || null,
         referredByPhone: source === "referral" ? referredBy || null : null,
+        leadDate: leadDate ? ymd(leadDate) : null,
       });
       reset();
       nav.navigate("Lead", { id: r.id, duplicateNotice: r.duplicate });
@@ -357,6 +359,7 @@ export function QuickAddScreen() {
         <Field label="Name" value={name} onChangeText={setName} autoCapitalize="words" />
         <Field label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="10-digit mobile" />
         {meta && <Select label="Course" value={courseId} onChange={setCourseId} options={meta.courses.map((c) => ({ value: c.id, label: c.name }))} />}
+        <DateField label="Lead date (the day this lead came in)" value={leadDate ?? new Date()} onChange={setLeadDate} allowFuture={false} />
         <Text style={lbl}>Source</Text>
         <Chips value={source} onChange={setSource} options={ADD_SOURCES.map((s) => ({ value: s, label: SOURCE_LABEL[s] }))} />
         {source === "referral" && <Field label="Referred by (mobile)" value={referredBy} onChangeText={setReferredBy} keyboardType="phone-pad" />}

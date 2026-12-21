@@ -2,7 +2,7 @@ import { prisma, Prisma, Stage, TaskType, AdPlatform, type Enquiry } from "../db
 import { autoAssignLeads, config } from "../config.js";
 import { normalisePhone } from "./phone.js";
 import { computeScore } from "./score.js";
-import { addDays, addMinutes } from "./time.js";
+import { addDays, addMinutes, istYmd } from "./time.js";
 import { badRequest } from "./errors.js";
 import { notify } from "./activity.js";
 
@@ -122,7 +122,7 @@ export async function queueAdEvents(e: Enquiry, eventName: string, valuePaise?: 
   for (const t of targets) {
     await prisma.adConversionEvent.upsert({
       where: { enquiryId_platform_eventName: { enquiryId: e.id, platform: t.platform, eventName } },
-      create: { enquiryId: e.id, platform: t.platform, eventName, eventTime: new Date(), valuePaise, clickId: t.clickId },
+      create: { enquiryId: e.id, platform: t.platform, eventName, eventTime: eventName === "lead" ? e.createdAt : new Date(), valuePaise, clickId: t.clickId },
       update: {},
     });
   }
@@ -176,6 +176,8 @@ export interface IntakeInput {
   fbclid?: string | null; fbp?: string | null; fbc?: string | null; otherClickId?: string | null;
   consentMarketing?: boolean; consentSource?: string | null;
   referredByPhone?: string | null; note?: string | null; ownerId?: string | null;
+  /** When the lead came in, if it is being added later. */
+  cameInAt?: Date | null;
 }
 
 /**
@@ -187,6 +189,8 @@ export async function intakeEnquiry(orgId: string, input: IntakeInput, actorId: 
   const phone = normalisePhone(input.phone);
   if (!phone) throw badRequest("INVALID_PHONE", "Enter a valid 10-digit mobile number");
   const now = new Date();
+  const cameInAt = input.cameInAt ?? now;
+  const late = istYmd(cameInAt) !== istYmd(now) ? ` (lead date ${istYmd(cameInAt).split("-").reverse().join("/")})` : "";
 
   let contact = await prisma.contact.findUnique({ where: { organizationId_phone: { organizationId: orgId, phone } } });
   let referrer = null;
@@ -230,7 +234,7 @@ export async function intakeEnquiry(orgId: string, input: IntakeInput, actorId: 
     orderBy: { createdAt: "desc" },
   });
   if (existing) {
-    await logActivity(existing.id, actorId, "duplicate", `Enquired again via ${input.source}${input.note ? `: ${input.note}` : ""}`);
+    await logActivity(existing.id, actorId, "duplicate", `Enquired again via ${input.source}${late}${input.note ? `: ${input.note}` : ""}`);
     if (!existing.courseId && input.courseId) await prisma.enquiry.update({ where: { id: existing.id }, data: { courseId: input.courseId } });
     return { enquiry: await refreshEnquiry(existing.id), duplicate: true, contact };
   }
@@ -263,10 +267,10 @@ export async function intakeEnquiry(orgId: string, input: IntakeInput, actorId: 
       utmSource: input.utmSource || null, utmMedium: input.utmMedium || null, utmCampaign: input.utmCampaign || null,
 utmTerm: input.utmTerm || null, keyword: input.keyword || null, utmContent: input.utmContent || null, landingPage: input.landingPage || null,
       gclid: input.gclid || null, gbraid: input.gbraid || null, wbraid: input.wbraid || null,
-      fbclid: input.fbclid || null, fbp: input.fbp || null, fbc: input.fbc || null, otherClickId: input.otherClickId || null,
+      fbclid: input.fbclid || null, fbp: input.fbp || null, fbc: input.fbc || null, otherClickId: input.otherClickId || null, createdAt: cameInAt,
     },
   });
-  await logActivity(enquiry.id, actorId, "created", `Enquiry created via ${input.source}`);
+  await logActivity(enquiry.id, actorId, "created", `Enquiry created via ${input.source}${late}`);
   if (ownerId) await logActivity(enquiry.id, actorId, "assignment", "Assigned", null, { ownerId });
   if (input.note?.trim()) {
     await prisma.note.create({ data: { enquiryId: enquiry.id, authorId: actorId ?? ownerId ?? "system", body: input.note.trim() } });

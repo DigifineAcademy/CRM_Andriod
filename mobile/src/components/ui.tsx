@@ -150,16 +150,16 @@ const localYmd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad
 const localHm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 /** Web: the browser's own date / time input, styled like the other fields. */
-function WebInput({ type, value, onChange, min }: { type: "date" | "time" | "datetime-local"; value: string; onChange: (v: string) => void; min?: string }) {
+function WebInput({ type, value, onChange, min, max }: { type: "date" | "time" | "datetime-local"; value: string; onChange: (v: string) => void; min?: string; max?: string }) {
   return React.createElement("input", {
-    type, value, min, onChange: (e: any) => e.target.value && onChange(e.target.value),
+    type, value, min, max, onChange: (e: any) => e.target.value && onChange(e.target.value),
     style: { border: `1px solid ${colors.border}`, borderRadius: 10, padding: "11px 12px", fontSize: 16, color: colors.text, fontFamily: "inherit", backgroundColor: colors.bg, width: "100%", boxSizing: "border-box" },
   });
 }
 
 /** iPhone: a bottom panel with the system wheel picker and a Done button. */
-function IosPicker({ visible, mode, value, minimumDate, onDone, onCancel }: {
-  visible: boolean; mode: "date" | "time" | "datetime"; value: Date; minimumDate?: Date; onDone: (d: Date) => void; onCancel: () => void;
+function IosPicker({ visible, mode, value, minimumDate, maximumDate, onDone, onCancel }: {
+  visible: boolean; mode: "date" | "time" | "datetime"; value: Date; minimumDate?: Date; maximumDate?: Date; onDone: (d: Date) => void; onCancel: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const [temp, setTemp] = useState(value);
@@ -173,7 +173,7 @@ function IosPicker({ visible, mode, value, minimumDate, onDone, onCancel }: {
           <Pressable onPress={onCancel} hitSlop={10}><Text style={{ color: colors.textSecondary, fontSize: 16 }}>Cancel</Text></Pressable>
           <Pressable onPress={() => onDone(temp)} hitSlop={10}><Text style={{ color: colors.navy, fontSize: 16, fontWeight: "700" }}>Done</Text></Pressable>
         </View>
-        <DateTimePicker value={temp} mode={mode} display="spinner" minimumDate={minimumDate} onChange={(_: unknown, d?: Date) => d && setTemp(d)} themeVariant="light" />
+        <DateTimePicker value={temp} mode={mode} display="spinner" minimumDate={minimumDate} maximumDate={maximumDate} onChange={(_: unknown, d?: Date) => d && setTemp(d)} themeVariant="light" />
       </View>
     </Modal>
   );
@@ -207,15 +207,15 @@ export function DateTimeField({ label, value, onChange }: { label: string; value
 }
 
 /** Date only (no time), e.g. a batch start date. */
-export function DateField({ label, value, onChange, allowPast = true, placeholder = "Pick a date" }: {
-  label: string; value: Date | null; onChange: (d: Date) => void; allowPast?: boolean; placeholder?: string;
+export function DateField({ label, value, onChange, allowPast = true, allowFuture = true, placeholder = "Pick a date" }: {
+  label: string; value: Date | null; onChange: (d: Date) => void; allowPast?: boolean; allowFuture?: boolean; placeholder?: string;
 }) {
   const [ios, setIos] = useState(false);
   if (Platform.OS === "web") {
     return (
       <View style={{ marginBottom: space(3) }}>
         {label ? <Text style={s.label}>{label}</Text> : null}
-        <WebInput type="date" value={value ? localYmd(value) : ""} min={allowPast ? undefined : localYmd(new Date())}
+        <WebInput type="date" value={value ? localYmd(value) : ""} min={allowPast ? undefined : localYmd(new Date())} max={allowFuture ? undefined : localYmd(new Date())}
           onChange={(v) => { const [y, m, d] = v.split("-").map(Number); onChange(new Date(y, m - 1, d, 12)); }} />
       </View>
     );
@@ -225,7 +225,7 @@ export function DateField({ label, value, onChange, allowPast = true, placeholde
       {label ? <Text style={s.label}>{label}</Text> : null}
       <Pressable
         onPress={() => Platform.OS === "ios" ? setIos(true) : DateTimePickerAndroid.open({
-          value: value ?? new Date(), mode: "date", minimumDate: allowPast ? undefined : new Date(),
+          value: value ?? new Date(), mode: "date", minimumDate: allowPast ? undefined : new Date(), maximumDate: allowFuture ? undefined : new Date(),
           onChange: (ev, d) => { if (ev.type === "set" && d) onChange(d); },
         })}
         style={[s.input, s.selectRow]}
@@ -235,7 +235,7 @@ export function DateField({ label, value, onChange, allowPast = true, placeholde
         </Text>
         <Ionicons name="calendar-outline" size={18} color={colors.textSecondary} />
       </Pressable>
-      {Platform.OS === "ios" && <IosPicker visible={ios} mode="date" value={value ?? new Date()} minimumDate={allowPast ? undefined : new Date()} onCancel={() => setIos(false)} onDone={(d) => { setIos(false); onChange(d); }} />}
+      {Platform.OS === "ios" && <IosPicker visible={ios} mode="date" value={value ?? new Date()} minimumDate={allowPast ? undefined : new Date()} maximumDate={allowFuture ? undefined : new Date()} onCancel={() => setIos(false)} onDone={(d) => { setIos(false); onChange(d); }} />}
     </View>
   );
 }
