@@ -51,6 +51,8 @@ export default function UsersScreen() {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
   if (!data) return error ? <ErrorBox message={error} /> : <Loading />;
   const names = new Map<string, string>(data.users.map((u: any) => [u.id, u.name]));
+  const orgName = new Map<string, string>(data.organizations.map((o: any) => [o.id, String(o.name).replace(/^Digifine\s+/i, "")]));
+  const orgNames = (ids: string[] = []) => ids.map((id) => orgName.get(id) ?? "?").join(" · ");
   return (
     <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: space(4), paddingBottom: space(12) }}>
       <ErrorBox message={error} />
@@ -62,6 +64,9 @@ export default function UsersScreen() {
             {!u.active ? <Badge label="Inactive" tone="neutral" /> : <Badge label={label(ACCESS_OPTIONS, u.accessLevel).split(" (")[0]} tone={u.accessLevel === "ALL" ? "danger" : "navy"} />}
           </View>
           <Text style={{ color: colors.textSecondary }}>{label(ROLE_OPTIONS, u.role)} · {u.email}</Text>
+          <Text style={{ color: u.accessLevel === "ALL" ? colors.danger : colors.text, fontSize: 13, marginTop: 2 }}>
+            {u.accessLevel === "ALL" ? "Sees every organization" : `Organizations: ${orgNames(u.organizationIds) || "none"}`}
+          </Text>
           {u.active && !u.emailVerified ? <Text style={{ color: colors.warning, fontSize: 13 }}>Email not confirmed yet (no sign-in code entered)</Text> : null}
           {u.managerId ? <Text style={{ color: colors.textSecondary, fontSize: 13 }}>Reports to {names.get(u.managerId) ?? "—"}</Text> : null}
         </Card>
@@ -73,13 +78,14 @@ export default function UsersScreen() {
 export function EditUserScreen() {
   const nav = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const { me } = useSession();
+  const { me, orgId } = useSession();
   const { data, userId } = useRoute<any>().params;
   const existing = userId ? data.users.find((u: any) => u.id === userId) : null;
   const [f, setF] = useState({
     name: existing?.name ?? "", email: existing?.email ?? "", phone: existing?.phone ?? "",
     role: existing?.role ?? "SALES_EXECUTIVE", accessLevel: existing?.accessLevel ?? "SELF",
-    managerId: (existing?.managerId ?? null) as string | null, organizationIds: (existing?.organizationIds ?? data.organizations.map((o: any) => o.id)) as string[],
+    managerId: (existing?.managerId ?? null) as string | null, // a new person starts in the organization open now only; tick others on purpose
+    organizationIds: (existing?.organizationIds ?? (orgId ? [orgId] : [])) as string[],
     active: existing?.active ?? true, password: "",
     permissions: (existing?.permissions ?? defaultPermissions("SALES_EXECUTIVE")) as Record<string, boolean>,
   });
