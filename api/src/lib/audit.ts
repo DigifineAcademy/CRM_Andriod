@@ -47,7 +47,7 @@ const keys = (...k: string[]): Pick => (b) => {
 /** Actions recorded automatically after a successful request: route → [action, entity, what to keep from the request]. */
 const ROUTES: Record<string, [string, string?, Pick?]> = {
   "GET /enquiries/:id": ["lead_viewed", "enquiry"],
-  "POST /enquiries": ["lead_added", "enquiry", keys("name", "courseId", "source")],
+  "POST /enquiries": ["lead_added", "enquiry", keys("name", "courseId", "source", "leadDate")],
   "PATCH /enquiries/:id": ["lead_edited", "enquiry", (b) => (b && typeof b === "object" ? { fields: Object.keys(b) } : undefined)],
   "POST /enquiries/:id/stage": ["stage_changed", "enquiry", keys("stage", "lostReason")],
   "POST /enquiries/:id/assign": ["lead_assigned", "enquiry", keys("ownerId")],

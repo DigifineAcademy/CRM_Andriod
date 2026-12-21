@@ -79,7 +79,7 @@ export async function runJobsOnce(now = new Date()) {
   for (const s of missed) {
     await prisma.session.update({ where: { id: s.id }, data: { status: "NO_SHOW" } });
     await prisma.task.updateMany({ where: { enquiryId: s.enquiryId, status: "OPEN", type: { in: ["VISIT_REMINDER", "DEMO_REMINDER"] } }, data: { status: "CANCELLED", completedAt: now } });
-    await createTask(s.enquiry, "NO_SHOW_RECOVERY", addMinutes(now, 30), { templateKey: "no_show" });
+    await createTask(s.enquiry, "NO_SHOW_RECOVERY", addMinutes(now, 30), { templateKey: s.type === "DEMO_CLASS" ? "missed_demo" : "missed_visit" });
     await logActivity(s.enquiryId, null, "session", "Not checked in: marked no-show");
     await refreshEnquiry(s.enquiryId);
   }

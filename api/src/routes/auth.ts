@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
+import { OLD_MENU, templateMenu } from "../lib/templates.js";
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import { config, loginCodeRequired } from "../config.js";
 import { audit, deviceOf } from "../lib/audit.js";
@@ -202,6 +203,9 @@ export async function authRoutes(app: FastifyInstance) {
       }),
       prisma.template.findMany({ where: { organizationId: ctx.orgId, active: true }, select: { key: true, name: true, body: true, channel: true }, orderBy: { name: "asc" } }),
     ]);
-    return { courses, branches, team, templates, lostReasons: LOST_REASONS, sources: SALES_SOURCES };
+    return {
+      courses, branches, team, templateMenu: templateMenu(templates), lostReasons: LOST_REASONS, sources: SALES_SOURCES,
+      templates: OLD_MENU.map((t) => ({ ...t, body: "" })), // app versions before 0.4.12
+    };
   });
 }

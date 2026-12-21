@@ -17,7 +17,8 @@ export interface Meta {
   courses: { id: string; name: string; group: string }[];
   branches: { id: string; name: string; address?: string | null }[];
   team: { id: string; name: string; role: string; managerId?: string | null; accessLevel?: string }[];
-  templates: { key: string; name: string; body: string }[];
+  /** WhatsApp messages: headings with their messages, and single messages. */
+  templateMenu: { name: string; key?: string; items?: { key: string; name: string }[] }[];
   lostReasons: string[];
   sources: string[];
 }

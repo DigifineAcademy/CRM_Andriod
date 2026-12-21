@@ -5,7 +5,7 @@
  */
 import bcrypt from "bcryptjs";
 import { prisma } from "../src/db.js";
-import { DEFAULT_TEMPLATES } from "../src/lib/templates.js";
+import { CENTRES, DEFAULT_TEMPLATES } from "../src/lib/templates.js";
 import { DEFAULT_ACCESS, defaultPermissions } from "../src/lib/access.js";
 
 const PASSWORD = process.env.SEED_PASSWORD ?? "Digifine@2026";
@@ -55,7 +55,7 @@ async function main() {
     orgIds[o.code] = org.id;
     for (const b of o.branches) {
       const exists = await prisma.branch.findFirst({ where: { organizationId: org.id, name: b } });
-      if (!exists) await prisma.branch.create({ data: { organizationId: org.id, name: b } });
+      if (!exists) await prisma.branch.create({ data: { organizationId: org.id, name: b, ...CENTRES[b] } });
     }
     for (const [name, group] of COURSES) {
       await prisma.course.upsert({
@@ -63,7 +63,7 @@ async function main() {
         create: { organizationId: org.id, name, group }, update: { group },
       });
     }
-    for (const t of DEFAULT_TEMPLATES) {
+    for (const { group: _, ...t } of DEFAULT_TEMPLATES) {
       await prisma.template.upsert({
         where: { organizationId_key: { organizationId: org.id, key: t.key } },
         create: { organizationId: org.id, ...t }, update: {},

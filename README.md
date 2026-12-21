@@ -125,6 +125,13 @@ Alerts reach a phone within about a minute while the app is open and roughly eve
 | Moving leads | Team → a person → Move their leads: open (or all) leads, some courses or lead dates, to one person or split equally (assign-leads switch) |
 | Organizations | People in both organizations come back to the one they used last; notifications open in the right organization |
 
+### Added in 0.4.12: WhatsApp messages and lead date
+
+| Area | Included |
+| --- | --- |
+| WhatsApp messages | 24 messages in the lead's WhatsApp menu, under Centre address (Mumbai, Vashi, Hyderabad), Brochure (all, Full Stack, Data Science, Data Analytics, Graphic Design, Digital Marketing), Not picked up, Visit and Demo, plus intro, fee and start dates, and referral ask. Name, course, centre, date and time are filled in; anything the CRM does not know shows as "[add ...]" for the counsellor to type in WhatsApp. The wording is in `api/src/lib/templates.ts`; a live database gets it from the migration `20261221050000_whatsapp_messages` |
+| Lead date | Add lead has a Lead date: today unless you pick an earlier day. The lead then counts on that day in lists, reports and call lists. The first call is still due now. The date shows on the lead, and the timeline says the lead was added later |
+
 **Email setup (once):** create `crm@adbizit.com` in Google Workspace, turn on 2-Step Verification for it, create an App Password, then add to `api/.env`:
 
 ```

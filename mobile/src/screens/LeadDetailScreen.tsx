@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { Alert } from "../lib/dialog";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
@@ -24,6 +24,8 @@ export default function LeadDetailScreen() {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<"notes" | "activity">("notes");
   const [showTemplates, setShowTemplates] = useState(false);
+  const [group, setGroup] = useState<string | null>(null); // the open heading in the WhatsApp menu
+  const { height } = useWindowDimensions();
 
   const load = useCallback(async () => {
     try { setError(null); setE(await api.get(`/enquiries/${id}`)); } catch (err: any) { setError(err.message); }
@@ -39,6 +41,7 @@ export default function LeadDetailScreen() {
   const shared = new Set(e.detailsShared.map((d: any) => d.item));
   const mine = e.ownerId === me?.id;
   const logCall = () => nav.navigate("LogCall", { id });
+  const send = (key: string | null) => { setShowTemplates(false); void run(() => openWhatsApp(id, key)); };
   const name = (uid?: string | null) => (uid && e.userNames[uid]) || "System";
 
   return (
@@ -68,6 +71,7 @@ export default function LeadDetailScreen() {
             {/* <Row k="Source" v={`${SOURCE_LABEL[e.source] ?? e.source}${e.campaign ? ` · ${e.campaign}` : ""}`} /> */}
             {/* <Row k="Owner" v={e.owner?.name ?? "Unassigned"} /> */}
             <Row k="Source" v={`${SOURCE_LABEL[e.source] ?? e.source}${e.campaign ? ` · ${e.campaign}` : ""}`} />
+            <Row k="Lead date" v={new Date(e.createdAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", year: "numeric" })} />
             <Row k="Keyword" v={e.keyword || "Not available"} />
             <Row k="Landing Page" v={e.landingPage || "Not available"} />
             <Row k="Owner" v={e.owner?.name ?? "Unassigned"} />
@@ -330,20 +334,26 @@ export default function LeadDetailScreen() {
       {true && (
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border, padding: space(3), paddingBottom: space(3) + insets.bottom }}>
           {showTemplates && meta ? (
-            <View style={{ marginBottom: space(2) }}>
-              {meta.templates.map((t) => (
-                <Pressable key={t.key} onPress={() => { setShowTemplates(false); void run(() => openWhatsApp(id, t.key)); }} style={{ paddingVertical: 10 }}>
-                  <Text style={{ fontSize: 16, color: colors.text }}>{t.name}</Text>
-                </Pressable>
-              ))}
-              <Pressable onPress={() => { setShowTemplates(false); void run(() => openWhatsApp(id, null)); }} style={{ paddingVertical: 10 }}>
-                <Text style={{ fontSize: 16, color: colors.textSecondary }}>Blank message</Text>
-              </Pressable>
-            </View>
+            <ScrollView style={{ marginBottom: space(2), maxHeight: height * 0.55 }}>
+              {group ? (
+                <>
+                  <Pressable accessibilityRole="button" onPress={() => setGroup(null)} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10 }}>
+                    <Ionicons name="chevron-back" size={18} color={colors.navy} />
+                    <Text style={{ fontSize: 16, fontWeight: "700", color: colors.navy }}>{group}</Text>
+                  </Pressable>
+                  {meta.templateMenu.find((g) => g.items && g.name === group)?.items?.map((t) => <MenuRow key={t.key} label={t.name} onPress={() => send(t.key)} />)}
+                </>
+              ) : (
+                <>
+                  {meta.templateMenu.map((m) => <MenuRow key={m.key ?? m.name} label={m.name} more={!!m.items} onPress={() => (m.items ? setGroup(m.name) : send(m.key!))} />)}
+                  <MenuRow label="Blank message" muted onPress={() => send(null)} />
+                </>
+              )}
+            </ScrollView>
           ) : null}
           <View style={{ flexDirection: "row", gap: 8 }}>
             <Button title="Call" icon="call" style={{ flex: 1 }} onPress={() => startCall(id, e.contact.phone, () => logCall())} />
-            <Button title="WhatsApp" icon="logo-whatsapp" kind="whatsapp" style={{ flex: 1 }} onPress={() => setShowTemplates((v) => !v)} />
+            <Button title="WhatsApp" icon="logo-whatsapp" kind="whatsapp" style={{ flex: 1 }} onPress={() => { setGroup(null); setShowTemplates((v) => !v); }} />
             <Button title="Log" icon="create-outline" kind="secondary" onPress={logCall} />
           </View>
         </View>
@@ -385,6 +395,16 @@ function paymentText(c: any) {
   if (c.paymentMode === "NOT_DECIDED") return "Not decided yet";
   const n = c.emiCount ?? Number(String(c.paymentMode).replace("EMI_", ""));
   return `${n} month${n === 1 ? "" : "s"} EMI${c.emiType ? ` · ${c.emiType === "IN_HOUSE" ? "in-house" : "finance partner"}` : ""}`;
+}
+
+/** One line of the WhatsApp menu; `more` = opens a list of messages. */
+function MenuRow({ label, onPress, more, muted }: { label: string; onPress: () => void; more?: boolean; muted?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 10 }}>
+      <Text style={{ flex: 1, fontSize: 16, color: muted ? colors.textSecondary : colors.text }}>{label}</Text>
+      {more ? <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} /> : null}
+    </Pressable>
+  );
 }
 
 function Row({ k, v }: { k: string; v: string }) {

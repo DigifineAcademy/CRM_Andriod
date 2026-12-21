@@ -9,8 +9,8 @@ import {
   intakeEnquiry, moveStage, refreshEnquiry, logActivity, createTask, cancelOpenTasks, queueAdEvents, assignLeads,
   stageRank, isOpen, SALES_SOURCES,
 } from "../lib/enquiry-service.js";
-import { render, waLink, formatIst } from "../lib/templates.js";
-import { addDays, addMinutes, nextWorkingDayAt } from "../lib/time.js";
+import { currentKey, relativeDay, render, sessionFields, waLink, formatIst } from "../lib/templates.js";
+import { addDays, addMinutes, leadDateTime, nextWorkingDayAt } from "../lib/time.js";
 import { normalisePhone } from "../lib/phone.js";
 import { managersOf, notify } from "../lib/activity.js";
 import { resolveRange } from "../lib/range.js";
@@ -108,11 +108,14 @@ export async function enquiryRoutes(app: FastifyInstance) {
       mode: z.enum(["OFFLINE", "ONLINE", "HYBRID"]).optional(), preferredStart: optStr,
       source: z.enum(SALES_SOURCES).default("manual"), campaign: optStr, note: z.string().trim().max(4000).optional().nullable(),
       referredByPhone: optStr, assignToMe: z.boolean().default(true), ownerId: id.optional().nullable(),
+      leadDate: z.string().optional().nullable(), // YYYY-MM-DD (India): the day the lead came in, when it is added later
     }).parse(req.body);
+    const cameInAt = b.leadDate ? leadDateTime(b.leadDate) : null;
+    if (b.leadDate && !cameInAt) throw badRequest("LEAD_DATE", "Pick a lead date that is today or earlier");
     let ownerId: string | null = null;
     if (b.ownerId && ctx.user.perms.canAssignLeads) ownerId = b.ownerId;
     else if (b.assignToMe && ["SALES_EXECUTIVE", "SALES_INTERN", "SALES_LEAD"].includes(ctx.user.role)) ownerId = ctx.user.id;
-    const res = await intakeEnquiry(ctx.orgId, { ...b, email: b.email || null, ownerId }, ctx.user.id);
+    const res = await intakeEnquiry(ctx.orgId, { ...b, email: b.email || null, ownerId, cameInAt }, ctx.user.id);
     reply.status(res.duplicate ? 200 : 201);
     return { id: res.enquiry.id, duplicate: res.duplicate, ownerId: res.enquiry.ownerId };
   });
@@ -259,7 +262,7 @@ export async function enquiryRoutes(app: FastifyInstance) {
       if (t && by) await stepHandedOver(ctx, t, e.ownerId);
     }
     else if (b.outcome !== "CONNECTED" && b.outcome !== "WRONG_NUMBER" && isOpen(e.stage)) {
-      await createTask(e, "CALLBACK", addMinutes(now, 120), { title: "Try calling again", templateKey: "intro" });
+      await createTask(e, "CALLBACK", addMinutes(now, 120), { title: "Try calling again", templateKey: e.contactedAt ? "no_answer_followup" : "no_answer_first" });
     }
     return refreshEnquiry(eid);
   });
@@ -347,7 +350,7 @@ export async function enquiryRoutes(app: FastifyInstance) {
     const dayBefore = addDays(b.scheduledAt, -1);
     if (dayBefore.getTime() > Date.now() + 3600_000) await createTask(e, type, dayBefore, { title: `${isDemo ? "Demo" : "Visit"} tomorrow: send reminder`, templateKey: tpl });
     const twoHours = addMinutes(b.scheduledAt, -120);
-    if (twoHours.getTime() > Date.now()) await createTask(e, type, twoHours, { title: `${isDemo ? "Demo" : "Visit"} in 2 hours: send reminder`, templateKey: tpl });
+    if (twoHours.getTime() > Date.now()) await createTask(e, type, twoHours, { title: `${isDemo ? "Demo" : "Visit"} in 2 hours: send reminder`, templateKey: `${tpl}_today` });
     await refreshEnquiry(eid);
     return session;
   });
@@ -373,10 +376,10 @@ export async function enquiryRoutes(app: FastifyInstance) {
       e = await moveStage(e, isDemo ? "DEMO_COMPLETED" : "VISITED", ctx.user.id);
       if (b.feedback) await prisma.note.create({ data: { enquiryId: e.id, authorId: ctx.user.id, body: `${isDemo ? "Demo" : "Visit"} feedback: ${b.feedback}` } });
       await createTask(e, isDemo ? "DECISION_CALL" : "CALLBACK", nextWorkingDayAt(now, 11), {
-        title: isDemo ? "Decision call after demo" : "Follow-up call after visit", templateKey: "thank_you",
+        title: isDemo ? "Decision call after demo" : "Follow-up call after visit", templateKey: isDemo ? "thank_you_demo" : "thank_you_visit",
       });
     } else if (b.status === "NO_SHOW") {
-      await createTask(e, "NO_SHOW_RECOVERY", addMinutes(now, 120), { templateKey: "no_show" });
+      await createTask(e, "NO_SHOW_RECOVERY", addMinutes(now, 120), { templateKey: isDemo ? "missed_demo" : "missed_visit" });
     }
     await logActivity(e.id, ctx.user.id, "session", `${s.type.replace("_", " ").toLowerCase()}: ${b.status.toLowerCase().replace("_", "-")}`);
     await refreshEnquiry(e.id);
@@ -391,18 +394,34 @@ export async function enquiryRoutes(app: FastifyInstance) {
     const b = z.object({ templateKey: z.string().optional().nullable(), body: z.string().max(4000).optional(), taskId: id.optional() }).parse(req.body ?? {});
     const e = await prisma.enquiry.findUniqueOrThrow({
       where: { id: eid },
-      include: { contact: true, course: true, branch: true, owner: true, sessions: { where: { status: "SCHEDULED" }, orderBy: { scheduledAt: "asc" }, take: 1, include: { branch: true } } },
+      include: { contact: true, course: true, branch: true, owner: true, organization: { select: { code: true } }, sessions: { where: { status: { not: "CANCELLED" } }, orderBy: { scheduledAt: "asc" }, include: { branch: true } } },
     });
     let text = b.body ?? "";
     if (!b.body && b.templateKey) {
-      const tpl = await prisma.template.findUnique({ where: { organizationId_key: { organizationId: ctx.orgId, key: b.templateKey } } });
+      const key = currentKey(b.templateKey, { demoLast: e.sessions.at(-1)?.type === "DEMO_CLASS", branch: e.branch?.name, orgCode: e.organization.code });
+      const tpl = await prisma.template.findUnique({ where: { organizationId_key: { organizationId: ctx.orgId, key } } });
       if (!tpl) throw notFound("Template");
-      const nextSession = e.sessions[0];
-      const branch = nextSession?.branch ?? e.branch;
+      // the visit or demo the message is about: the next one booked, or for "missed" and "thank you" the last one
+      const demo = key.includes("demo"), visit = key.includes("visit"), past = /^(missed|thank_you)/.test(key);
+      const about = e.sessions.filter((s) => (demo ? s.type === "DEMO_CLASS" : visit ? s.type !== "DEMO_CLASS" : true));
+      const session = past
+        ? about.filter((s) => s.status === (key.startsWith("missed") ? "NO_SHOW" : "COMPLETED")).at(-1)
+        : about.find((s) => s.status === "SCHEDULED");
+      const branch = session?.branch ?? e.branch;
+      const online = !!session && (session.mode === "ONLINE" || session.type === "COUNSELLING_CALL");
+      const link = session?.meetingLink || "Online. I will share the joining link before the session.";
+      const fields = sessionFields(session?.scheduledAt ?? null);
+      // a visitor form without a booking still has the day they came
+      const cameAt = key === "thank_you_visit" ? e.visitedAt : key === "thank_you_demo" ? e.demoCompletedAt : null;
+      if (past && !session && cameAt) fields.session_rel = relativeDay(cameAt);
       text = render(tpl.body, {
-        first_name: e.contact.name.split(/\s+/)[0], course: e.course?.name ?? "", branch: branch?.name ?? "",
-        branch_address: branch?.address ?? "", map_url: branch?.mapUrl ?? "",
-        session_time: nextSession ? formatIst(nextSession.scheduledAt) : "", counsellor: ctx.user.name.split(/\s+/)[0],
+        ...fields,
+        first_name: e.contact.name.trim().split(/\s+/)[0], course: e.course?.name ?? "", counsellor: ctx.user.name.split(/\s+/)[0],
+        branch: online ? "" : branch?.name ?? "", branch_address: branch?.address ?? "", map_url: branch?.mapUrl ?? "",
+        venue: online ? link : [branch?.address, branch?.mapUrl].filter(Boolean).join("\n") || "[add address]",
+        location: online ? link : branch?.mapUrl || branch?.address || "[add map link]",
+        fee: e.course?.defaultFee ? `₹${Math.round(e.course.defaultFee / 100).toLocaleString("en-IN")}` : "[add fee]",
+        batch_start: "[add date]", duration: e.course?.durationText || "[add duration]",
       });
     }
     await prisma.message.create({ data: { contactId: e.contactId, enquiryId: eid, userId: ctx.user.id, channel: "whatsapp_click", templateKey: b.templateKey, body: text } });

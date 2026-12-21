@@ -106,7 +106,7 @@ export async function recordVisit(orgId: string, f: VisitorFormInput, by: { user
     await prisma.task.updateMany({ where: { enquiryId: eid, status: "OPEN", type: { in: ["VISIT_REMINDER", "FIRST_CALL"] } }, data: { status: "DONE", outcome: "visited", completedAt: new Date() } });
     // same as marking a booked visit done: a follow-up call the next working day, unless a step is already open
     if (e.stage !== "ENROLLED" && e.stage !== "LOST" && !(await prisma.task.count({ where: { enquiryId: eid, status: "OPEN" } }))) {
-      await createTask(e, "CALLBACK", nextWorkingDayAt(new Date(), 11), { title: f.channel === "GOOGLE_MEET" ? "Follow-up call after Google Meet" : "Follow-up call after visit", templateKey: "thank_you" });
+      await createTask(e, "CALLBACK", nextWorkingDayAt(new Date(), 11), { title: f.channel === "GOOGLE_MEET" ? "Follow-up call after Google Meet" : "Follow-up call after visit", templateKey: "thank_you_visit" });
     }
     await logActivity(eid, by.userId, "visitor_form", `Visitor form: ${how} on ${visitDate}${by.filledBy === "STAFF" ? "" : " (filled by the visitor)"}`);
     await refreshEnquiry(eid);
