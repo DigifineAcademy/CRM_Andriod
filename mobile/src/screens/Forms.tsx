@@ -344,6 +344,11 @@ export function QuickAddScreen() {
         leadDate: leadDate ? ymd(leadDate) : null,
       });
       reset();
+      if (r.visible === false) {
+        // already someone else's lead: the enquiry is logged on it, but it is not this person's to open
+        setError(`This number is already a lead${r.ownerName ? ` with ${r.ownerName}` : ""}. This enquiry was added to that lead. Ask the founder, CSO or CFO to reassign it if it should be yours.`);
+        return;
+      }
       nav.navigate("Lead", { id: r.id, duplicateNotice: r.duplicate });
       if (r.duplicate) setError("This person already had an open enquiry. Opened it and logged this contact.");
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }

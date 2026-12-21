@@ -112,12 +112,17 @@ export async function enquiryRoutes(app: FastifyInstance) {
     }).parse(req.body);
     const cameInAt = b.leadDate ? leadDateTime(b.leadDate) : null;
     if (b.leadDate && !cameInAt) throw badRequest("LEAD_DATE", "Pick a lead date that is today or earlier");
+    // A lead added by hand belongs to whoever added it, unless they assign leads (founder, CSO, CFO): then it is
+    // theirs to give out, or goes to the person they pick. Either way the person who added it can open it.
     let ownerId: string | null = null;
     if (b.ownerId && ctx.user.perms.canAssignLeads) ownerId = b.ownerId;
-    else if (b.assignToMe && ["SALES_EXECUTIVE", "SALES_INTERN", "SALES_LEAD"].includes(ctx.user.role)) ownerId = ctx.user.id;
+    else if (b.assignToMe && !ctx.user.perms.canAssignLeads) ownerId = ctx.user.id;
     const res = await intakeEnquiry(ctx.orgId, { ...b, email: b.email || null, ownerId, cameInAt }, ctx.user.id);
     reply.status(res.duplicate ? 200 : 201);
-    return { id: res.enquiry.id, duplicate: res.duplicate, ownerId: res.enquiry.ownerId };
+    // the number may already be someone else's lead: say whose, instead of opening a lead they cannot see
+    const visible = !!(await prisma.enquiry.findFirst({ where: { id: res.enquiry.id, ...(await enquiryScope(ctx)) }, select: { id: true } }));
+    const owner = !visible && res.enquiry.ownerId ? await prisma.user.findUnique({ where: { id: res.enquiry.ownerId }, select: { name: true } }) : null;
+    return { id: res.enquiry.id, duplicate: res.duplicate, ownerId: res.enquiry.ownerId, visible, ownerName: owner?.name ?? null };
   });
 
   // ---- lead 360 -------------------------------------------------------------------

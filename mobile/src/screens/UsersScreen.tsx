@@ -114,6 +114,11 @@ export function EditUserScreen() {
         options={[{ value: "none", label: "Nobody (top of the hierarchy)" }, ...data.users.filter((u: any) => u.id !== existing?.id && u.active).map((u: any) => ({ value: u.id, label: `${u.name} · ${label(ROLE_OPTIONS, u.role)}` }))]}
         onChange={(v) => set("managerId")(v === "none" ? null : v)} />
       <Text style={{ fontSize: 13, fontWeight: "600", color: colors.textSecondary, marginBottom: 6 }}>Organizations</Text>
+      {f.accessLevel === "ALL" ? (
+        <Text style={{ color: colors.danger, marginBottom: space(2) }}>
+          With “Everything” access they see every organization, whatever is ticked here. To keep them to only the ticked organizations, choose “Organization” access above.
+        </Text>
+      ) : null}
       {data.organizations.map((o: any) => {
         const on = f.organizationIds.includes(o.id);
         return (
