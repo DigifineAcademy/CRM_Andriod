@@ -56,7 +56,7 @@ export const CENTRES: Record<string, { address: string; mapUrl: string }> = {
 const HI = "Hi {first_name}, this is {counsellor} from Digifine.";
 const centre = (name: string, called = name) =>
   `${HI} Here is the address of our ${called} centre:\n\n${CENTRES[name].address}\n\nGoogle Maps: ${CENTRES[name].mapUrl}\n\nPlease let me know what day and time suits you, and I will book your visit. If you need help with directions, just call me on this number.`;
-const DM = "https://digifine.in/course-brochures", IT = "https://digifine.in/ds-course-brochures", GD = "https://digifine.in/graphic-design-curriculum";
+const DM = "https://digifine.in/course-brochures", IT = "https://digifine.in/ds-course-brochures", IT_FSD = "https://digifine.in/fsd-course-brochures", GD = "https://digifine.in/graphic-design-curriculum";
 const brochure = (course: string, link: string, find?: string) =>
   `${HI} As discussed, please find the brochure for our ${course} course below:\n\n${link}\n\n${find ? `${find}\n\n` : ""}The course comes with placement assistance and EMI options. If you have any questions after going through it, just reply here or call me.`;
 
@@ -71,7 +71,7 @@ export const DEFAULT_TEMPLATES: { key: string; group?: string; name: string; bod
   { key: "address_hyderabad", group: "Centre address", name: "Hyderabad", body: centre("Hyderabad") },
 
   { key: "brochure_all", group: "Brochure", name: "All brochures", body: `${HI} As discussed, you can view and download all our course brochures here:\n\nDigital Marketing: ${DM}\n\nIT (Full Stack, Data Science, Data Analytics): ${IT}\n\nGraphic Design and Video Editing: ${GD}\n\nOur courses come with placement assistance and EMI options. If you have any questions, or want help choosing the right course, just reply here or call me.` },
-  { key: "brochure_full_stack", group: "Brochure", name: "IT: Full Stack Development", body: brochure("Full Stack Development", IT, "On the page, scroll to the Full Stack Developer brochures (Python, Java, or AI and Cloud Engineering) and tap Download Brochure.") },
+  { key: "brochure_full_stack", group: "Brochure", name: "IT: Full Stack Development", body: brochure("Full Stack Development", IT_FSD, "On the page, scroll to the Full Stack Developer brochures (Python, Java, or AI and Cloud Engineering) and tap Download Brochure.") },
   { key: "brochure_data_science", group: "Brochure", name: "IT: Data Science, Machine Learning and AI", body: brochure("Data Science, Machine Learning and AI", IT, "On the page, look for \"Data Science and Machine Learning with Ai\" and tap Download Brochure.") },
   { key: "brochure_data_analytics", group: "Brochure", name: "IT: Data Analytics with Gen AI", body: brochure("Data Analytics with Gen AI", IT, "On the page, look for \"Data Analytics with Gen AI\" and tap Download Brochure.") },
   { key: "brochure_graphic_design", group: "Brochure", name: "Graphic Design and Video Editing", body: `${HI} As discussed, please find the brochures for our Graphic Design and Video Editing courses below:\n\n${GD}\n\nThe courses come with placement assistance and EMI options. If you have any questions after going through them, just reply here or call me.` },

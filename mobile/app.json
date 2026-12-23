@@ -81,9 +81,9 @@
       }
     },
     "owner": "digifine-academy",
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+"runtimeVersion": {
+  "policy": "appVersion"
+},
     "updates": {
       "url": "https://u.expo.dev/70cbf80b-2852-42ed-b1ef-1a33005f8ad4"
     }
