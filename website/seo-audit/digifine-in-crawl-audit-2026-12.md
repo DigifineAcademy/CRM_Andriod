@@ -175,7 +175,7 @@ Vashi/Hyderabad pages are short versions of the Mumbai pages with the city swapp
 
 ### 2.9 MEDIUM — Structured data (schema)
 
-- `LocalBusiness` name is keyword-stuffed ("Digifine Academy | Digital Marketing, I.T., Graphic Design & Video Editing Institute in Andheri, Mumbai") and the **same Andheri address appears on Vashi and Hyderabad pages** — should be each campus's own address (use `EducationalOrganization` + one entry per campus).
+- `LocalBusiness` name is keyword-stuffed ("Digifine Academy | Digital Marketing, I.T., Graphic Design & Video Editing Institute in Andheri, Mumbai"). *(Correction after reading the code: Vashi and Hyderabad pages do use their own campus addresses.)*
 - **Two `BreadcrumbList`s** per course page; one uses a relative `"item": "/"` and a middle item with no URL (invalid).
 - `Course.name` = the SEO title (with "| Digifine"). Use the plain course name, add `provider`, `hasCourseInstance` (mode, location, duration), `offers`.
 - Blog posts: no `Article` schema. Homepage: add `Organization` + `WebSite`.
@@ -211,3 +211,9 @@ Vashi/Hyderabad pages are short versions of the Mumbai pages with the city swapp
 **After fixing, verify in Google Search Console:** Pages → "Discovered – currently not indexed", "Crawled – currently not indexed", "Duplicate without user-selected canonical", "Soft 404"; then use URL Inspection → "Test live URL" on a blog post and a Vashi page to confirm the HTML contains the content.
 
 The new site in `website/redesign/` is built to avoid issues 1–6: static HTML, one H1 per page, canonicals, real links to every page, a generated sitemap, a 404 page and llms.txt. Before launch, its redirect map (`_redirects`) must be checked against every current URL in §2.2 and the sitemap, and all 51 blog slugs.
+
+---
+
+## 4. Status (26 Dec 2026)
+
+Technical fixes for §2.1–2.7 and §2.9 are on branch `claude/seo-crawl-fixes` of the website repository (digifine_next), not yet live. Verified by crawling a local build as GPTBot: 87 sitemap URLs, all 200, one H1 and a canonical on each (except /careers and /graphic-design-curriculum, whose headings load in the browser); every Vashi and Hyderabad page now linked; real 404s; no duplicate titles. PG Mumbai page: 1,253 → 4,137 words in the HTML. Open for decision: footer city list, noindex for payment/register, two redirects that hide live blog posts, thin location pages (§2.8).
