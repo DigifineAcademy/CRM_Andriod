@@ -1,0 +1,340 @@
+From edff03e2f435b9f58d7742e0b65ac134e1b38682 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 15:01:18 +0000
+Subject: [PATCH 1/2] Unhide two live blog posts; keep payment and register out
+ of Google
+
+- Remove redirects that sent /blog/how-to-become-an-seo-expert-in-2026 and
+  /blog/how-to-learn-graphic-design-in-2026 to course pages; both are live
+  posts. The old WordPress address of the SEO post now goes to the post.
+- noindex (follow) on /payment and /register.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01PU23HAt4NQDq6MGN6rEEhi
+---
+ app/payment/page.js  |  2 ++
+ app/register/page.js |  2 ++
+ next.config.ts       | 12 +-----------
+ 3 files changed, 5 insertions(+), 11 deletions(-)
+
+diff --git a/app/payment/page.js b/app/payment/page.js
+index cbfdbd0..41120cd 100644
+--- a/app/payment/page.js
++++ b/app/payment/page.js
+@@ -2,6 +2,8 @@ import Payment from "@/components/Container/Payment";
+ 
+ export const metadata = {
+   title: "Payment",
++  // Utility page: keep out of Google results
++  robots: { index: false, follow: true },
+   alternates: { canonical: "https://digifine.in/payment" },
+ };
+ 
+diff --git a/app/register/page.js b/app/register/page.js
+index 8734fd4..740690d 100644
+--- a/app/register/page.js
++++ b/app/register/page.js
+@@ -2,6 +2,8 @@ import Registration from "@/components/Container/Registration";
+ 
+ export const metadata = {
+   title: "Registration",
++  // Utility page: keep out of Google results
++  robots: { index: false, follow: true },
+   alternates: { canonical: "https://digifine.in/register" },
+ };
+ 
+diff --git a/next.config.ts b/next.config.ts
+index 66edaac..90cf82f 100644
+--- a/next.config.ts
++++ b/next.config.ts
+@@ -395,11 +395,6 @@ const nextConfig: NextConfig = {
+   destination: "/masters-in-digital-marketing-in-mumbai",
+   permanent: true,
+ },
+-{
+-  source: "/blog/how-to-become-an-seo-expert-in-2026",
+-  destination: "/masters-in-digital-marketing-in-mumbai",
+-  permanent: true,
+-},
+ {
+   source: "/blog/top-70-digital-marketing-interview-questions-and-answers-2022-23",
+   destination: "/masters-in-digital-marketing-in-mumbai",
+@@ -967,7 +962,7 @@ const nextConfig: NextConfig = {
+ },
+ {
+   source: "/blog/digital-marketing/how-to-become-an-seo-expert-in-2026",
+-  destination: "/ai-powered-pg-in-digital-marketing-in-mumbai",
++  destination: "/blog/how-to-become-an-seo-expert-in-2026",
+   permanent: true,
+ },
+ {
+@@ -1626,11 +1621,6 @@ const nextConfig: NextConfig = {
+   destination: "/ai-powered-pg-in-digital-marketing-in-mumbai",
+   permanent: true,
+ },
+-{
+-  source: "/blog/how-to-learn-graphic-design-in-2026",
+-  destination: "/multimedia-graphic-design-course-in-mumbai",
+-  permanent: true,
+-},
+ {
+   source: "/blog/strategic-management-in-a-digital-marketing-advanced-concepts-taught-in-top-courses",
+   destination: "/ai-powered-pg-in-digital-marketing-in-mumbai",
+-- 
+2.43.0
+
+
+From a7e113fa6fb6bf0118340588d428c5bf28e78cec Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 15:27:38 +0000
+Subject: [PATCH 2/2] Footer: remove city list and campus course block; keep
+ menu course links crawlable
+
+- Remove the "View Programs Across India" city list and the
+  "Courses in Navi Mumbai / Hyderabad" footer block.
+- The header Courses menu now stays in the page while closed (collapsed,
+  hidden, inert), and every category's links are rendered with only the
+  active one shown, so all course pages stay linked for crawlers.
+- Fix "Tehcnology" spelling in the menu.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01PU23HAt4NQDq6MGN6rEEhi
+---
+ components/Footer/Footer.jsx                  | 54 +------------------
+ components/Header/Header.jsx                  |  7 ++-
+ components/Header/MegaMenu.jsx                |  7 +--
+ components/Header/MegaMenuWrapper.jsx         | 16 +++---
+ .../Header/data/headerdata/megaMenuData.js    |  6 +--
+ 5 files changed, 19 insertions(+), 71 deletions(-)
+
+diff --git a/components/Footer/Footer.jsx b/components/Footer/Footer.jsx
+index 08465be..a6d50e0 100644
+--- a/components/Footer/Footer.jsx
++++ b/components/Footer/Footer.jsx
+@@ -3,11 +3,9 @@ import React, { useState, useEffect } from "react";
+ import LogoWhite from "../Header/LogoWhite";
+ import { footerSections, footerMenus } from "./data/Footer";
+ import SmartLink from "./SmartLink";
+-import campusCourses from "./data/footermobilenav";
+ import { FaInstagram, FaWhatsapp } from "react-icons/fa";
+ 
+ const Footer = () => {
+-  const [showLocations, setShowLocations] = useState(false);
+   const [year, setYear] = useState(null);
+ 
+   // Hydration mismatch avoid karne ke liye year set kar rahe hain
+@@ -86,32 +84,6 @@ const Footer = () => {
+           </div>
+         </div>
+ 
+-        {/* Courses by campus: plain links to every Navi Mumbai and Hyderabad course page, so search
+-            engines and AI crawlers can reach them (the header menu only renders when opened). */}
+-        <div className="pt-10 grid grid-cols-1 lg:grid-cols-2 gap-8">
+-          {[
+-            { campus: "Navi Mumbai (Vashi)", match: "(Vashi)" },
+-            { campus: "Hyderabad", match: "(Hyderabad)" },
+-          ].map(({ campus, match }) => (
+-            <div key={campus}>
+-              <h3 className="text-xl font-semibold text-yellow-500 mb-4">Courses in {campus}</h3>
+-              <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-300">
+-                {campusCourses
+-                  .filter((group) => group.name.includes(match))
+-                  .flatMap((group) => group.subCourses || [])
+-                  .filter((c) => c.title && c.link)
+-                  .map((c) => (
+-                    <li key={c.link}>
+-                      <SmartLink to={c.link} type="internal" className="hover:text-yellow-500">
+-                        {c.title}
+-                      </SmartLink>
+-                    </li>
+-                  ))}
+-              </ul>
+-            </div>
+-          ))}
+-        </div>
+-
+         {/* Footer Menus */}
+         <div className="py-6 border-gray-700">
+           <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4">
+@@ -137,26 +109,7 @@ const Footer = () => {
+         </div>
+ 
+         {/* Bottom */}
+-        <div className="border-t mt-8 pt-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 sm:gap-0">
+-          {/* Left side: Button with suppressHydrationWarning */}
+-          <button
+-            suppressHydrationWarning={true}
+-            onClick={() => setShowLocations(!showLocations)}
+-            className="inline-flex items-center gap-2 text-yellow-500 hover:underline text-sm focus:outline-none"
+-          >
+-            {showLocations ? (
+-              <>
+-                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 320 512"><path d="M288.662 352H31.338c-17.818 0-26.741-21.543-14.142-34.142l128.662-128.662c7.81-7.81 20.474-7.81 28.284 0l128.662 128.662c12.6 12.599 3.676 34.142-14.142 34.142z"/></svg>
+-                Hide Locations
+-              </>
+-            ) : (
+-              <>
+-                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 192 512"><path d="M0 384.662V127.338c0-17.818 21.543-26.741 34.142-14.142l128.662 128.662c7.81 7.81 7.81 20.474 0 28.284L34.142 398.804C21.543 411.404 0 402.48 0 384.662z"/></svg>
+-                View Programs Across India
+-              </>
+-            )}
+-          </button>
+-
++        <div className="border-t mt-8 pt-6 flex flex-col sm:flex-row sm:justify-end items-start sm:items-center gap-4 sm:gap-0">
+           {/* Right side: Links */}
+           <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
+             <a
+@@ -171,11 +124,6 @@ const Footer = () => {
+         </div>
+ 
+         <div className="mt-6 mb-6 md:mb-0">
+-          {showLocations && (
+-            <div className="mt-4 text-sm text-gray-300 max-w-4xl mx-auto leading-relaxed">
+-              <a href="/ai-powered-pg-in-digital-marketing-in-mumbai" className="text-yellow-500 hover:underline">Mumbai</a> | Pune | Thane | Vashi | Navi Mumbai | Vasai | Dadar | Ghatkopar | Mulund | Nashik | Nagpur | Chembur | Borivali | Andheri | Ahmednagar | Chennai | Patna | Rajkot | Vadodara | Kanpur | Jaipur | Bangalore | Delhi | Noida | Hyderabad | Gurgaon | Udaipur | Surat | Lucknow | Kolkata | Indore | Chandigarh | Ahmedabad
+-            </div>
+-          )}
+           <p className="text-sm sm:text-base">© {year || "2026"} Digifine Academy</p>
+         </div>
+ 
+diff --git a/components/Header/Header.jsx b/components/Header/Header.jsx
+index 0121ccb..ff9cf3b 100644
+--- a/components/Header/Header.jsx
++++ b/components/Header/Header.jsx
+@@ -383,13 +383,16 @@ style={{ zIndex: 9999 }}
+                       />
+                     )} */}
+ 
+-{activeDropdown === item.name && (
++{/* The Courses panel is always in the page (collapsed when closed) so its course links are crawlable */}
++{(item.name === "Courses" || activeDropdown === item.name) && (
+   item.name === "Courses" ? (
+     <>
++    {activeDropdown === "Courses" && (
+     <div
+       className="fixed left-0 right-0 bottom-0 top-28 bg-black/20 backdrop-blur-sm z-30"
+       onClick={() => setActiveDropdown(null)} // click outside to close
+     ></div>
++    )}
+ 
+     {/* <div className="fixed inset-x-0 top-[72px] bg-white shadow-lg z-40 border-t-2 border-black-500"> */
+     }
+@@ -397,7 +400,7 @@ style={{ zIndex: 9999 }}
+ className={`fixed inset-x-0 top-[72px] bg-white shadow-lg z-40 overflow-hidden transition-all duration-500 ease-out
+ ${activeDropdown === "Courses"
+   ? "max-h-[1000px] opacity-100"
+-  : "max-h-0 opacity-0"
++  : "max-h-0 opacity-0 pointer-events-none"
+ }`}
+ >
+   
+diff --git a/components/Header/MegaMenu.jsx b/components/Header/MegaMenu.jsx
+index 5677bdc..7dfd883 100644
+--- a/components/Header/MegaMenu.jsx
++++ b/components/Header/MegaMenu.jsx
+@@ -36,9 +36,10 @@ const MegaMenu = ({ data }) => {
+ 
+         {/* RIGHT SIDE DETAILS */}
+         <div className="flex flex-col pt-spacing32 pl-spacing32 gap-spacing24 pb-spacing48 px-4 max-h-500px overflow-y-auto no-scrollbar max-w-fit w-full">
++          {/* Every category's links are in the HTML; only the active one is shown */}
+           {data.map((category) =>
+-            category.name === activeCategory ? (
+-              <div key={category.name} className="flex flex-col ">
++            (
++              <div key={category.name} className={category.name === activeCategory ? "flex flex-col " : "hidden"}>
+ 
+                 {/* HEADER */}
+                 <div className="flex flex-row items-center justify-between">
+@@ -102,7 +103,7 @@ const MegaMenu = ({ data }) => {
+                   </div>
+                 ))}
+               </div>
+-            ) : null
++            )
+           )}
+         </div>
+ 
+diff --git a/components/Header/MegaMenuWrapper.jsx b/components/Header/MegaMenuWrapper.jsx
+index 168eaf9..a621b97 100644
+--- a/components/Header/MegaMenuWrapper.jsx
++++ b/components/Header/MegaMenuWrapper.jsx
+@@ -4,7 +4,6 @@ import { useRef, useState, useEffect } from "react";
+ const MegaMenuWrapper = ({ isOpen, children, duration = 500 }) => {
+   const contentRef = useRef(null);
+   const [maxHeight, setMaxHeight] = useState(0);
+-  const [shouldRender, setShouldRender] = useState(isOpen);
+ 
+   // Update maxHeight whenever content changes
+   useEffect(() => {
+@@ -13,32 +12,29 @@ const MegaMenuWrapper = ({ isOpen, children, duration = 500 }) => {
+     }
+   }, [children, isOpen]);
+ 
+-  // Mount/unmount logic with delay
++  // The menu stays in the page while closed (collapsed and inert), so its course links are
++  // in the HTML that search engines and AI crawlers read. It used to be unmounted when closed.
+   useEffect(() => {
+     if (isOpen) {
+-      setShouldRender(true);
+       if (contentRef.current) {
+         setMaxHeight(contentRef.current.scrollHeight);
+       }
+     } else {
+-      // Animate close first
+       setMaxHeight(0);
+-      // Unmount after animation
+-      const timeout = setTimeout(() => setShouldRender(false), duration);
+-      return () => clearTimeout(timeout);
+     }
+   }, [isOpen, duration]);
+ 
+-  if (!shouldRender) return null;
+-
+   return (
+     <div
+       ref={contentRef}
+       className="overflow-hidden transition-all ease-out"
++      aria-hidden={!isOpen}
++      inert={!isOpen}
+       style={{
++        visibility: isOpen ? "visible" : "hidden",
+         maxHeight: `${maxHeight}px`,
+         opacity: isOpen ? 1 : 0,
+-        transition: `max-height ${duration}ms ease, opacity ${duration}ms ease`,
++        transition: `max-height ${duration}ms ease, opacity ${duration}ms ease, visibility 0s linear ${isOpen ? "0s" : duration + "ms"}`,
+       }}
+     >
+       {children}
+diff --git a/components/Header/data/headerdata/megaMenuData.js b/components/Header/data/headerdata/megaMenuData.js
+index bc6bf76..251a1bd 100644
+--- a/components/Header/data/headerdata/megaMenuData.js
++++ b/components/Header/data/headerdata/megaMenuData.js
+@@ -76,7 +76,7 @@ export const megaMenuData = [
+       viewAll: "",
+       sections: [
+         {
+-          title: "Information Tehcnology",
++          title: "Information Technology",
+           items: [
+             {
+               provider: "FSD with Cloud Engineering",
+@@ -207,7 +207,7 @@ export const megaMenuData = [
+       viewAll: "",
+       sections: [
+         {
+-          title: "Information Tehcnology",
++          title: "Information Technology",
+           items: [
+             {
+               provider: "FSD with Cloud Engineering",
+@@ -283,7 +283,7 @@ export const megaMenuData = [
+       viewAll: "",
+       sections: [
+         {
+-          title: "Information Tehcnology",
++          title: "Information Technology",
+           items: [
+            
+             {
+-- 
+2.43.0
+
