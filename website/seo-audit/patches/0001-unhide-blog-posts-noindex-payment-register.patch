@@ -1,0 +1,85 @@
+From edff03e2f435b9f58d7742e0b65ac134e1b38682 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 15:01:18 +0000
+Subject: [PATCH] Unhide two live blog posts; keep payment and register out of
+ Google
+
+- Remove redirects that sent /blog/how-to-become-an-seo-expert-in-2026 and
+  /blog/how-to-learn-graphic-design-in-2026 to course pages; both are live
+  posts. The old WordPress address of the SEO post now goes to the post.
+- noindex (follow) on /payment and /register.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01PU23HAt4NQDq6MGN6rEEhi
+---
+ app/payment/page.js  |  2 ++
+ app/register/page.js |  2 ++
+ next.config.ts       | 12 +-----------
+ 3 files changed, 5 insertions(+), 11 deletions(-)
+
+diff --git a/app/payment/page.js b/app/payment/page.js
+index cbfdbd0..41120cd 100644
+--- a/app/payment/page.js
++++ b/app/payment/page.js
+@@ -2,6 +2,8 @@ import Payment from "@/components/Container/Payment";
+ 
+ export const metadata = {
+   title: "Payment",
++  // Utility page: keep out of Google results
++  robots: { index: false, follow: true },
+   alternates: { canonical: "https://digifine.in/payment" },
+ };
+ 
+diff --git a/app/register/page.js b/app/register/page.js
+index 8734fd4..740690d 100644
+--- a/app/register/page.js
++++ b/app/register/page.js
+@@ -2,6 +2,8 @@ import Registration from "@/components/Container/Registration";
+ 
+ export const metadata = {
+   title: "Registration",
++  // Utility page: keep out of Google results
++  robots: { index: false, follow: true },
+   alternates: { canonical: "https://digifine.in/register" },
+ };
+ 
+diff --git a/next.config.ts b/next.config.ts
+index 66edaac..90cf82f 100644
+--- a/next.config.ts
++++ b/next.config.ts
+@@ -395,11 +395,6 @@ const nextConfig: NextConfig = {
+   destination: "/masters-in-digital-marketing-in-mumbai",
+   permanent: true,
+ },
+-{
+-  source: "/blog/how-to-become-an-seo-expert-in-2026",
+-  destination: "/masters-in-digital-marketing-in-mumbai",
+-  permanent: true,
+-},
+ {
+   source: "/blog/top-70-digital-marketing-interview-questions-and-answers-2022-23",
+   destination: "/masters-in-digital-marketing-in-mumbai",
+@@ -967,7 +962,7 @@ const nextConfig: NextConfig = {
+ },
+ {
+   source: "/blog/digital-marketing/how-to-become-an-seo-expert-in-2026",
+-  destination: "/ai-powered-pg-in-digital-marketing-in-mumbai",
++  destination: "/blog/how-to-become-an-seo-expert-in-2026",
+   permanent: true,
+ },
+ {
+@@ -1626,11 +1621,6 @@ const nextConfig: NextConfig = {
+   destination: "/ai-powered-pg-in-digital-marketing-in-mumbai",
+   permanent: true,
+ },
+-{
+-  source: "/blog/how-to-learn-graphic-design-in-2026",
+-  destination: "/multimedia-graphic-design-course-in-mumbai",
+-  permanent: true,
+-},
+ {
+   source: "/blog/strategic-management-in-a-digital-marketing-advanced-concepts-taught-in-top-courses",
+   destination: "/ai-powered-pg-in-digital-marketing-in-mumbai",
+-- 
+2.43.0
+
